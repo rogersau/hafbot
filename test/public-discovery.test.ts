@@ -11,7 +11,7 @@ test("the configured catalogue supplies standard pricing copy", async () => {
     read: async () => [
       {
         plan: "premium",
-        frequency: "monthly",
+        frequency: "yearly",
         unitAmount: 123,
         currency: "aud",
         decimalAmount: "1.23",
@@ -22,7 +22,7 @@ test("the configured catalogue supplies standard pricing copy", async () => {
   const html = await readHome(catalog);
   assert.match(html, /\$1\.23/);
   assert.doesNotMatch(html, /founder|fully claimed|50 of 50|cannot be reclaimed/i);
-  assert.match(html, /Hosted plans cover our managed bot and dashboard, billed via Stripe/);
+  assert.match(html, /Billed via Stripe in local currency where available/);
 });
 
 test("FAQ structured answers exactly match visible homepage answers", async () => {
@@ -39,7 +39,7 @@ test("FAQ structured answers exactly match visible homepage answers", async () =
     };
     const questions =
       data["@graph"].find((entry) => entry["@type"] === "FAQPage")?.mainEntity ?? [];
-    assert.equal(questions.length, 8);
+    assert.equal(questions.length, 4);
     const visible = [...document.querySelectorAll("#faq details")];
     assert.equal(visible.length, questions.length);
     for (const question of questions) {
@@ -72,13 +72,7 @@ test("the five community goals link to setup guides before hosted pricing", asyn
       goals[3].querySelector('a[href="https://docs.hafbot.xyz/#game-server-integrations"]'),
     );
     assert.doesNotMatch(goals[3].textContent ?? "", /WARDOGS|Levels/);
-    assert.ok(
-      document.querySelector('.community-proof a[href="https://github.com/rogersau/hafbot"]'),
-    );
-    assert.equal(
-      document.querySelector(".community-proof")?.parentElement?.nextElementSibling?.id,
-      "plans",
-    );
+    assert.equal(document.querySelector(".goals")?.nextElementSibling?.id, "plans");
   } finally {
     dom.window.close();
   }

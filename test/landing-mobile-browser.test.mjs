@@ -4,7 +4,23 @@ import { chromium } from "@playwright/test";
 import { serveLanding } from "../scripts/admin-qa/server.mjs";
 
 test("mobile landing keeps pricing and the primary action reachable with usable navigation targets", async (t) => {
-  const server = await serveLanding();
+  const prices = [
+    ["premium", "monthly", 499],
+    ["premium", "yearly", 4500],
+    ["premium_plus", "monthly", 899],
+    ["premium_plus", "yearly", 8000],
+  ].map(([plan, frequency, unitAmount]) => {
+    const decimalAmount = (unitAmount / 100).toFixed(2);
+    return {
+      plan,
+      frequency,
+      unitAmount,
+      currency: "aud",
+      decimalAmount,
+      formattedAmount: `$${decimalAmount}`,
+    };
+  });
+  const server = await serveLanding({ prices });
   const { origin } = server;
   let browser;
   try {
@@ -94,6 +110,27 @@ test("mobile landing keeps pricing and the primary action reachable with usable 
         }
       }
     }
+    const noScript = await browser.newPage({ javaScriptEnabled: false });
+    try {
+      await openLanding(noScript, origin);
+      assert.equal(
+        await noScript.getByRole("group", { name: "Billing frequency" }).isVisible(),
+        false,
+      );
+      for (const [plan, name] of [
+        ["premium", "Premium monthly: $4.99 AUD"],
+        ["premium_plus", "Premium Plus monthly: $8.99 AUD"],
+      ]) {
+        const link = noScript.getByRole("link", { name, exact: true });
+        assert.equal(await link.isVisible(), true);
+        assert.equal(
+          await link.getAttribute("href"),
+          `/admin/billing?plan=${plan}&frequency=monthly`,
+        );
+      }
+    } finally {
+      await noScript.close();
+    }
   } finally {
     await browser?.close();
     await server.close();
@@ -109,18 +146,37 @@ async function openLanding(page, origin) {
 
 async function checkFirstUse(page, origin) {
   await openLanding(page, origin);
-  const workflow = page.getByRole("region", { name: "Set up your first workflow" });
-  await workflow.focus();
-  await page.keyboard.press("Tab");
-  const choice = workflow.getByRole("combobox", { name: "Set up your first workflow" });
-  assert.equal(await choice.evaluate((select) => select === document.activeElement), true);
-  await choice.selectOption("tickets");
-  await workflow.getByRole("heading", { name: "Tickets", exact: true }).waitFor();
-  assert.match(await workflow.innerText(), /As a non-staff member, open and close a test Ticket/);
-  assert.equal(
-    await workflow.getByRole("link", { name: "Review install permissions" }).getAttribute("href"),
-    "/install?workflow=tickets",
-  );
+  const billing = page.getByRole("group", { name: "Billing frequency" });
+  const yearly = billing.getByRole("button", { name: "Yearly (Save up to 26%)", exact: true });
+  const monthly = billing.getByRole("button", { name: "Monthly", exact: true });
+  const currency = page.getByRole("combobox", { name: "Show prices in" });
+  assert.equal(await currency.inputValue(), "AUD");
+  const paidPrices = page.locator(".plan-grid article:not(:first-child) .plan-price");
+  const checkBilling = async (button, frequency, prices) => {
+    await page.waitForFunction(
+      ({ name }) =>
+        [...document.querySelectorAll('.billing-period button[aria-pressed="true"]')].some(
+          (item) => item.textContent.trim() === name,
+        ),
+      { name: (await button.innerText()).trim() },
+    );
+    assert.deepEqual(await paidPrices.allTextContents(), prices);
+    for (const [name, plan] of [
+      ["Choose Premium", "premium"],
+      ["Choose Premium Plus", "premium_plus"],
+    ]) {
+      assert.equal(
+        await page.getByRole("link", { name, exact: true }).getAttribute("href"),
+        `/admin/billing?plan=${plan}&frequency=${frequency}`,
+      );
+    }
+  };
+  await checkBilling(yearly, "yearly", ["$45.00AUD / year", "$80.00AUD / year"]);
+  await monthly.focus();
+  await page.keyboard.press("Enter");
+  await checkBilling(monthly, "monthly", ["$4.99AUD / month", "$8.99AUD / month"]);
+  await yearly.click();
+  await checkBilling(yearly, "yearly", ["$45.00AUD / year", "$80.00AUD / year"]);
 
   const goal = page.locator(".goals details").nth(3);
   assert.equal(await goal.getAttribute("open"), null);
@@ -131,7 +187,7 @@ async function checkFirstUse(page, origin) {
     "https://docs.hafbot.xyz/#game-server-integrations",
   );
 
-  const faq = page.locator("#faq details").nth(7);
+  const faq = page.locator("#faq details").nth(2);
   assert.equal(await faq.getAttribute("open"), null);
   await faq.getByText("Can I test HAF before adding it to my live server?").click();
   const testServer = faq.getByRole("link", { name: "Add HAF to your test server" });

@@ -22,11 +22,11 @@ export async function serveAdmin({
   return serveWebFixture({ userProfile, landing: false });
 }
 
-export async function serveLanding() {
-  return serveWebFixture({ userProfile: null, landing: true });
+export async function serveLanding({ prices } = {}) {
+  return serveWebFixture({ userProfile: null, landing: true, prices });
 }
 
-async function serveWebFixture({ userProfile, landing }) {
+async function serveWebFixture({ userProfile, landing, prices }) {
   await access(new URL(".vite/manifest.json", assetRoot));
   const { default: start } = await import("../../dist/server/server.js");
   const server = createServer(async (request, response) => {
@@ -78,6 +78,7 @@ async function serveWebFixture({ userProfile, landing }) {
                 playstationLinkEnabled: !landing,
                 workerVersion: "",
               },
+              landingPriceCatalog: prices ? { read: async () => prices } : undefined,
               nonce: randomBytes(16).toString("base64"),
             },
           },

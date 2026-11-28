@@ -81,7 +81,7 @@ export function renderInstallPage(permissions: string, search: string): string {
   const workflowDetails = workflow
     ? `<p><strong>${escapeHtml(workflow.feature)}</strong> — ${escapeHtml(workflow.outcome)}</p>
 <ul>${workflow.requirements.map((requirement) => `<li>${escapeHtml(requirement)}</li>`).join("")}</ul>`
-    : `<p>Start with one workflow. <a href="/#first-workflow">Choose a workflow</a> to see its minimum requirements, or continue without choosing.</p>`;
+    : `<p>Start with one workflow. <a href="/#consolidation-title">Browse features and setup guides</a> to see what HAF can do.</p>`;
 
   return `<!doctype html>
 <html lang="en-AU">

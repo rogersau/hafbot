@@ -23,7 +23,6 @@ import type { EntitlementInfo } from "../src/admin/hooks/use-entitlement";
 import { getDefaultAdminRedirectTarget } from "../src/admin/lib/admin-route-state";
 import { getDiscordSignInCallbackUrl } from "../src/admin/lib/dashboard-urls";
 import { FIRST_WORKFLOWS, readFirstWorkflow } from "../src/first-workflows";
-import { FirstWorkflowSelector } from "../src/landing/first-workflow-selector";
 import { getAdminLoginLocation } from "../src/runtime/admin-redirects";
 
 const cards: AdminGuildOverviewCard[] = [
@@ -492,35 +491,6 @@ async function restoreInteractiveEnv(env: ReturnType<typeof createInteractiveEnv
   env.reactActEnvironment.IS_REACT_ACT_ENVIRONMENT = env.previousActEnvironment;
   env.dom.window.close();
 }
-
-test("selecting a setup guide shows only the chosen workflow and keeps it in both links", async () => {
-  const env = createInteractiveEnv();
-  Object.assign(globalThis, { window: env.dom.window, document: env.dom.window.document });
-  try {
-    await act(async () => env.root.render(<FirstWorkflowSelector />));
-    const select = env.container.querySelector("select")!;
-    assert.equal(select.options.length, FIRST_WORKFLOWS.length + 1);
-    assert.equal(select.value, "");
-    assert.equal(env.container.querySelector("h3"), null);
-    async function choose(value: string) {
-      await act(async () => {
-        select.value = value;
-        select.dispatchEvent(new env.dom.window.Event("change", { bubbles: true }));
-      });
-    }
-    await choose("tickets");
-    assert.equal(env.container.querySelector("h3")?.textContent, "Tickets");
-    assert.ok(env.container.querySelector('a[href="/install?workflow=tickets"]'));
-    assert.ok(env.container.querySelector('a[href="/admin?workflow=tickets"]'));
-
-    await choose("member-verification");
-    assert.equal(env.container.querySelector("h3")?.textContent, "Member Verification");
-    assert.ok(env.container.querySelector('a[href="/install?workflow=member-verification"]'));
-    assert.equal(env.container.querySelector('a[href="/install?workflow=tickets"]'), null);
-  } finally {
-    await restoreInteractiveEnv(env);
-  }
-});
 
 test("Operations inbox scopes pending state, prevents duplicate submits, and refreshes after success", async () => {
   const env = createInteractiveEnv();

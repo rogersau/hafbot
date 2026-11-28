@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import type { PublicLandingPrice } from "./landing-prices";
 
+type BillingFrequency = PublicLandingPrice["frequency"];
 type DisplayCurrency = "AUD" | "USD" | "EUR";
 type Conversion = { currency: DisplayCurrency; rate: number };
 
 export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice[] }) {
+  const [frequency, setFrequency] = useState<BillingFrequency>("yearly");
   const [currency, setCurrency] = useState<DisplayCurrency>("AUD");
   const [rates, setRates] = useState<{ USD: number; EUR: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,6 +31,7 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
   }
   const conversion =
     currency !== "AUD" && rates && canConvert ? { currency, rate: rates[currency] } : null;
+  const maxSavings = maximumYearlySavings(prices);
   return (
     <section className="pricing landing-shell" id="plans" aria-labelledby="plans-title">
       <header className="section-heading reveal">
@@ -38,39 +41,54 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
         </div>
         <div className="pricing-summary">
           <p>
-            Hosted plans cover our managed bot and dashboard, billed via Stripe. Want to host it
-            yourself? Docker self-hosting is MIT-licensed and free.
-          </p>
-          <p>
-            Assign Premium to one Discord server in Billing, or cover up to three with Premium Plus.
+            Managed bot, hosting, and web dashboard—assign Premium to one server or cover up to
+            three with Premium Plus.
           </p>
           <a href="https://docs.hafbot.xyz/plans">See which features each plan includes ↗</a>
         </div>
       </header>
-      {canConvert && (
-        <div className="price-currency">
-          <label>
-            Show prices in{" "}
-            <select
-              value={currency}
-              onChange={(event) => void changeCurrency(event.target.value as DisplayCurrency)}
-            >
-              <option>AUD</option>
-              <option>USD</option>
-              <option>EUR</option>
-            </select>
-          </label>
-          <span role="status">
-            {currency === "AUD"
-              ? "Base prices in AUD. Stripe offers local currencies where available."
-              : conversion
-                ? `Approximate ${currency} prices. Stripe confirms your exchange rate at checkout.`
-                : failed
-                  ? "Exchange rates are unavailable. Showing AUD prices."
-                  : "Loading exchange rates. Showing AUD prices."}
-          </span>
+      <div className="price-controls">
+        <div className="billing-period" role="group" aria-label="Billing frequency">
+          <button
+            type="button"
+            aria-pressed={frequency === "monthly"}
+            onClick={() => setFrequency("monthly")}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            aria-pressed={frequency === "yearly"}
+            onClick={() => setFrequency("yearly")}
+          >
+            Yearly{maxSavings > 0 ? ` (Save up to ${maxSavings}%)` : ""}
+          </button>
         </div>
-      )}
+        {canConvert && (
+          <>
+            <label>
+              Show prices in{" "}
+              <select
+                value={currency}
+                onChange={(event) => void changeCurrency(event.target.value as DisplayCurrency)}
+              >
+                <option>AUD</option>
+                <option>USD</option>
+                <option>EUR</option>
+              </select>
+            </label>
+            <span role="status">
+              {currency === "AUD"
+                ? ""
+                : conversion
+                  ? `Approximate ${currency} prices. Stripe confirms your exchange rate at checkout.`
+                  : failed
+                    ? "Exchange rates are unavailable. Showing AUD prices."
+                    : "Loading exchange rates. Showing AUD prices."}
+            </span>
+          </>
+        )}
+      </div>
       <div className="plan-grid reveal">
         <article>
           <small>FREE</small>
@@ -81,7 +99,7 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
           </p>
           <ul>
             <li>1 ticket panel &amp; type with standard transcripts</li>
-            <li>Up to 100 player links (Steam, Xbox &amp; PlayStation)</li>
+            <li>Up to 100 player links (Steam, Xbox &amp; PS)</li>
             <li>LFG, Marketplace, Suggestions and Timed Roles</li>
             <li>Up to 3 Managed Messages (drafts + live)</li>
             <li>100 MB managed storage</li>
@@ -92,9 +110,12 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
           <b className="recommended-label">RECOMMENDED</b>
           <small>PREMIUM</small>
           <h3>For one growing community</h3>
-          <div className="stripe-prices">
-            <PlanPrices prices={prices} conversion={conversion} plan="premium" />
-          </div>
+          <PlanPrice
+            price={prices.find(
+              (price) => price.plan === "premium" && price.frequency === frequency,
+            )}
+            conversion={conversion}
+          />
           <ul>
             <li>Unlimited ticket panels &amp; types, auto-replies and anonymous reports</li>
             <li>Scheduled Events, Image Rules and Mention Spam Protection</li>
@@ -102,82 +123,99 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
             <li>Unlimited player links and managed messages</li>
             <li>1 GB managed storage</li>
           </ul>
-          <a href="/admin/billing?plan=premium&amp;frequency=yearly">Choose Premium</a>
+          <a href={`/admin/billing?plan=premium&frequency=${frequency}`}>Choose Premium</a>
         </article>
         <article>
           <small>PREMIUM PLUS</small>
           <h3>Run a bigger network</h3>
-          <div className="stripe-prices">
-            <PlanPrices prices={prices} conversion={conversion} plan="premium_plus" />
-          </div>
+          <PlanPrice
+            price={prices.find(
+              (price) => price.plan === "premium_plus" && price.frequency === frequency,
+            )}
+            conversion={conversion}
+          />
           <ul>
             <li>Paid features for up to 3 assigned Discord servers</li>
             <li>Same per-server features as Premium</li>
             <li>1 shared white-label bot name and brand</li>
             <li>1 GB managed storage per assigned server</li>
           </ul>
-          <a href="/admin/billing?plan=premium_plus&amp;frequency=yearly">Choose Premium Plus</a>
+          <a href={`/admin/billing?plan=premium_plus&frequency=${frequency}`}>
+            Choose Premium Plus
+          </a>
         </article>
       </div>
+      <noscript>
+        <div className="monthly-fallback">
+          {prices
+            .filter((price) => price.frequency === "monthly")
+            .map((price) => (
+              <a key={price.plan} href={`/admin/billing?plan=${price.plan}&frequency=monthly`}>
+                {price.plan === "premium" ? "Premium" : "Premium Plus"} monthly:{" "}
+                {price.formattedAmount} {price.currency.toUpperCase()}
+              </a>
+            ))}
+        </div>
+      </noscript>
       <p className="pricing-note">
-        Stripe handles checkout and billing. Steam and Xbox use official sign-in; PlayStation IDs
-        are self-reported. Normal Discord API and fair-use limits apply.{" "}
-        <a href="/terms">See Terms</a>.
+        Billed via Stripe in local currency where available (base prices in AUD). Normal Discord API
+        and fair-use limits apply. <a href="/terms">See Terms</a>.
       </p>
-      <p className="pricing-note">
-        Rather run it on your own server? Self-hosted Docker mode is MIT-licensed and includes all
-        core features → <a href="https://docs.hafbot.xyz/self-hosting">Self-hosting guide</a>
-      </p>
+      <aside className="community-proof" aria-labelledby="open-source-title">
+        <h3 id="open-source-title">Open source &amp; self-hostable</h3>
+        <p>
+          Inspect the MIT-licensed codebase or run HAF on your own box with Docker, including all
+          core features.
+        </p>
+        <div>
+          <a href="https://docs.hafbot.xyz/self-hosting">Self-hosting guide →</a>
+          <a href="https://github.com/rogersau/hafbot">View source on GitHub ↗</a>
+        </div>
+      </aside>
     </section>
   );
 }
 
-function PlanPrices({
-  prices,
-  plan,
+function PlanPrice({
+  price,
   conversion,
 }: {
-  prices: readonly PublicLandingPrice[];
-  plan: PublicLandingPrice["plan"];
+  price: PublicLandingPrice | undefined;
   conversion: Conversion | null;
 }) {
-  const monthly = prices.find((price) => price.plan === plan && price.frequency === "monthly");
-  const yearly = prices.find((price) => price.plan === plan && price.frequency === "yearly");
-  if (!monthly && !yearly) return <p className="price-fallback">View current price in Billing</p>;
+  if (!price) return <p className="price-fallback">View current price in Billing</p>;
 
-  const annualAmount = Number(yearly?.decimalAmount);
-  const monthlyAmount = Number(monthly?.decimalAmount);
-  const savings =
-    monthlyAmount > 0 && monthly?.currency === yearly?.currency
-      ? Math.round(100 * (1 - annualAmount / (monthlyAmount * 12)))
-      : 0;
-  function format(amount: number, currency: string) {
-    return new Intl.NumberFormat("en-AU", {
-      style: "currency",
-      currency: conversion?.currency ?? currency,
-      currencyDisplay: "narrowSymbol",
-    }).format(amount * (conversion?.rate ?? 1));
-  }
+  const formattedAmount = conversion
+    ? new Intl.NumberFormat("en-AU", {
+        style: "currency",
+        currency: conversion.currency,
+        currencyDisplay: "narrowSymbol",
+      }).format(Number(price.decimalAmount) * conversion.rate)
+    : price.formattedAmount;
 
   return (
-    <>
-      {[monthly, yearly]
-        .filter((price): price is PublicLandingPrice => !!price)
-        .map((price) => (
-          <p className="stripe-price" key={price.frequency}>
-            <strong>
-              {conversion
-                ? format(Number(price.decimalAmount), price.currency)
-                : price.formattedAmount}
-            </strong>
-            <span>{`${conversion?.currency ?? price.currency.toUpperCase()} / ${price.frequency === "monthly" ? "month" : "year"}`}</span>
-          </p>
-        ))}
-      {yearly && savings > 0 && (
-        <p className="annual-savings">
-          <b>{`Save ${savings}%`}</b> {format(annualAmount / 12, yearly.currency)}/mo billed yearly
-        </p>
-      )}
-    </>
+    <p className="plan-price">
+      <strong>{formattedAmount}</strong>
+      <span>{`${conversion?.currency ?? price.currency.toUpperCase()} / ${price.frequency === "monthly" ? "month" : "year"}`}</span>
+    </p>
   );
+}
+
+function maximumYearlySavings(prices: readonly PublicLandingPrice[]) {
+  let maxSavings = 0;
+  for (const yearly of prices) {
+    if (yearly.frequency !== "yearly") continue;
+    const monthly = prices.find(
+      (price) =>
+        price.plan === yearly.plan &&
+        price.frequency === "monthly" &&
+        price.currency === yearly.currency,
+    );
+    const monthlyAmount = Number(monthly?.decimalAmount);
+    if (monthlyAmount > 0) {
+      const savings = Math.round(100 * (1 - Number(yearly.decimalAmount) / (monthlyAmount * 12)));
+      maxSavings = Math.max(maxSavings, savings);
+    }
+  }
+  return maxSavings;
 }

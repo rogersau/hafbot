@@ -1,11 +1,8 @@
 import { FIRST_WORKFLOW_IDS, readFirstWorkflowId } from "./first-workflow-intent";
 
-export { withFirstWorkflow } from "./first-workflow-intent";
-
 export const FIRST_WORKFLOWS = [
   {
     id: FIRST_WORKFLOW_IDS.tickets,
-    label: "Handle support or reports",
     feature: "Tickets",
     outcome: "Give members one private way to contact your staff.",
     requirements: [
@@ -18,7 +15,6 @@ export const FIRST_WORKFLOWS = [
   },
   {
     id: FIRST_WORKFLOW_IDS.verification,
-    label: "Verify new members",
     feature: "Member Verification",
     outcome:
       "Grant a Discord role when a member uses the Verify button. The button does not prove identity.",
@@ -33,7 +29,6 @@ export const FIRST_WORKFLOWS = [
   },
   {
     id: FIRST_WORKFLOW_IDS.lfg,
-    label: "Help members find groups",
     feature: "LFG",
     outcome: "Give players a shared noticeboard to find teammates.",
     requirements: [
@@ -46,7 +41,6 @@ export const FIRST_WORKFLOWS = [
   },
   {
     id: FIRST_WORKFLOW_IDS.mentions,
-    label: "Reduce unwanted mentions",
     feature: "Mention Protection",
     outcome:
       "Start by warning on unwanted staff mentions. Broader mention-spam detection is a paid option.",
@@ -61,7 +55,6 @@ export const FIRST_WORKFLOWS = [
   },
   {
     id: FIRST_WORKFLOW_IDS.playerLink,
-    label: "Connect game accounts",
     feature: "Player Link",
     outcome: "Let members connect their Steam account to Discord.",
     requirements: [
@@ -74,7 +67,6 @@ export const FIRST_WORKFLOWS = [
   },
   {
     id: FIRST_WORKFLOW_IDS.messages,
-    label: "Keep announcements current",
     feature: "Managed Messages",
     outcome: "Publish one Discord message staff can update in place.",
     requirements: [

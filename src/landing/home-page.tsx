@@ -1,5 +1,5 @@
 import { CommunityGoals } from "./community-goals";
-import { landingCommunity } from "./community";
+import { landingCommunity, SUPPORT_DISCORD_URL } from "./community";
 import { LANDING_FAQ } from "./home-content";
 import { LandingDemo } from "./landing-demo";
 import { LandingPricing } from "./landing-pricing";
@@ -61,7 +61,7 @@ export function LandingHomePage({
               <h1 id="hero-title">Less time running Discord. More time playing.</h1>
               <p className="hero-intro">
                 Tickets, player links, LFG, trading, and mod tools in one bot and one web dashboard.
-                Start free on our hosted plan, or self-host with Docker on your own box.
+                Use the hosted plan or self-host with Docker.
               </p>
               <div className="hero-actions">
                 <a className="button button-primary" href="/install?continue=discord">
@@ -75,11 +75,8 @@ export function LandingHomePage({
                 <li>Free forever plan</li>
                 <li>No card required</li>
                 <li>Guided setup</li>
+                <li>MIT open source</li>
               </ul>
-              <p className="hero-self-host">
-                Want to run it yourself?{" "}
-                <a href="https://docs.hafbot.xyz/self-hosting">Self-host with Docker →</a>
-              </p>
             </div>
 
             <figure className="workspace-preview">
@@ -167,6 +164,11 @@ export function LandingHomePage({
                   Browse the docs ↗
                 </a>
               </div>
+              <p className="cta-support">
+                <a href={SUPPORT_DISCORD_URL}>
+                  Have questions before installing? Join our Discord →
+                </a>
+              </p>
             </section>
           </div>
         </main>
@@ -183,7 +185,7 @@ export function LandingHomePage({
               <a href="/changelog">What's New</a>
               <a href="/changelog.xml">Subscribe to updates</a>
               <a href="https://docs.hafbot.xyz/self-hosting">Self-host</a>
-              <a href="https://discord.gg/HpRPkdm6dv">Support</a>
+              <a href={SUPPORT_DISCORD_URL}>Support</a>
               <a href="/terms">Terms</a>
               <a href="/privacy">Privacy</a>
             </nav>
