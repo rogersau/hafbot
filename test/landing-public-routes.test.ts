@@ -35,11 +35,25 @@ test("home response exposes the launch content and discovery metadata without Ja
       dom.window.document.querySelector('a[href="/changelog"]')?.textContent,
       "What's New",
     );
+    const questions = [
+      "What Discord permissions does HAF actually need?",
+      "Can I run HAF alongside my existing bots?",
+      "Can I test HAF before adding it to my live server?",
+      "What happens if I cancel?",
+    ];
+    assert.deepEqual(
+      [...dom.window.document.querySelectorAll("#faq summary")].map((item) => item.textContent),
+      questions,
+    );
+    const faq = readStructuredData(html)["@graph"]?.find((entry) => entry["@type"] === "FAQPage");
+    assert.deepEqual(
+      faq?.mainEntity?.map((item) => item.name),
+      questions,
+    );
   } finally {
     dom.window.close();
   }
   assert.equal([...html.matchAll(/<h1(?:\s|>)/g)].length, 1);
-  assert.match(html, /What happens if I cancel\?/);
   assert.match(html, /href="https:\/\/docs\.hafbot\.xyz\/features\/tickets"/);
 });
 
@@ -121,16 +135,11 @@ test("signed-out plans, structured offers, and checkout review use the same Stri
   const response = await routes(new Request("https://hafbot.xyz/"));
   const html = (await response?.text()) ?? "";
 
-  assert.match(html, /\$4\.99<\/strong><span>AUD \/ month/);
   assert.match(html, /\$45\.00<\/strong><span>AUD \/ year/);
-  assert.match(html, /\$8\.99<\/strong><span>AUD \/ month/);
   assert.match(html, /\$80\.00<\/strong><span>AUD \/ year/);
-  assert.doesNotMatch(html, /View current price in Billing/);
-  assert.match(html, /Save 25%/);
-  assert.match(html, /Save 26%/);
-  assert.match(html, /\$3\.75/);
-  assert.match(html, /\$6\.67/);
-  assert.match(html, /Base prices in AUD/);
+  assert.doesNotMatch(html, /AUD \/ month|View current price in Billing/);
+  assert.match(html, /Yearly.*Save up to 26%/);
+  assert.match(html, /base prices in AUD/);
   assert.doesNotMatch(html, /founder|places claimed|cannot be reclaimed/i);
   assert.doesNotMatch(html, /normally|was <|<del|line-through/i);
   const structuredData = readStructuredData(html);
@@ -179,7 +188,7 @@ test("home response fails honestly when no valid Stripe catalogue is available",
   const html = (await (await routes(new Request("https://hafbot.xyz/")))?.text()) ?? "";
 
   assert.match(html, /View current price in Billing/);
-  assert.doesNotMatch(html, /Show prices in|Save [0-9]+%/);
+  assert.doesNotMatch(html, /Show prices in|Save up to/);
   assert.doesNotMatch(html, /\$4\.99|\$8\.99/);
   const structuredData = readStructuredData(html);
   const software = structuredData["@graph"]?.find(
@@ -240,6 +249,27 @@ test("home Discord preview gives new visitors the workflows named in the showcas
       document.querySelector("#panel-looking-for-group")?.textContent ?? "",
       /I'm Interested/,
     );
+    for (const [id, category, timestamp, actions] of [
+      ["marketplace", "PLAYER MARKETPLACE", "Today at 8:15 PM", ["Do Business"]],
+      [
+        "mod-queue",
+        "MODERATION QUEUE",
+        "Today at 8:22 PM",
+        ["Approve Deletion", "Restore Message"],
+      ],
+      ["audit-log", "STAFF AUDIT LOG", "Today at 8:40 PM", []],
+    ] as const) {
+      const panel = document.getElementById(`panel-${id}`);
+      assert.equal(panel?.querySelector(".eyebrow")?.textContent, category);
+      assert.equal(panel?.querySelector(".discord-message-meta time")?.textContent, timestamp);
+      assert.ok(panel?.querySelector(".discord-embed footer")?.textContent);
+      assert.deepEqual(
+        [...(panel?.querySelectorAll(".discord-actions .mock-button") ?? [])].map(
+          (button) => button.textContent,
+        ),
+        actions,
+      );
+    }
   } finally {
     dom.window.close();
   }
@@ -281,6 +311,10 @@ test("hosted install review works without scripts and does not reflect unsupport
     const main = document.querySelector("main#main-content");
     assert.equal(main?.getAttribute("tabindex"), "-1");
     assert.match(main?.textContent ?? "", /no extra permissions for the bot role/);
+    assert.equal(
+      main?.querySelector('a[href="/#consolidation-title"]')?.textContent,
+      "Browse features and setup guides",
+    );
     assert.equal(main?.querySelector('a[href="/admin"]')?.textContent, "open dashboard setup");
     assert.match(
       main?.querySelector('a[href="/install?continue=discord"]')?.textContent ?? "",
@@ -364,6 +398,7 @@ function readStructuredData(html: string): StructuredData {
 interface StructuredData {
   "@graph"?: Array<{
     "@type"?: string;
+    mainEntity?: Array<{ name?: string }>;
     offers?: Array<{ name?: string; price?: string; priceCurrency?: string }>;
   }>;
 }

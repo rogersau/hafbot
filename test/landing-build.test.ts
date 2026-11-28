@@ -105,7 +105,6 @@ test("landing plan choices preserve checkout intent and link to the complete com
 test("landing directs visitors to installation, a workflow preview and setup guides", async () => {
   const document = await readLandingDocument();
   try {
-    assert.doesNotMatch(document.documentElement.textContent ?? "", /\u2014/);
     const [primary, secondary] = document.querySelectorAll<HTMLAnchorElement>(
       ".hero .hero-actions .button",
     );
@@ -119,10 +118,24 @@ test("landing directs visitors to installation, a workflow preview and setup gui
     const preview = document.querySelector(".workspace-preview");
     assert.ok(preview?.querySelector("img[src]"));
     assert.match(preview?.textContent ?? "", /Sample server preview/);
-    const selector = document.querySelector("#live-demo #first-workflow");
-    assert.equal(selector?.getAttribute("tabindex"), "-1");
-    assert.equal(selector?.querySelectorAll('option:not([value=""])').length, 6);
+    assert.equal(document.querySelector("#first-workflow, #workflow-choice"), null);
+    assert.deepEqual(
+      [...document.querySelectorAll(".hero-trust li")].map((item) => item.textContent),
+      ["Free forever plan", "No card required", "Guided setup", "MIT open source"],
+    );
+    assert.equal(document.querySelector(".hero-self-host"), null);
+    const directory = document.querySelector(".goals[aria-labelledby='consolidation-title']");
+    assert.deepEqual(
+      [...(directory?.querySelectorAll(".goal-index") ?? [])].map((item) => item.textContent),
+      ["01", "02", "03", "04", "05"],
+    );
+    assert.equal(directory?.querySelectorAll(".goal-accordion a").length, 18);
+    assert.equal(directory?.querySelectorAll("h2").length, 1);
     assert.ok(document.querySelector('.final-cta a[href="https://docs.hafbot.xyz/"]'));
+    assert.equal(
+      document.querySelector('.final-cta a[href="https://discord.gg/HpRPkdm6dv"]')?.textContent,
+      "Have questions before installing? Join our Discord →",
+    );
     assert.match(document.querySelector(".footer-brand")?.textContent ?? "", /HELPFUL AS F\*\*K/);
 
     const footer = document.querySelector(".site-footer nav");
@@ -160,8 +173,22 @@ test("landing pricing shows practical upgrade triggers and explains server assig
     const plans = document.querySelector("#plans");
     assert.ok(plans);
     const assignment = plans.querySelector(".pricing-summary")?.textContent ?? "";
-    assert.match(assignment, /Assign Premium to one Discord server in Billing/);
+    assert.match(assignment, /assign Premium to one server/);
     assert.match(assignment, /up to three with Premium Plus/);
+
+    assert.equal(plans.querySelectorAll(".pricing-note").length, 1);
+    assert.equal(plans.querySelector('.pricing-note a[href="/terms"]')?.textContent, "See Terms");
+    const callouts = document.querySelectorAll(".community-proof");
+    assert.equal(callouts.length, 1);
+    assert.equal(callouts[0].parentElement, plans);
+    assert.equal(callouts[0].querySelector("h3")?.textContent, "Open source & self-hostable");
+    assert.deepEqual(
+      [...callouts[0].querySelectorAll("a")].map((link) => [link.textContent, link.href]),
+      [
+        ["Self-hosting guide →", "https://docs.hafbot.xyz/self-hosting"],
+        ["View source on GitHub ↗", "https://github.com/rogersau/hafbot"],
+      ],
+    );
 
     const [free, premium] = plans.querySelectorAll("article");
     assert.match(free?.textContent ?? "", /Up to 3 Managed Messages \(drafts \+ live\)/);

@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { FirstWorkflowSelector } from "./first-workflow-selector";
 
 const EXTRA_EXAMPLES = [
   {
@@ -8,6 +7,10 @@ const EXTRA_EXAMPLES = [
     heading: "Keep trades out of general chat.",
     description:
       "Each listing tells players what’s on offer, what the seller wants and which server to meet on.",
+    eyebrow: "PLAYER MARKETPLACE",
+    timestamp: "Today at 8:15 PM",
+    actions: ["Do Business"],
+    footer: "Listing #104 • AU Main",
     title: "Marketplace listing",
     message: "Spare tent on AU Main. Looking for a car battery. Online after restart.",
     guide: "Marketplace",
@@ -19,9 +22,13 @@ const EXTRA_EXAMPLES = [
     heading: "Give your mods the final say.",
     description:
       "Image Rules sends uncertain images to your mod queue. Staff can review each one and decide whether to restore it.",
+    eyebrow: "MODERATION QUEUE",
+    timestamp: "Today at 8:22 PM",
+    actions: ["Approve Deletion", "Restore Message"],
+    footer: "Image Rules • Pending staff review",
     title: "Image needs review",
     message:
-      "An image from #screenshots is waiting for a mod to check it against the channel rules.",
+      "A message with an image was removed from #screenshots and is waiting for staff review.",
     guide: "Image Rules",
     slug: "image-rules",
   },
@@ -30,6 +37,10 @@ const EXTRA_EXAMPLES = [
     label: "audit-log",
     heading: "See who changed what.",
     description: "Send staff actions to a private log so the next mod on shift can catch up.",
+    eyebrow: "STAFF AUDIT LOG",
+    timestamp: "Today at 8:40 PM",
+    actions: [],
+    footer: "Managed Messages • Staff only",
     title: "Managed message updated",
     message: "A moderator updated the weekend raid schedule in #announcements.",
     guide: "Guild Audit Log",
@@ -351,6 +362,7 @@ export function LandingDemo() {
                 hidden={CHANNELS[activeIndex].id !== example.id}
               >
                 <div className="panel-intro compact-intro">
+                  <p className="eyebrow">{example.eyebrow}</p>
                   <h3>{example.heading}</h3>
                   <p>{example.description}</p>
                 </div>
@@ -362,11 +374,25 @@ export function LandingDemo() {
                     <p className="discord-message-meta">
                       <b>HAF BOT</b>
                       <em>APP</em>
+                      <time>{example.timestamp}</time>
                     </p>
                     <div className="discord-embed">
                       <h4>{example.title}</h4>
                       <p>{example.message}</p>
+                      <footer>{example.footer}</footer>
                     </div>
+                    {example.actions.length > 0 && (
+                      <div className="discord-actions">
+                        {example.actions.map((action, index) => (
+                          <span
+                            className={`mock-button ${index === 0 ? "success" : "secondary"}`}
+                            key={action}
+                          >
+                            {action}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <a href={`https://docs.hafbot.xyz/features/${example.slug}`}>
                       Set up {example.guide} ↗
                     </a>
@@ -377,7 +403,6 @@ export function LandingDemo() {
           </div>
         </div>
       </div>
-      <FirstWorkflowSelector />
     </section>
   );
 }

@@ -1,5 +1,3 @@
-import { landingCommunity } from "./community";
-
 const goals = [
   {
     title: "Protect the community",
@@ -58,50 +56,36 @@ const goals = [
 
 export function CommunityGoals() {
   return (
-    <div className="landing-shell">
-      <section className="section-heading consolidation" aria-labelledby="consolidation-title">
+    <section className="goals landing-shell" aria-labelledby="consolidation-title">
+      <header className="section-heading consolidation">
         <h2 id="consolidation-title">One bot. Zero bot bloat.</h2>
         <p>
           Ditch the messy stack of separate ticket bots, mod bots, and LFG bots. HAF handles the
           busywork from one dashboard.
         </p>
-      </section>
-      <section className="goals" aria-labelledby="goals-title">
-        <header className="section-heading">
-          <h2 id="goals-title">What should HAF help your community do?</h2>
-        </header>
-        <div className="goal-accordion">
-          {goals.map(({ title, description, features }, index) => (
-            <details key={title} open={index === 0}>
-              <summary>
-                <span className="goal-index" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                {title}
-              </summary>
-              <div>
-                <p>{description}</p>
-                <ul>
-                  {features.map(([name, path]) => (
-                    <li key={path}>
-                      <a href={`https://docs.hafbot.xyz/${path}`}>{name}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-      <aside className="community-proof" aria-label="HAF in the open">
-        <p>HAF is open source. See exactly what you’re adding to your server.</p>
-        <a href="https://github.com/rogersau/hafbot">MIT-licensed source on GitHub ↗</a>
-        {landingCommunity.demoDiscordUrl && (
-          <a className="button button-ghost" href={landingCommunity.demoDiscordUrl}>
-            Try HAF in our Demo Discord ↗
-          </a>
-        )}
-      </aside>
-    </div>
+      </header>
+      <div className="goal-accordion">
+        {goals.map(({ title, description, features }, index) => (
+          <details key={title} open={index === 0}>
+            <summary>
+              <span className="goal-index" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              {title}
+            </summary>
+            <div>
+              <p>{description}</p>
+              <ul>
+                {features.map(([name, path]) => (
+                  <li key={path}>
+                    <a href={`https://docs.hafbot.xyz/${path}`}>{name}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }

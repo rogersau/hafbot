@@ -571,14 +571,12 @@
   font-size: 8px;
 }
 
-.hero-self-host,
 .workspace-preview figcaption {
   margin: 14px 0 0;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
 }
-.hero-self-host a,
 .workspace-preview a {
   color: var(--accent);
   text-decoration: underline;
@@ -622,7 +620,6 @@
 }
 
 /* ─── Demo section (Discord console) ────────────────────────────── */
-#first-workflow,
 .demo {
   scroll-margin-top: 96px;
 }
@@ -984,8 +981,9 @@
   backdrop-filter: blur(3px) saturate(0.76);
 }
 
-.consolidation {
-  padding-block: clamp(32px, 6vw, 80px);
+.section-heading.consolidation {
+  margin-bottom: 0;
+  padding-block: clamp(24px, 4vw, 48px);
   border-block: 1px solid var(--line);
 }
 .consolidation p,
@@ -994,8 +992,8 @@
   color: var(--muted);
   line-height: 1.6;
 }
-.goals {
-  padding-top: clamp(36px, 5vw, 70px);
+#consolidation-title {
+  scroll-margin-top: 96px;
 }
 .goal-accordion details {
   border-bottom: 1px solid var(--line);
@@ -1016,7 +1014,8 @@
 }
 .goal-index,
 .goal-accordion a,
-.community-proof a {
+.community-proof a,
+.cta-support a {
   color: #b4c1ff;
 }
 .goal-index {
@@ -1030,7 +1029,7 @@
   content: "−";
 }
 .goal-accordion ul,
-.community-proof {
+.community-proof > div {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1050,11 +1049,13 @@
   font-size: 0.875rem;
 }
 .goal-accordion a,
-.community-proof a {
+.community-proof a,
+.cta-support a {
   text-underline-offset: 4px;
 }
 .goal-accordion a:hover,
-.community-proof a:hover {
+.community-proof a:hover,
+.cta-support a:hover {
   text-decoration: underline;
 }
 .community-proof {
@@ -1062,6 +1063,15 @@
   padding: 1.25rem;
   border-left: 3px solid var(--accent);
   background: var(--surface);
+}
+.community-proof h3 {
+  margin: 0;
+  font:
+    700 1.125rem "Oxanium Variable",
+    sans-serif;
+}
+.community-proof p {
+  margin: 0.5rem 0 0.75rem;
 }
 .final-cta {
   padding-block: clamp(36px, 6vw, 80px);
@@ -1081,6 +1091,15 @@
 .final-cta .hero-actions {
   justify-content: center;
 }
+.final-cta > .cta-support {
+  margin-bottom: 0;
+  font-size: 13px;
+}
+.cta-support a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 /* ─── Pricing ───────────────────────────────────────────────────── */
 .pricing {
   padding-block: 110px 120px;
@@ -1095,9 +1114,6 @@
   color: #919cad;
   font-size: 13px;
   line-height: 1.65;
-}
-.pricing-summary p + p {
-  margin-top: 8px;
 }
 .pricing-summary a {
   display: inline-block;
@@ -1210,31 +1226,22 @@
     700 19px "Oxanium Variable",
     sans-serif;
 }
-.plan-price,
-.stripe-price {
+.plan-price {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin: 0 0 9px;
 }
-.plan-price strong,
-.stripe-price strong {
+.plan-price strong {
   font:
     700 28px "Oxanium Variable",
     sans-serif;
 }
-.plan-price span,
-.stripe-price span {
+.plan-price span {
   color: #778397;
   font-size: 9px;
 }
-.stripe-prices {
-  min-height: 77px;
-}
-.stripe-price + .stripe-price strong {
-  font-size: 18px;
-}
-.price-currency {
+.price-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
@@ -1243,25 +1250,46 @@
   color: #aab4c6;
   font-size: 13px;
 }
-.price-currency select {
-  padding: 8px;
+.price-controls select,
+.billing-period {
   color: #f4f6fb;
   background: #161c29;
   border: 1px solid #49556c;
   border-radius: 5px;
 }
-.annual-savings {
-  margin: 8px 0;
-  font-size: 12px;
-  color: #b2bed1;
+.price-controls select {
+  padding: 8px;
 }
-.annual-savings b {
-  display: inline-block;
-  padding: 3px 6px;
-  margin-right: 4px;
+.billing-period {
+  display: inline-flex;
+}
+.billing-period button {
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: 4px;
-  background: #203c36;
-  color: #a0efc8;
+  cursor: pointer;
+}
+.billing-period button[aria-pressed="true"] {
+  color: #fff;
+  background: #4752c4;
+}
+@media (scripting: none) {
+  .price-controls {
+    display: none;
+  }
+}
+.monthly-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: #b4c1ff;
+}
+.monthly-fallback:not(:empty) {
+  margin-top: 20px;
+}
+.monthly-fallback a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .price-fallback {
   margin: 5px 0;
@@ -1579,7 +1607,6 @@
   .hero-trust {
     margin-top: 16px;
   }
-  #first-workflow,
   .demo,
   .pricing {
     scroll-margin-top: 16px;
