@@ -1,4 +1,5 @@
 import { DiscordApiError } from "./discord";
+import { TimedRoleAssignmentOutcomeUnknownError } from "./services/timed-roles/assign-timed-role";
 
 const HOUR_MS = 60 * 60 * 1000;
 const WEEK_MS = 7 * 24 * HOUR_MS;
@@ -58,6 +59,10 @@ export function formatTimedRoleExpiry(expiresAtMs: number): string {
 }
 
 export function describeTimedRoleAssignmentFailure(error: unknown): string {
+  if (error instanceof TimedRoleAssignmentOutcomeUnknownError) {
+    return error.message;
+  }
+
   if (
     error instanceof Error &&
     error.message === "Failed to assign the timed role, and rollback failed."

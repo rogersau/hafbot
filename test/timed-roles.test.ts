@@ -5,7 +5,12 @@ import assert from "node:assert/strict";
 // @ts-ignore -- The worker typecheck config omits Node built-ins and full node:test types conflict with Workers globals; tsconfig.tests provides the runtime test types.
 import test from "node:test";
 
-import { formatTimedRoleExpiry, parseTimedRoleDuration } from "../src/timed-roles";
+import {
+  describeTimedRoleAssignmentFailure,
+  formatTimedRoleExpiry,
+  parseTimedRoleDuration,
+} from "../src/timed-roles";
+import { TimedRoleAssignmentOutcomeUnknownError } from "../src/services/timed-roles/assign-timed-role";
 
 test("parseTimedRoleDuration accepts hour, week, and month units", () => {
   assert.deepEqual(parseTimedRoleDuration("1h", 1_700_000_000_000), {
@@ -37,4 +42,14 @@ test("parseTimedRoleDuration rejects malformed input", () => {
 
 test("formatTimedRoleExpiry renders a Discord relative timestamp", () => {
   assert.equal(formatTimedRoleExpiry(1_700_000_000_000), "<t:1700000000:R>");
+});
+
+test("describeTimedRoleAssignmentFailure explains a retained unknown outcome", () => {
+  const described = describeTimedRoleAssignmentFailure(
+    new TimedRoleAssignmentOutcomeUnknownError(),
+  );
+
+  assert.match(described, /outcome is unknown/);
+  assert.match(described, /retained/);
+  assert.match(described, /expire normally/);
 });

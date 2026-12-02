@@ -10,6 +10,15 @@ export function roleMutationMayHaveApplied(error: unknown): boolean {
   return !(error instanceof DiscordApiError) || error.status >= 500 || error.status === 408;
 }
 
+export class TimedRoleAssignmentOutcomeUnknownError extends Error {
+  constructor() {
+    super(
+      "The timed role assignment outcome is unknown. The assignment was retained and will expire normally. Check the member's roles before retrying.",
+    );
+    this.name = "TimedRoleAssignmentOutcomeUnknownError";
+  }
+}
+
 export async function assignTimedRole(
   store: Pick<TimedRoleStore, "upsertTimedRole" | "deleteTimedRole">,
   addRoleToMember: (guildId: string, userId: string, roleId: string) => Promise<void>,
@@ -30,9 +39,7 @@ export async function assignTimedRole(
       }
       if (memberRoleIds?.includes(assignment.roleId)) return;
       if (memberRoleIds === null) {
-        throw new Error(
-          "The timed role assignment outcome is unknown. The assignment was retained and will expire normally.",
-        );
+        throw new TimedRoleAssignmentOutcomeUnknownError();
       }
     }
     try {

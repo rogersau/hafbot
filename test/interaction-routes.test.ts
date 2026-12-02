@@ -2023,7 +2023,9 @@ test("worker retains timed role persistence when Discord role assignment outcome
       assert.equal(response.status, 200);
       assert.deepEqual(
         await response.json(),
-        buildEphemeralMessage("Failed to assign the timed role."),
+        buildEphemeralMessage(
+          "The timed role assignment outcome is unknown. The assignment was retained and will expire normally. Check the member's roles before retrying.",
+        ),
       );
     },
   );
