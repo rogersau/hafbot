@@ -173,6 +173,7 @@ test("a shorter HAF-owned Timed Role is extended without reassigning the Discord
     }),
     createDependencies(config, effects, {
       stage: "repeat",
+      existingMemberRoles: ["restricted-role"],
       existingTimedRole: {
         guildId: "guild-1",
         userId: "user-1",
@@ -183,6 +184,46 @@ test("a shorter HAF-owned Timed Role is extended without reassigning the Discord
     }),
   );
 
+  assert.deepEqual(effects.timedRoleGrants, []);
+
+  assert.deepEqual(effects.timedRoleAssignments, [
+    {
+      guildId: "guild-1",
+      userId: "user-1",
+      roleId: "restricted-role",
+      expiresAtMs: Date.parse("2026-07-13T00:30:01.000Z"),
+    },
+  ]);
+});
+
+test("a retained Timed Role whose Discord grant never applied is granted again", async () => {
+  const effects = createEffects();
+  const config = createDefaultMentionProtectionConfig("guild-1", 1_000);
+  config.spamEnabled = true;
+  config.spamRepeatResponse.restriction = {
+    type: "timed-role",
+    roleId: "restricted-role",
+    durationMs: 30 * 60_000,
+  };
+
+  await moderateMentionProtectionMessage(
+    createMessage({
+      content: "<@u1> <@u2> <@u3> <@u4> <@u5>",
+      mentions: ["u1", "u2", "u3", "u4", "u5"].map((id) => ({ id })),
+    }),
+    createDependencies(config, effects, {
+      stage: "repeat",
+      existingTimedRole: {
+        guildId: "guild-1",
+        userId: "user-1",
+        roleId: "restricted-role",
+        durationInput: "5m",
+        expiresAtMs: Date.parse("2026-07-13T00:05:00.000Z"),
+      },
+    }),
+  );
+
+  assert.deepEqual(effects.timedRoleGrants, ["restricted-role"]);
   assert.deepEqual(effects.timedRoleAssignments, [
     {
       guildId: "guild-1",
@@ -400,6 +441,7 @@ interface Effects {
     roleId: string;
     expiresAtMs: number;
   }>;
+  timedRoleGrants: string[];
 }
 
 function createEffects(): Effects {
@@ -411,6 +453,7 @@ function createEffects(): Effects {
     actionOutcomes: new Map(),
     timeouts: [],
     timedRoleAssignments: [],
+    timedRoleGrants: [],
   };
 }
 
@@ -507,6 +550,7 @@ function createDependencies(
     memberHasRole: async (_guildId, _userId, roleId) =>
       options.existingMemberRoles?.includes(roleId) ?? false,
     assignTimedRole: async (assignment) => {
+      effects.timedRoleGrants.push(assignment.roleId);
       effects.timedRoleAssignments.push({
         guildId: assignment.guildId,
         userId: assignment.userId,
