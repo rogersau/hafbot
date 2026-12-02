@@ -1904,6 +1904,265 @@ test("assignTimedRole rolls back persisted state when the Discord add fails", as
   assert.deepEqual(calls, ["upsert", "rollback"]);
 });
 
+test("assignTimedRole keeps the assignment when a failed Discord add actually granted the role", async () => {
+  const calls: string[] = [];
+
+  await assignTimedRole(
+    {
+      upsertTimedRole: async () => {
+        calls.push("upsert");
+      },
+      deleteTimedRole: async () => {
+        calls.push("rollback");
+      },
+    },
+    async () => {
+      throw new Error("discord response lost");
+    },
+    {
+      guildId: "guild",
+      userId: "user",
+      roleId: "role",
+      durationInput: "1h",
+      expiresAtMs: 123,
+    },
+    async () => ["role"],
+  );
+
+  assert.deepEqual(calls, ["upsert"]);
+});
+
+test("assignTimedRole retains the assignment when membership cannot confirm a failed add", async () => {
+  const calls: string[] = [];
+
+  await assert.rejects(
+    assignTimedRole(
+      {
+        upsertTimedRole: async () => {
+          calls.push("upsert");
+        },
+        deleteTimedRole: async () => {
+          calls.push("rollback");
+        },
+      },
+      async () => {
+        throw new Error("discord response lost");
+      },
+      {
+        guildId: "guild",
+        userId: "user",
+        roleId: "role",
+        durationInput: "1h",
+        expiresAtMs: 123,
+      },
+      async () => {
+        throw new Error("member read failed");
+      },
+    ),
+    /outcome is unknown/,
+  );
+
+  assert.deepEqual(calls, ["upsert"]);
+});
+
+test("assignTimedRole rolls back a definite Discord rejection without reading membership", async () => {
+  const calls: string[] = [];
+  let reads = 0;
+
+  await assert.rejects(
+    assignTimedRole(
+      {
+        upsertTimedRole: async () => {
+          calls.push("upsert");
+        },
+        deleteTimedRole: async () => {
+          calls.push("rollback");
+        },
+      },
+      async () => {
+        throw new DiscordApiError("Forbidden", 403, "Missing Permissions");
+      },
+      {
+        guildId: "guild",
+        userId: "user",
+        roleId: "role",
+        durationInput: "1h",
+        expiresAtMs: 123,
+      },
+      async () => {
+        reads += 1;
+        return [];
+      },
+    ),
+    /Forbidden/,
+  );
+
+  assert.equal(reads, 0);
+  assert.deepEqual(calls, ["upsert", "rollback"]);
+});
+
+test("TimedRoleService removes a possibly granted target role when its add response is lost", async () => {
+  const mutations: string[] = [];
+  const persisted: TimedRoleAssignment[] = [];
+  const store = createTimedRoleStore({
+    async upsertTimedRole(assignment) {
+      persisted.push(assignment);
+    },
+  });
+  const service = new TimedRoleService(
+    store,
+    "bot-token",
+    createStaticGuildResourceValidator({
+      guilds: {
+        "guild-1": {
+          channels: [],
+          roles: [
+            { ...testRole("access-a"), position: 2 },
+            { ...testRole("timed-role"), position: 4 },
+            { ...testRole("bot-highest"), position: 8 },
+          ],
+        },
+      },
+    }),
+    async (_guildId, _userId, roleId) => {
+      mutations.push(`add:${roleId}`);
+      if (roleId === "timed-role") throw new Error("Discord add response lost");
+    },
+    async (_guildId, _userId, roleId) => {
+      mutations.push(`remove:${roleId}`);
+    },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    async () => ["access-a"],
+    async () => ["bot-highest"],
+  );
+
+  await assert.rejects(
+    service.assignTimedRole({
+      guildId: "guild-1",
+      userId: "user-1",
+      roleId: "timed-role",
+      durationInput: "1h",
+      expiresAtMs: 10_000,
+      suspendedRoleIds: ["access-a"],
+    }),
+    /Discord add response lost/,
+  );
+
+  assert.deepEqual(mutations, ["add:timed-role", "remove:timed-role"]);
+  assert.equal(persisted.length, 0);
+});
+
+test("TimedRoleService does not compensate a definitively rejected target role add", async () => {
+  const mutations: string[] = [];
+  let persisted = 0;
+  const store = createTimedRoleStore({
+    async upsertTimedRole() {
+      persisted += 1;
+    },
+  });
+  const service = new TimedRoleService(
+    store,
+    "bot-token",
+    createStaticGuildResourceValidator({
+      guilds: {
+        "guild-1": {
+          channels: [],
+          roles: [
+            { ...testRole("access-a"), position: 2 },
+            { ...testRole("timed-role"), position: 4 },
+            { ...testRole("bot-highest"), position: 8 },
+          ],
+        },
+      },
+    }),
+    async (_guildId, _userId, roleId) => {
+      mutations.push(`add:${roleId}`);
+      throw new DiscordApiError("Forbidden", 403, "Missing Permissions");
+    },
+    async (_guildId, _userId, roleId) => {
+      mutations.push(`remove:${roleId}`);
+    },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    async () => ["access-a"],
+    async () => ["bot-highest"],
+  );
+
+  await assert.rejects(
+    service.assignTimedRole({
+      guildId: "guild-1",
+      userId: "user-1",
+      roleId: "timed-role",
+      durationInput: "1h",
+      expiresAtMs: 10_000,
+      suspendedRoleIds: ["access-a"],
+    }),
+    /Forbidden/,
+  );
+
+  assert.deepEqual(mutations, ["add:timed-role"]);
+  assert.equal(persisted, 0);
+});
+
+test("TimedRoleService keeps an assignment whose failed add is confirmed by membership", async () => {
+  const upserted: TimedRoleAssignment[] = [];
+  const deleted: Array<{ guildId: string; userId: string; roleId: string }> = [];
+  const store = createTimedRoleStore({
+    async upsertTimedRole(assignment) {
+      upserted.push(assignment);
+    },
+    async deleteTimedRole(assignment) {
+      deleted.push(assignment);
+    },
+  });
+  const service = new TimedRoleService(
+    store,
+    "bot-token",
+    createStaticGuildResourceValidator({
+      guilds: {
+        "guild-1": { channels: [], roles: [testRole("timed-role")] },
+      },
+    }),
+    async () => {
+      throw new Error("Discord add response lost");
+    },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    async () => ["timed-role"],
+  );
+
+  await service.assignTimedRole({
+    guildId: "guild-1",
+    userId: "user-1",
+    roleId: "timed-role",
+    durationInput: "1h",
+    expiresAtMs: 10_000,
+  });
+
+  assert.equal(upserted.length, 1);
+  assert.equal(deleted.length, 0);
+});
+
 test("TimedRoleService recovers a possibly removed suspended role from its persisted intent", async () => {
   const store = createTimedRoleStore();
   await store.upsertTimedRole({

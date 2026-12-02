@@ -35,6 +35,11 @@ export function createMentionProtectionMessageDependencies(
   const auditStore = stores.audit;
   const botToken = env.DISCORD_BOT_TOKEN;
 
+  const readMemberRoleIds = async (guildId: string, userId: string) => {
+    const member = await discord.fetchGuildMember(guildId, userId);
+    return member?.roles ?? [];
+  };
+
   return {
     now: () => Date.now(),
     readConfig: (guildId) => store.readConfig(guildId),
@@ -89,15 +94,14 @@ export function createMentionProtectionMessageDependencies(
         ) ?? null
       );
     },
-    memberHasRole: async (guildId, userId, roleId) => {
-      const member = await discord.fetchGuildMember(guildId, userId);
-      return member?.roles?.includes(roleId) ?? false;
-    },
+    memberHasRole: async (guildId, userId, roleId) =>
+      (await readMemberRoleIds(guildId, userId)).includes(roleId),
     assignTimedRole: (assignment) =>
       assignTimedRole(
         timedRoleStore,
         (guildId, userId, roleId) => discord.addGuildMemberRole(guildId, userId, roleId),
         assignment,
+        readMemberRoleIds,
       ),
     extendTimedRole: (assignment) => timedRoleStore.upsertTimedRole(assignment),
     postDeletionAuditEvent: (breaches, outcomes) =>

@@ -1986,7 +1986,7 @@ test("worker rejects invalid timed-role durations", async () => {
   );
 });
 
-test("worker rolls back timed role persistence when Discord role assignment fails", async () => {
+test("worker retains timed role persistence when Discord role assignment outcome is unknown", async () => {
   const storeCalls: Array<{ input: string; method: string; body: unknown }> = [];
 
   await withMockedFetch(
@@ -2024,7 +2024,7 @@ test("worker rolls back timed role persistence when Discord role assignment fail
       assert.deepEqual(
         await response.json(),
         buildEphemeralMessage(
-          "Failed to assign the timed role because Discord is currently unavailable.",
+          "The timed role assignment outcome is unknown. The assignment was retained and will expire normally. Check the member's roles before retrying.",
         ),
       );
     },
@@ -2032,10 +2032,68 @@ test("worker rolls back timed role persistence when Discord role assignment fail
 
   assert.deepEqual(
     storeCalls.map((call) => ({ input: call.input, method: call.method })),
-    [
-      { input: "https://community-store/timed-role", method: "POST" },
-      { input: "https://community-store/timed-role/remove", method: "POST" },
-    ],
+    [{ input: "https://community-store/timed-role", method: "POST" }],
+  );
+});
+
+test("worker keeps a timed role assignment when a failed Discord role grant is confirmed", async () => {
+  const storeCalls: Array<{ input: string; method: string; body: unknown }> = [];
+
+  await withMockedFetch(
+    async (input, init) => {
+      if (String(input).includes("/members/user-1") && (init?.method ?? "GET") === "GET") {
+        return Response.json({ user: { id: "user-1" }, roles: ["role-1"] });
+      }
+      return new Response("discord unavailable", { status: 500 });
+    },
+    async () => {
+      const { publicKeyHex, request } = await createSignedInteractionRequest(
+        createTimedRoleCommand({
+          guildId: "guild-123",
+          permissions: "8",
+          subcommand: "add",
+          userId: "user-1",
+          roleId: "role-1",
+          duration: "1w",
+        }),
+      );
+
+      const response = await worker.fetch(
+        request,
+        createEnv({
+          DISCORD_PUBLIC_KEY: publicKeyHex,
+          guildEntitlementTier: "premium",
+          moderationFetch(input, init) {
+            storeCalls.push({
+              input: String(input),
+              method: init?.method ?? "GET",
+              body: init?.body ? JSON.parse(String(init.body)) : null,
+            });
+            return Response.json({ ok: true });
+          },
+        }),
+        {} as ExecutionContext,
+      );
+
+      assert.equal(response.status, 200);
+      const expiresAtMs =
+        storeCalls[0] && isRecord(storeCalls[0].body)
+          ? (storeCalls[0].body as { expiresAtMs: number }).expiresAtMs
+          : undefined;
+      assert.deepEqual(
+        await response.json(),
+        buildEphemeralMessage(
+          `Assigned <@&role-1> to <@user-1> for 1w (${formatTimedRoleExpiry(expiresAtMs as number)}).`,
+        ),
+      );
+    },
+  );
+
+  assert.deepEqual(
+    storeCalls
+      .filter((call) => call.method === "POST")
+      .map((call) => ({ input: call.input, method: call.method })),
+    [{ input: "https://community-store/timed-role", method: "POST" }],
   );
 });
 
@@ -2096,7 +2154,7 @@ test("worker reports rollback failure when timed role cleanup cannot be persiste
   const storeCalls: Array<{ input: string; method: string; body: unknown }> = [];
 
   await withMockedFetch(
-    async () => new Response("discord unavailable", { status: 500 }),
+    async () => new Response("Missing Permissions", { status: 403 }),
     async () => {
       const { publicKeyHex, request } = await createSignedInteractionRequest(
         createTimedRoleCommand({
