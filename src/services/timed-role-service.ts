@@ -8,7 +8,10 @@ import {
   type GuildResourceValidator,
 } from "../discord/guild-resource-validator";
 import type { CreateChannelMessageInput } from "../discord/messages";
-import { assignTimedRole as assignTimedRoleWorkflow } from "./timed-roles/assign-timed-role";
+import {
+  assignTimedRole as assignTimedRoleWorkflow,
+  roleMutationMayHaveApplied,
+} from "./timed-roles/assign-timed-role";
 import {
   readTimedRoleWorkflow,
   transitionTimedRoleWorkflow,
@@ -157,7 +160,12 @@ export class TimedRoleService {
       return;
     }
 
-    await assignTimedRoleWorkflow(this.store, this.addRoleToMember, assignment);
+    await assignTimedRoleWorkflow(
+      this.store,
+      this.addRoleToMember,
+      assignment,
+      this.readMemberRoleIds,
+    );
     await this.sendAssignmentDm(assignment);
     await this.postUpdate(
       assignment.guildId,
@@ -287,13 +295,19 @@ export class TimedRoleService {
       pendingRestorationRoleIds: [],
     });
     let targetAdded = false;
+    let targetAddMayHaveApplied = false;
     let snapshotPersisted = false;
     let uncertainRemovalRoleId: string | undefined;
 
     try {
       if (!targetWasHeld) {
-        await this.addRoleToMember(assignment.guildId, assignment.userId, assignment.roleId);
-        targetAdded = true;
+        try {
+          await this.addRoleToMember(assignment.guildId, assignment.userId, assignment.roleId);
+          targetAdded = true;
+        } catch (error) {
+          targetAddMayHaveApplied = roleMutationMayHaveApplied(error);
+          throw error;
+        }
       }
       await this.store.upsertTimedRole({
         ...assignment,
@@ -318,7 +332,7 @@ export class TimedRoleService {
     } catch (error) {
       let compensation = transitionTimedRoleWorkflow(workflow, {
         type: "compensation-requested",
-        targetRoleRemovalRequired: targetAdded,
+        targetRoleRemovalRequired: targetAdded || targetAddMayHaveApplied,
         uncertainRemovalRoleId,
       }).state;
       if (compensation.kind !== "compensating") throw new Error("Invalid timed role compensation.");
@@ -357,8 +371,15 @@ export class TimedRoleService {
         }
       }
       if (compensation.targetRoleRemovalRequired) {
+        let targetRemoved = false;
         try {
           await this.removeRoleFromMember(assignment.guildId, assignment.userId, assignment.roleId);
+          targetRemoved = true;
+        } catch (error) {
+          // A missing role satisfies the compensation obligation.
+          targetRemoved = error instanceof DiscordApiError && error.status === 404;
+        }
+        if (targetRemoved) {
           const transition = transitionTimedRoleWorkflow(compensation, {
             type: "compensation-target-removed",
           });
@@ -366,7 +387,7 @@ export class TimedRoleService {
             throw new Error("Invalid timed role compensation.");
           }
           compensation = transition.state;
-        } catch {
+        } else {
           compensationFailed = true;
         }
       }
