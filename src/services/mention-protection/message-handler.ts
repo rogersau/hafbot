@@ -427,19 +427,28 @@ async function executeTimedRole(
   try {
     const requestedUntilMs = nowMs + durationMs;
     const existing = await dependencies.readTimedRole(breach.guildId, breach.userId, roleId);
-    if (existing && existing.expiresAtMs >= requestedUntilMs) {
+    const memberHasRole = await dependencies.memberHasRole(breach.guildId, breach.userId, roleId);
+    if (existing && existing.expiresAtMs >= requestedUntilMs && memberHasRole) {
       status = "already-satisfied";
-    } else if (
-      !existing &&
-      (await dependencies.memberHasRole(breach.guildId, breach.userId, roleId))
-    ) {
+    } else if (!existing && memberHasRole) {
       status = "already-satisfied";
     } else if (existing) {
-      await dependencies.extendTimedRole({
-        ...existing,
-        durationInput: formatDuration(durationMs),
-        expiresAtMs: requestedUntilMs,
-      });
+      if (memberHasRole) {
+        await dependencies.extendTimedRole({
+          ...existing,
+          durationInput: formatDuration(durationMs),
+          expiresAtMs: requestedUntilMs,
+        });
+      } else {
+        // A retained assignment can outlive a lost or unconfirmed grant. The
+        // store row alone does not prove the member received the role, so retry
+        // the idempotent grant and keep the later expiry.
+        await dependencies.assignTimedRole({
+          ...existing,
+          durationInput: formatDuration(durationMs),
+          expiresAtMs: Math.max(existing.expiresAtMs, requestedUntilMs),
+        });
+      }
     } else {
       await dependencies.assignTimedRole({
         guildId: breach.guildId,
