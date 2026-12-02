@@ -1,8 +1,8 @@
 import {
+  parseConfigurationRevisionSource,
   type ConfigurationFeatureKey,
   type ConfigurationRevision,
   type ConfigurationRevisionOperation,
-  type ConfigurationRevisionSource,
   type ConfigurationRevisionStore,
   type VersionedConfigurationMutation,
 } from "../../../../src/configuration-revisions";
@@ -494,7 +494,7 @@ function rowToRevision(row: RevisionRow): ConfigurationRevision {
     resourceKey: row.resource_key,
     schemaVersion: row.schema_version,
     operation: row.operation as ConfigurationRevisionOperation,
-    source: row.source as ConfigurationRevisionSource,
+    source: parseConfigurationRevisionSource(row.source),
     actorUserId: row.actor_user_id,
     operationId: row.operation_id,
     correlationId: row.correlation_id,

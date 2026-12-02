@@ -28,6 +28,22 @@ export type ConfigurationRevisionOperation =
   | "restore"
   | "clone";
 
+export function parseConfigurationRevisionSource(value: string): ConfigurationRevisionSource {
+  switch (value) {
+    case "system-migration":
+      // Older revisions recorded baseline capture as a system migration. It is
+      // the same system-owned snapshot, so read it through the current name.
+      return "system-snapshot";
+    case "dashboard-save":
+    case "restore":
+    case "clone":
+    case "system-snapshot":
+      return value;
+    default:
+      throw new Error(`Unknown configuration revision source: ${value}`);
+  }
+}
+
 export interface ConfigurationActorContext {
   actorUserId: string | null;
   source: ConfigurationRevisionSource;
