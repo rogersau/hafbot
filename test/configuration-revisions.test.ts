@@ -7,6 +7,7 @@ import test from "node:test";
 
 import {
   diffConfigurationSnapshots,
+  parseConfigurationRevisionSource,
   prepareConfigurationRevisions,
   prepareTicketPanelRevisionMutation,
   serializeTicketPanelConfiguration,
@@ -396,3 +397,89 @@ function idSequence(prefix: string): () => string {
   let counter = 0;
   return () => `${prefix}${counter++}`.slice(0, 36);
 }
+
+async function insertStoredRevision(
+  database: SqliteD1Database,
+  id: string,
+  source: string,
+): Promise<void> {
+  await database.d1
+    .prepare(
+      `INSERT INTO configuration_revisions (
+         id, guild_id, feature, resource_key, schema_version, operation, source,
+         actor_user_id, operation_id, correlation_id, previous_revision_id,
+         restored_from_revision_id, snapshot_json, snapshot_hash, created_at_ms
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      "guild-1",
+      "bot-defense",
+      "default",
+      1,
+      "baseline",
+      source,
+      null,
+      "configurationRevision.captureBaseline",
+      null,
+      null,
+      null,
+      "{}",
+      "snapshot-hash",
+      1,
+    )
+    .run();
+}
+
+test("legacy system-migration revisions read as system snapshots", async () => {
+  const database = new SqliteD1Database();
+  const revisions = createSqliteConfigurationRevisionStore(database.d1);
+  await insertStoredRevision(database, "legacy-revision", "system-migration");
+
+  const head = await revisions.readHead({
+    guildId: "guild-1",
+    feature: "bot-defense",
+    resourceKey: "default",
+  });
+  assert.equal(head?.source, "system-snapshot");
+  assert.equal(
+    (
+      await revisions.list({
+        guildId: "guild-1",
+        feature: "bot-defense",
+        resourceKey: "default",
+        limit: 20,
+        beforeCreatedAtMs: null,
+      })
+    ).revisions[0]?.source,
+    "system-snapshot",
+  );
+  assert.equal(
+    (
+      await revisions.readById({
+        guildId: "guild-1",
+        revisionId: "legacy-revision",
+      })
+    )?.source,
+    "system-snapshot",
+  );
+});
+
+test("unknown stored revision sources fail closed", async () => {
+  const database = new SqliteD1Database();
+  const revisions = createSqliteConfigurationRevisionStore(database.d1);
+  await insertStoredRevision(database, "unknown-revision", "unexpected-writer");
+  assert.throws(
+    () => parseConfigurationRevisionSource("unexpected-writer"),
+    /Unknown configuration revision source/,
+  );
+  await assert.rejects(
+    () =>
+      revisions.readHead({
+        guildId: "guild-1",
+        feature: "bot-defense",
+        resourceKey: "default",
+      }),
+    /Unknown configuration revision source/,
+  );
+});
