@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { whiteLabelBots } from "../db/app-schema";
 import type { WhiteLabelBot, WhiteLabelBotStatus } from "../../../../src/types";
 import type { WhiteLabelBotStore } from "../../../../src/runtime/contracts";
+import { selectCurrentWhiteLabelBot } from "../../../../src/runtime/white-label-bot-selection";
 import { createD1DrizzleDatabase } from "./drizzle-db";
 
 type WhiteLabelBotRow = typeof whiteLabelBots.$inferSelect;
@@ -65,14 +66,6 @@ export function createSqliteWhiteLabelBotStore(database: D1Database): WhiteLabel
 
   whiteLabelBotStoreCache.set(database, store);
   return store;
-}
-
-function selectCurrentWhiteLabelBot(records: WhiteLabelBot[]): WhiteLabelBot | null {
-  if (records.length === 0) return null;
-  const current = records
-    .filter((record) => record.status !== "decommissioned")
-    .sort((left, right) => right.updatedAtMs - left.updatedAtMs)[0];
-  return current ?? records.sort((left, right) => right.updatedAtMs - left.updatedAtMs)[0] ?? null;
 }
 
 function rowToWhiteLabelBot(row: WhiteLabelBotRow): WhiteLabelBot {
