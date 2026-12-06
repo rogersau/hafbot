@@ -25,8 +25,8 @@ const overviewScenarios = ["free", "premium"].flatMap((tier) =>
     route: OVERVIEW,
     async run({ page, api, expect }) {
       await overviewReady(page, expect);
-      await expect(page.locator(".admin-ops-tier")).toHaveText(
-        `${tier === "free" ? "Free" : "Premium"} tier`,
+      await expect(page.locator(".admin-plan-chip")).toHaveText(
+        `${tier === "free" ? "Free" : "Premium"} plan`,
       );
       assert.equal(
         reads(api, "/admin/api/workspaces").length,
@@ -256,7 +256,7 @@ export const scenarios = [
       const currentPlan = page.getByText("Current plan", { exact: true }).locator("../..");
       const plan = currentPlan.getByRole("heading", { name: "Premium Plus", exact: true });
       await expect(plan).toBeVisible();
-      await expect(currentPlan.getByText(/^Billed monthly$/)).toBeVisible();
+      await expect(currentPlan.getByText(/^Billed monthly$/).first()).toBeVisible();
       assert.equal(api.snapshot(BILLING_READ).subscription.plan, "premium_plus");
       assert.deepEqual(
         reads(api, BILLING_READ).map(({ status }) => status),
@@ -522,7 +522,7 @@ export const scenarios = [
       await expect(page.locator("#rl-max-message")).toHaveValue("20");
       await expect(unsaved(page)).toHaveCount(0);
       await expect(saveReaction(page)).toBeDisabled();
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Overview", exact: true }).click();
       await overviewReady(page, expect);
       await expect(leaveDialog(page)).toHaveCount(0);
       assert.deepEqual(featureWrites(api), []);
@@ -546,7 +546,7 @@ export const scenarios = [
     async run({ page, api, expect }) {
       await expect(page.locator("#rl-max-message")).toHaveValue("");
       await expect(unsaved(page)).toHaveCount(0);
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Overview", exact: true }).click();
       await overviewReady(page, expect);
       await expect(leaveDialog(page)).toHaveCount(0);
       assert.deepEqual(featureWrites(api), []);
@@ -563,7 +563,7 @@ export const scenarios = [
       await openLimits(page, expect);
       // Prepare real SPA history with a forward entry. Explicitly leaving here is
       // setup only: the separate pristine case asserts no untouched-page prompt.
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Overview", exact: true }).click();
       await expect
         .poll(
           async () =>
@@ -582,7 +582,7 @@ export const scenarios = [
       await page.locator("#rl-max-message").fill("7");
       await expect(unsaved(page).first()).toBeVisible();
 
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Overview", exact: true }).click();
       await stayAndCheckDraft(page, expect, draftUrl, "7");
       for (const direction of ["back", "forward"]) {
         await page.evaluate((value) => history[value](), direction);
@@ -623,7 +623,7 @@ export const scenarios = [
     async run({ page, api, expect }) {
       await expect(page.locator("#rl-max-message")).toHaveValue("20");
       await page.locator("#rl-max-message").fill("9");
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Overview", exact: true }).click();
       await leaveDialog(page).getByRole("button", { name: "Leave", exact: true }).click();
       await overviewReady(page, expect);
       await openLimits(page, expect);
