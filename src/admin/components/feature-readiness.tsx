@@ -57,7 +57,7 @@ export function FeatureReadiness({
 
   return (
     <aside
-      className={`flex flex-wrap items-center justify-end gap-2 text-sm ${summary.tone}`}
+      className={`admin-readiness ${summary.tone}`}
       aria-live="polite"
       data-feature-readiness={feature}
     >
@@ -115,7 +115,7 @@ export function summarizeFeatureReadiness(
     return {
       label: "Setup check: Unsaved changes",
       detail: "Checks describe the saved configuration. Save your changes before rechecking.",
-      tone: "text-amber-600",
+      tone: "text-warning",
       problem: true,
     };
   }
@@ -142,7 +142,7 @@ export function summarizeFeatureReadiness(
     return {
       label: "Setup check: Not configured",
       detail: "Save this feature's configuration before checking its setup.",
-      tone: "text-amber-600",
+      tone: "text-warning",
       problem: true,
     };
   }
@@ -150,7 +150,7 @@ export function summarizeFeatureReadiness(
     return {
       label: "Setup check: Passed",
       detail: "All current setup checks passed.",
-      tone: "text-emerald-600",
+      tone: "text-success",
       problem: false,
     };
   }
@@ -160,7 +160,7 @@ export function summarizeFeatureReadiness(
   return {
     label: `Setup check: ${missing}`,
     detail: failing.detail,
-    tone: failing.status === "error" ? "text-destructive" : "text-amber-600",
+    tone: failing.status === "error" ? "text-destructive" : "text-warning",
     problem: true,
   };
 }

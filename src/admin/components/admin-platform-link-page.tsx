@@ -457,7 +457,7 @@ function PlayerLinkEditor({
       {confirmDialog}
       <UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />
       {prerequisiteReturn ? (
-        <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
+        <div className="rounded-md border border-warning/50 bg-warning/10 p-4 text-sm">
           <p className="font-medium">Steam Link is a Member Verification prerequisite</p>
           <p className="mt-1 text-muted-foreground">
             Save any Steam Link configuration to return to Member Verification with your unsaved
@@ -854,7 +854,7 @@ function PlatformLinkConfigForm({
       >
         <textarea
           id="steam-panel-description"
-          className="min-h-[6rem] w-full rounded-[3px] border bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="min-h-[6rem] w-full rounded-md border bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           value={draft.panelDescription}
           placeholder={metadata.defaultPanelDescription}
           onChange={(event) => onChange({ ...draft, panelDescription: event.target.value })}
@@ -881,7 +881,7 @@ function PlatformLinkConfigForm({
         >
           <select
             id="steam-panel-button-style"
-            className="flex h-9 w-full rounded-[3px] border border-input bg-background/60 px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex h-9 w-full rounded-md border border-input bg-background/60 px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             value={draft.panelButtonStyle}
             onChange={(event) =>
               onChange({
@@ -1025,15 +1025,15 @@ function PlatformLinkCustomLinksTest({
         result={
           testRequested ? (
             sampleError ? (
-              <p className="rounded-[4px] border bg-background/70 p-3 text-sm text-destructive">
+              <p className="rounded-lg border bg-background/70 p-3 text-sm text-destructive">
                 {sampleError}
               </p>
             ) : resolved.length === 0 ? (
-              <p className="rounded-[4px] border bg-background/70 p-3 text-sm text-muted-foreground">
+              <p className="rounded-lg border bg-background/70 p-3 text-sm text-muted-foreground">
                 No custom links are configured.
               </p>
             ) : (
-              <ul className="space-y-2 rounded-[4px] border bg-background/70 p-3 text-sm">
+              <ul className="space-y-2 rounded-lg border bg-background/70 p-3 text-sm">
                 {resolved.map((customLink, index) => (
                   <li key={`${customLink.label}-${index}`} className="space-y-1">
                     <p className="font-medium">{customLink.label || `Custom link ${index + 1}`}</p>
@@ -1041,7 +1041,7 @@ function PlatformLinkCustomLinksTest({
                     {customLink.issue ? (
                       <p className="text-xs text-destructive">{customLink.issue}</p>
                     ) : (
-                      <p className="text-xs text-emerald-600">Template resolved.</p>
+                      <p className="text-xs text-success">Template resolved.</p>
                     )}
                   </li>
                 ))}
@@ -1216,14 +1216,12 @@ function WhoisFieldEditor({
         ))}
         {unknown.length > 0 ? (
           <div className="border-t pt-2 text-xs">
-            <p className="font-medium text-amber-700 dark:text-amber-300">
-              Unsupported saved fields
-            </p>
+            <p className="font-medium text-warning">Unsupported saved fields</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {unknown.map((value) => (
                 <span
                   key={value}
-                  className="rounded-full border border-amber-500/50 px-2 py-0.5 font-mono"
+                  className="rounded-full border border-warning/50 px-2 py-0.5 font-mono"
                 >
                   {value}
                 </span>
@@ -1378,7 +1376,7 @@ function PlatformLinkLinksTable({
             />
             <select
               aria-label="Link source filter"
-              className="h-9 rounded-[3px] border bg-background/60 px-3 text-sm"
+              className="h-9 rounded-md border bg-background/60 px-3 text-sm"
               value={originFilter}
               onChange={(event) => setOriginFilter(event.target.value as typeof originFilter)}
             >
@@ -1389,7 +1387,7 @@ function PlatformLinkLinksTable({
             {activePlatform === "steam" ? (
               <select
                 aria-label="Ownership filter"
-                className="h-9 rounded-[3px] border bg-background/60 px-3 text-sm"
+                className="h-9 rounded-md border bg-background/60 px-3 text-sm"
                 value={ownershipFilter}
                 onChange={(event) =>
                   setOwnershipFilter(event.target.value as typeof ownershipFilter)
@@ -1405,7 +1403,7 @@ function PlatformLinkLinksTable({
             )}
             <select
               aria-label="Recent links filter"
-              className="h-9 rounded-[3px] border bg-background/60 px-3 text-sm"
+              className="h-9 rounded-md border bg-background/60 px-3 text-sm"
               value={recentWindow}
               onChange={(event) => setRecentWindow(event.target.value as typeof recentWindow)}
             >

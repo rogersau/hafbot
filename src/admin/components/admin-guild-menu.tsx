@@ -67,7 +67,7 @@ export default function GuildMenu({
             <GuildIcon guild={guild} />
             <span className="min-w-0 flex-1 truncate">{guild.label}</span>
             {isDefault ? (
-              <StarIcon className="h-3.5 w-3.5 text-amber-500" aria-label="Default guild" />
+              <StarIcon className="h-3.5 w-3.5 text-warning" aria-label="Default guild" />
             ) : null}
             <button
               type="button"
@@ -99,7 +99,7 @@ export default function GuildMenu({
               disabled={isDefault}
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
-                isDefault && "text-amber-500",
+                isDefault && "text-warning",
               )}
               onClick={(event) => {
                 event.stopPropagation();

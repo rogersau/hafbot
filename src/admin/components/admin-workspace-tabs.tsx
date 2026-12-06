@@ -138,7 +138,7 @@ export function AdminWorkspaceTabs({
       const next = router.buildLocation({ to: target.href });
       await router.navigate({ to: target.href });
       if (router.state.resolvedLocation?.href !== next.href) {
-        if (pendingFocusRef.current === target.id) pendingFocusRef.current = null;
+        if (pendingFocusRef.current === tab.id) pendingFocusRef.current = null;
         return;
       }
     }
@@ -156,60 +156,57 @@ export function AdminWorkspaceTabs({
   };
 
   return (
-    <div className="admin-workspace-tabs-shell">
-      <div className="admin-workspace-tabs" role="tablist" aria-label="Open admin pages">
-        {tabs.map((tab) => {
-          const active = tab.id === currentId;
-          const locked = selectedGuildTier === "free" && getPaidAdminFeature(`/admin/${tab.id}`);
-          return (
-            <div
-              key={tab.id}
-              className={cn("admin-workspace-tab", active && "is-active")}
-              role="presentation"
+    <div className="admin-workspace-tabs" role="tablist" aria-label="Open admin pages">
+      {tabs.map((tab) => {
+        const active = tab.id === currentId;
+        const locked = selectedGuildTier === "free" && getPaidAdminFeature(`/admin/${tab.id}`);
+        return (
+          <div
+            key={tab.id}
+            className={cn("admin-workspace-tab", active && "is-active")}
+            role="presentation"
+          >
+            <button
+              id={`admin-workspace-tab-${tab.id}`}
+              ref={(element) => {
+                if (element && active && pendingFocusRef.current === tab.id) {
+                  pendingFocusRef.current = null;
+                  element.focus();
+                }
+              }}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls="admin-workspace-panel"
+              tabIndex={active ? 0 : -1}
+              className="admin-workspace-tab-target"
+              onClick={() => activateTab(tab)}
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                moveTabFocus(tab, event.key);
+              }}
             >
+              {locked ? <LockIcon className="h-3 w-3" aria-label="Paid feature" /> : null}
+              <span>{tab.label}</span>
+            </button>
+            {!tab.pinned ? (
               <button
-                id={`admin-workspace-tab-${tab.id}`}
-                ref={(element) => {
-                  if (element && active && pendingFocusRef.current === tab.id) {
-                    pendingFocusRef.current = null;
-                    element.focus();
-                  }
-                }}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls="admin-workspace-panel"
-                tabIndex={active ? 0 : -1}
-                className="admin-workspace-tab-target"
-                onClick={() => activateTab(tab)}
-                onKeyDown={(event) => {
-                  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-                  event.preventDefault();
-                  moveTabFocus(tab, event.key);
-                }}
+                className="admin-workspace-tab-close"
+                aria-label={`Close ${tab.label}`}
+                onClick={() => void closeTab(tab)}
               >
-                <span className={cn("admin-workspace-tab-state", locked && "is-locked")} />
-                <span>{tab.label}</span>
-                {locked ? <LockIcon className="h-3 w-3" aria-label="Paid feature" /> : null}
+                <XIcon className="h-3 w-3" />
               </button>
-              {!tab.pinned ? (
-                <button
-                  type="button"
-                  className="admin-workspace-tab-close"
-                  aria-label={`Close ${tab.label}`}
-                  onClick={() => void closeTab(tab)}
-                >
-                  <XIcon className="h-3 w-3" />
-                </button>
-              ) : (
-                <span className="admin-workspace-tab-pin" aria-label="Pinned tab">
-                  PIN
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
+            ) : (
+              <span className="admin-workspace-tab-pin" aria-label="Pinned tab">
+                Pinned
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

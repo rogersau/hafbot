@@ -47,7 +47,7 @@ export function AdminBottomActionBarProvider({ children }: { children: ReactNode
 export function AdminBottomActionBar({ actions }: { actions: AdminBottomAction[] }) {
   const host = useContext(AdminBottomActionBarHostContext);
   const actionBar = (
-    <div className="admin-bottom-action-bar relative z-20 shrink-0 border-t bg-background py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur md:py-3 md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+    <div className="admin-bottom-action-bar relative z-20 shrink-0 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
         {actions.map((action) => (
           <Button

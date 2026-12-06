@@ -58,7 +58,7 @@ export function ResponsiveTable<T>({
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-[4px] border bg-muted/20 p-4 text-sm text-muted-foreground">
+      <p className="rounded-xl border border-dashed border-border bg-raised/40 p-4 text-sm text-muted-foreground">
         {emptyMessage}
       </p>
     );
@@ -72,7 +72,7 @@ export function ResponsiveTable<T>({
       data-responsive-table-view={isDesktop && !forceCardView ? "table" : "card"}
     >
       {isDesktop && !forceCardView ? (
-        <div className="overflow-x-auto rounded-[4px] border bg-card/50">
+        <div className="overflow-x-auto">
           <Table className="min-w-[640px]">
             <TableHeader>
               <TableRow>
@@ -110,7 +110,7 @@ export function ResponsiveTable<T>({
             return (
               <li
                 key={rowKey(row, rowIndex)}
-                className="rounded-[4px] border bg-card p-4 text-card-foreground"
+                className="rounded-xl border border-border bg-card p-4 text-card-foreground"
                 data-responsive-table-card="true"
               >
                 <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
@@ -122,9 +122,7 @@ export function ResponsiveTable<T>({
                         cellIndex === 0 && "sm:col-span-2",
                       )}
                     >
-                      <dt className="font-display text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                        {cell.header}
-                      </dt>
+                      <dt className="text-xs font-semibold text-muted-foreground">{cell.header}</dt>
                       <dd className={cn("text-sm text-foreground", cell.className)}>
                         {cell.content}
                       </dd>

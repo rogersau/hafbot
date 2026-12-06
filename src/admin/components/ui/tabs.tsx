@@ -57,7 +57,7 @@ const TabsList = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
         }}
         role="tablist"
         className={cn(
-          "admin-tabs-list inline-flex min-h-9 w-full items-end justify-start gap-1 border-b bg-transparent text-muted-foreground",
+          "admin-tabs-list flex min-h-9 w-full items-end justify-start gap-1 border-b border-border text-muted-foreground",
           className,
         )}
         {...props}
@@ -90,9 +90,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
           if (!event.defaultPrevented) context.onValueChange(value);
         }}
         className={cn(
-          "admin-tabs-trigger relative inline-flex min-h-9 flex-none items-center justify-center whitespace-nowrap px-3 py-2 font-display text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-          isActive &&
-            "text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-accent",
+          "admin-tabs-trigger relative inline-flex min-h-9 flex-none items-center justify-center gap-2 whitespace-nowrap px-3 py-2 text-[13.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-selected:text-foreground",
           className,
         )}
         {...props}
@@ -116,10 +114,7 @@ const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
         ref={ref}
         role="tabpanel"
         data-state="active"
-        className={cn(
-          "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          className,
-        )}
+        className={cn("mt-2", className)}
         {...props}
       />
     );

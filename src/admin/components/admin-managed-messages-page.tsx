@@ -628,9 +628,9 @@ function ManagedMessagesEditor({
       </NavigationGuardBoundary>
       <UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />
       <PageFeedback error={api.error} />
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border bg-muted/20 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-4">
         <div>
-          <p className="font-display text-sm font-semibold">
+          <p className="text-sm font-semibold">
             {messages.length + managedDrafts.length} Managed Message items
           </p>
           <p className="text-xs text-muted-foreground">
@@ -695,7 +695,7 @@ function ManagedMessagesEditor({
                 No Managed Messages have been saved yet.
               </p>
             ) : (
-              <div className="divide-y rounded-[4px] border">
+              <div className="divide-y rounded-lg border">
                 {managedDrafts.map((messageDraft) => (
                   <div
                     key={messageDraft.id}
@@ -832,7 +832,7 @@ function ManagedMessagesEditor({
                 No Message Templates have been saved yet.
               </p>
             ) : (
-              <div className="divide-y rounded-[4px] border">
+              <div className="divide-y rounded-lg border">
                 {templates.map((template) => (
                   <div
                     key={template.id}
@@ -1281,7 +1281,7 @@ function Editor({
                   {embed.fields.map((field, fieldIndex) => (
                     <div
                       key={fieldIndex}
-                      className="grid gap-2 rounded-[4px] border bg-muted/10 p-3 md:grid-cols-[1fr_1.5fr_auto]"
+                      className="grid gap-2 rounded-lg border bg-muted/10 p-3 md:grid-cols-[1fr_1.5fr_auto]"
                     >
                       <Input
                         aria-label={`Embed ${index + 1} field ${fieldIndex + 1} name`}

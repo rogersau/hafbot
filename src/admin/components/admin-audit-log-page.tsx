@@ -453,7 +453,7 @@ function AuditLogEditor({
             >
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 marker:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                 <span className="min-w-0 space-y-1">
-                  <span className="block font-display text-base font-semibold tracking-tight text-foreground">
+                  <span className="block text-base font-semibold tracking-tight text-foreground">
                     {groupLabel}
                   </span>
                   <span className="block text-xs text-muted-foreground">
@@ -507,7 +507,7 @@ function AuditLogEditor({
                     checked={groupEnabled}
                     onChange={() => toggleGroup(groupId)}
                     disabled={!canWrite}
-                    className="h-4 w-4 rounded border-gray-300"
+                    className="h-4 w-4 rounded border-input"
                   />
                   Enable all {AUDIT_EVENT_GROUP_LABELS[groupId]}
                 </label>
@@ -547,7 +547,7 @@ function AuditLogEditor({
                             checked={eventEnabled}
                             onChange={() => toggleEvent(eventId)}
                             disabled={!canWrite}
-                            className="h-4 w-4 shrink-0 rounded border-gray-300"
+                            className="h-4 w-4 shrink-0 rounded border-input"
                           />
                           <span>{AUDIT_EVENT_LABELS[eventId]}</span>
                         </label>

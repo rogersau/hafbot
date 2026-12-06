@@ -91,7 +91,7 @@ const PopoverContent = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "admin-popover-content absolute top-full z-50 w-72 rounded-[4px] border bg-popover text-popover-foreground shadow-lg outline-none",
+        "admin-popover-content absolute top-full z-50 w-72 rounded-xl border p-1 text-popover-foreground shadow-lg outline-none",
         alignClass,
         className,
       )}

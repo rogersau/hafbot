@@ -1,6 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "../lib/utils";
-import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 
@@ -320,7 +319,7 @@ export function MarkdownEditor({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5">
           <ToggleButton active={tab === "write"} onClick={() => setTab("write")}>
             Write
           </ToggleButton>
@@ -368,7 +367,7 @@ export function MarkdownEditor({
               className={cn(
                 "ml-auto tabular-nums",
                 characterCountTone === "normal" && "text-muted-foreground",
-                characterCountTone === "warning" && "text-amber-500",
+                characterCountTone === "warning" && "text-warning",
                 characterCountTone === "limit" && "text-destructive",
               )}
               aria-live="polite"
@@ -393,15 +392,17 @@ function ToggleButton({
   children: ReactNode;
 }) {
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant={active ? "default" : "ghost"}
-      className="h-7 px-2 text-xs"
+      aria-pressed={active}
+      className={cn(
+        "rounded-sm px-2.5 py-1 text-xs font-medium transition-colors",
+        active ? "bg-raised text-foreground" : "text-muted-foreground hover:text-foreground",
+      )}
       onClick={onClick}
     >
       {children}
-    </Button>
+    </button>
   );
 }
 

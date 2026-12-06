@@ -39,9 +39,14 @@ export function AdminTicketsPageWithHistory({
 
   if (ticketsTab !== "history") {
     return (
-      <div className="space-y-3">
-        {selectedGuildId.trim() ? (
-          <div className="flex justify-end">
+      <AdminTicketsPage
+        selectedWorkspaceId={selectedWorkspaceId}
+        selectedGuildId={selectedGuildId}
+        entitlement={entitlement}
+        initialData={initialData}
+        onRouteDataRefresh={onRouteDataRefresh}
+        headerActions={
+          selectedGuildId.trim() ? (
             <Button
               type="button"
               size="sm"
@@ -50,16 +55,9 @@ export function AdminTicketsPageWithHistory({
             >
               Panel history
             </Button>
-          </div>
-        ) : null}
-        <AdminTicketsPage
-          selectedWorkspaceId={selectedWorkspaceId}
-          selectedGuildId={selectedGuildId}
-          entitlement={entitlement}
-          initialData={initialData}
-          onRouteDataRefresh={onRouteDataRefresh}
-        />
-      </div>
+          ) : undefined
+        }
+      />
     );
   }
 

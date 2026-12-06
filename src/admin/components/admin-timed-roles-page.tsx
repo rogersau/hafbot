@@ -386,13 +386,13 @@ function TimedRolesEditor({
         <span className="text-sm font-medium">Timed Roles configuration</span>
         <UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />
         {manualAssignmentDirty ? (
-          <span className="text-xs text-amber-200">Manual rules changed</span>
+          <span className="text-xs text-warning">Manual rules changed</span>
         ) : null}
         {newMemberDirty ? (
-          <span className="text-xs text-amber-200">New-member rules changed</span>
+          <span className="text-xs text-warning">New-member rules changed</span>
         ) : null}
         {notificationChannelDirty ? (
-          <span className="text-xs text-amber-200">Log channel changed</span>
+          <span className="text-xs text-warning">Log channel changed</span>
         ) : null}
       </div>
       <SettingsBlock>

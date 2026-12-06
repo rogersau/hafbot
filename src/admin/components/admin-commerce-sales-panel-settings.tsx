@@ -75,7 +75,7 @@ export default function AdminCommerceSalesPanelSettings({
         >
           <select
             id="commerce-sales-panel-channel"
-            className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             value={panelChannelId}
             onChange={(event) => onChannelChange(event.target.value)}
           >

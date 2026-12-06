@@ -380,7 +380,7 @@ function BotDefenseEditor({
     <div className="admin-bot-defense-editor space-y-5">
       <NavigationGuard hasChanges={hasUnsavedChanges} onDiscardChanges={discardChanges} />
       <UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />
-      <div className="admin-bot-defense-status overflow-hidden rounded-[4px] border bg-card/50">
+      <div className="admin-bot-defense-status overflow-hidden rounded-lg border bg-card/50">
         <div className="grid sm:grid-cols-3">
           <StatusItem
             label="Detection"
@@ -637,7 +637,7 @@ function BotDefenseEditor({
 
           <div className="space-y-4 border-t pt-4">
             <div className="space-y-1">
-              <h3 className="font-display text-sm font-semibold">Exclusions and notifications</h3>
+              <h3 className="text-sm font-semibold">Exclusions and notifications</h3>
               <p className="text-xs text-muted-foreground">
                 Keep trusted roles out of detection and choose whether reviewers are notified.
               </p>
@@ -748,7 +748,7 @@ function DetectorActionFields({
   disabled?: boolean;
 }) {
   return (
-    <fieldset disabled={disabled} className="space-y-3 rounded-[4px] border p-3">
+    <fieldset disabled={disabled} className="space-y-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">Actions</legend>
       <p className="text-xs text-muted-foreground">
         Applied automatically every time the {detector} Detector trips, even if a flag is already
@@ -776,8 +776,8 @@ function DetectorActionFields({
 
 function ConfigurationNotice({ children }: { children: ReactNode }) {
   return (
-    <div className="admin-bot-defense-notice flex gap-3 rounded-md border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-sm text-foreground">
-      <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+    <div className="admin-bot-defense-notice flex gap-3 rounded-md border border-warning/35 bg-warning/10 px-4 py-3 text-sm text-foreground">
+      <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
       <p>{children}</p>
     </div>
   );

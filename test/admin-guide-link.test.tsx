@@ -15,6 +15,10 @@ import {
 } from "@tanstack/react-router";
 
 import { AdminShellHeader } from "../src/admin/components/admin-shell-header";
+import {
+  AdminShellAccountMenu,
+  AdminShellSearchTrigger,
+} from "../src/admin/components/admin-shell-sidebar";
 import { getAdminGuideUrl } from "../src/admin/dashboard-routes";
 
 test("getAdminGuideUrl resolves flat and Guild-scoped Admin routes", () => {
@@ -61,22 +65,27 @@ test("AdminShellHeader exposes a safe route-aware View guide action", async () =
 
   const rootRoute = createRootRoute({
     component: () => (
-      <AdminShellHeader
-        currentPath="/admin/123456789/lfg"
-        pageMetadata={{ title: "LFG", description: "Find a group", icon: <span /> }}
-        sidebarCollapsed={false}
-        accountMenuOpen={false}
-        billingHref="/admin/billing"
-        profileHref="/admin/profile"
-        showBilling
-        signOutAction="/admin/logout"
-        userProfile={{ name: "Admin User", image: "" }}
-        onOpenMobileNavigation={() => {}}
-        onToggleSidebar={() => {}}
-        onToggleAccountMenu={() => {}}
-        onCloseAccountMenu={() => {}}
-        onOpenCommandPalette={() => {}}
-      />
+      <>
+        <AdminShellHeader
+          currentPath="/admin/123456789/lfg"
+          pageMetadata={{ title: "LFG", description: "Find a group", icon: <span /> }}
+          onOpenMobileNavigation={() => {}}
+        >
+          <span />
+        </AdminShellHeader>
+        <AdminShellSearchTrigger onOpen={() => {}} />
+        <AdminShellAccountMenu
+          userProfile={{ name: "Admin User", image: "" }}
+          billingHref="/admin/billing"
+          profileHref="/admin/profile"
+          showBilling
+          signOutAction="/admin/logout"
+          open={false}
+          collapsed={false}
+          onToggle={() => {}}
+          onClose={() => {}}
+        />
+      </>
     ),
   });
   const router = createRouter({
@@ -137,24 +146,28 @@ test("AdminShellHeader exposes an external Support action in the account menu", 
 
   const rootRoute = createRootRoute({
     component: () => (
-      <AdminShellHeader
-        currentPath="/admin/123456789/lfg"
-        pageMetadata={{ title: "LFG", description: "Find a group", icon: <span /> }}
-        sidebarCollapsed={false}
-        accountMenuOpen
-        billingHref="/admin/billing"
-        profileHref="/admin/profile"
-        showBilling
-        signOutAction="/admin/logout"
-        userProfile={{ name: "Admin User", image: "" }}
-        onOpenMobileNavigation={() => {}}
-        onToggleSidebar={() => {}}
-        onToggleAccountMenu={() => {}}
-        onCloseAccountMenu={() => {
-          closeCount += 1;
-        }}
-        onOpenCommandPalette={() => {}}
-      />
+      <>
+        <AdminShellHeader
+          currentPath="/admin/123456789/lfg"
+          pageMetadata={{ title: "LFG", description: "Find a group", icon: <span /> }}
+          onOpenMobileNavigation={() => {}}
+        >
+          <span />
+        </AdminShellHeader>
+        <AdminShellAccountMenu
+          userProfile={{ name: "Admin User", image: "" }}
+          billingHref="/admin/billing"
+          profileHref="/admin/profile"
+          showBilling
+          signOutAction="/admin/logout"
+          open
+          collapsed={false}
+          onToggle={() => {}}
+          onClose={() => {
+            closeCount += 1;
+          }}
+        />
+      </>
     ),
   });
   const router = createRouter({
@@ -181,7 +194,7 @@ test("AdminShellHeader exposes an external Support action in the account menu", 
     assert.equal(support.getAttribute("role"), "menuitem");
     assert.equal(
       support.className,
-      "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted",
+      "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-raised",
     );
     assert.ok(container.querySelector('[role="menuitem"][href="/admin/profile"]'));
     assert.ok(container.querySelector('[role="menuitem"][href="/admin/billing"]'));

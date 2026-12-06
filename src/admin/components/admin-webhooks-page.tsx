@@ -631,7 +631,7 @@ function WebhookSummary({
 
 function MetricCard({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
-    <div className="rounded-[4px] border bg-card/70 p-4">
+    <div className="rounded-lg border bg-card/70 p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
@@ -724,7 +724,7 @@ function WebhookConfigCard({
       open={expanded}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
       className={cn(
-        "group rounded-[4px] border bg-card/70 transition-colors",
+        "group rounded-lg border bg-card/70 transition-colors",
         selected && "border-accent/70",
       )}
     >
@@ -883,7 +883,7 @@ function WebhookConfigForm({
       />
 
       {editing ? (
-        <div className="rounded-[4px] border bg-background/70 p-3">
+        <div className="rounded-lg border bg-background/70 p-3">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Inbound URL
           </p>
@@ -1081,7 +1081,7 @@ function WebhookConfigForm({
           <FormField label="Payload type" htmlFor="webhook-test-content-type">
             <select
               id="webhook-test-content-type"
-              className="flex h-9 w-full rounded-[3px] border border-input bg-background/70 px-3 py-1 text-sm"
+              className="flex h-9 w-full rounded-md border border-input bg-background/70 px-3 py-1 text-sm"
               value={testContentType}
               onChange={(event) =>
                 setTestContentType(event.target.value as "application/json" | "text/plain")
@@ -1097,7 +1097,7 @@ function WebhookConfigForm({
             testResult.evaluation ? (
               <WebhookConfigurationTestResult evaluation={testResult.evaluation} />
             ) : (
-              <p className="rounded-[4px] border bg-background/70 p-3 text-sm text-destructive">
+              <p className="rounded-lg border bg-background/70 p-3 text-sm text-destructive">
                 {testResult.error}
               </p>
             )
@@ -1137,7 +1137,7 @@ function WebhookConfigurationTestResult({
   evaluation: WebhookProxyPayloadEvaluation;
 }) {
   return (
-    <div className="space-y-3 rounded-[4px] border bg-background/70 p-3 text-sm">
+    <div className="space-y-3 rounded-lg border bg-background/70 p-3 text-sm">
       <div>
         <p className="text-xs font-medium text-muted-foreground">Transformed payload</p>
         <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/30 p-2 text-xs">
@@ -1316,7 +1316,7 @@ function DestinationEditor({
   onRemove: () => void;
 }) {
   return (
-    <div className="rounded-[4px] border bg-card/70 p-3">
+    <div className="rounded-lg border bg-card/70 p-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">Destination {index + 1}</p>
         <Button type="button" size="sm" variant="ghost" onClick={onRemove} disabled={!canRemove}>
@@ -1396,7 +1396,7 @@ function RoutingRuleEditor({
   onRemove: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-[4px] border bg-card/70 p-3">
+    <div className="space-y-3 rounded-lg border bg-card/70 p-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">Rule {index + 1}</p>
         <Button type="button" size="sm" variant="ghost" onClick={onRemove}>
@@ -1486,7 +1486,7 @@ function ContentReplacementEditor({
   onRemove: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-[4px] border bg-card/70 p-3">
+    <div className="space-y-3 rounded-lg border bg-card/70 p-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">Replacement {index + 1}</p>
         <Button type="button" size="sm" variant="ghost" onClick={onRemove}>

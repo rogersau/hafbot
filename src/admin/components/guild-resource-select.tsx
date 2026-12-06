@@ -919,7 +919,7 @@ function MobileComboboxSheet({
         className="absolute inset-0 bg-background/80 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative z-10 max-h-[80vh] w-full overflow-hidden rounded-t-[5px] border bg-popover p-0 text-popover-foreground shadow-lg pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+      <div className="relative z-10 max-h-[80vh] w-full overflow-hidden rounded-t-xl border bg-popover p-0 text-popover-foreground shadow-lg pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
         <div className="flex items-center justify-center pt-2">
           <span className="h-1.5 w-10 rounded-full bg-muted" aria-hidden="true" />
         </div>

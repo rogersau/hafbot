@@ -263,11 +263,9 @@ function BillingPlan({
       <Card className="overflow-hidden">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
-            <p className="font-display text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Current plan
-            </p>
+            <p className="admin-eyebrow text-muted-foreground">Current plan</p>
             <div className="flex items-center gap-2">
-              <h2 className="font-display text-2xl font-semibold">
+              <h2 className="text-2xl font-semibold">
                 {formatPlan(data.subscription?.plan ?? "free")}
               </h2>
               {data.subscription && data.subscription.plan !== "free" ? (
@@ -326,7 +324,7 @@ function BillingPlan({
           ) : null}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 id="choose-plan-title" className="font-display text-xl font-semibold">
+              <h2 id="choose-plan-title" className="text-xl font-semibold">
                 Choose the plan that fits your community
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -374,7 +372,7 @@ function BillingPlan({
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 marker:hidden">
             <div className="space-y-1">
-              <h2 className="font-display text-lg font-semibold">Change subscription</h2>
+              <h2 className="text-lg font-semibold">Change subscription</h2>
               <p className="text-sm text-muted-foreground">
                 Compare plans or change your billing frequency.
               </p>
@@ -1000,12 +998,12 @@ function PlanCard({
       }`}
     >
       {recommended ? (
-        <div className="absolute right-4 top-4 rounded-full bg-primary/15 px-2.5 py-1 font-display text-[9px] font-semibold uppercase tracking-[0.12em] text-primary">
+        <div className="absolute right-4 top-4 rounded-full bg-primary/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
           Most popular
         </div>
       ) : null}
       <CardHeader className="pb-3">
-        <p className="font-display text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="admin-eyebrow text-muted-foreground">
           {plan === "premium" ? "For one community" : "For growing networks"}
         </p>
         <CardTitle className="text-2xl">{formatPlan(plan)}</CardTitle>
@@ -1015,7 +1013,7 @@ function PlanCard({
           {price ? (
             <>
               <div className="flex items-baseline gap-2">
-                <strong className="font-display text-4xl font-semibold tracking-tight">
+                <strong className="text-4xl font-semibold tracking-tight">
                   {price.formattedAmount}
                 </strong>
                 <span className="text-sm text-muted-foreground">
@@ -1088,7 +1086,7 @@ function ChangeReview({
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           New price
         </p>
-        <p className="mt-1 font-display text-xl font-semibold">
+        <p className="mt-1 text-xl font-semibold">
           {price?.formattedAmount ?? "Current Stripe price"}
           <span className="ml-2 text-sm font-normal text-muted-foreground">
             / {target.frequency === "monthly" ? "month" : "year"}

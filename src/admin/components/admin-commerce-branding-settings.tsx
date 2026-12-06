@@ -55,7 +55,7 @@ export default function AdminCommerceBrandingSettings({
                   }
                   onChange({ ...branding, accentColor });
                 }}
-                className="h-9 w-16 rounded-[3px] border border-input bg-background p-1"
+                className="h-9 w-16 rounded-md border border-input bg-background p-1"
               />
             </FormField>
             <FormField label="Short welcome message" htmlFor="commerce-branding-tagline">

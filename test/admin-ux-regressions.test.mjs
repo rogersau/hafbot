@@ -221,14 +221,14 @@ test("compiled Admin preserves drafts and completes canonical Guild setup flows"
           await page.goto(`${origin}/admin/docs-guild`);
           await limits(page);
           await expect(page.getByText("Unsaved changes", { exact: true })).toHaveCount(0);
-          await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+          await page.getByRole("link", { name: "Overview", exact: true }).click();
           await expect(page.locator('[data-section="all-features"]')).toBeVisible();
           await page.evaluate(() => history.back());
           await expect(page.locator("#rl-max-message")).toHaveValue("20");
           const limitsUrl = page.url();
           await page.locator("#rl-max-message").fill("7");
           await expect(page.getByText("Unsaved changes", { exact: true }).first()).toBeVisible();
-          await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+          await page.getByRole("link", { name: "Overview", exact: true }).click();
           await page.getByRole("button", { name: "Stay", exact: true }).click();
           await expect(page).toHaveURL(limitsUrl);
           await page.evaluate(
@@ -261,7 +261,7 @@ test("compiled Admin preserves drafts and completes canonical Guild setup flows"
           ).toBeDisabled();
           await page.locator("#rl-max-message").fill("9");
           await expect(page.getByText("Unsaved changes", { exact: true }).first()).toBeVisible();
-          await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+          await page.getByRole("link", { name: "Overview", exact: true }).click();
           await page.getByRole("button", { name: "Leave", exact: true }).click();
           await limits(page);
           await expect(page.locator("#rl-max-message")).toHaveValue("7");
@@ -276,7 +276,7 @@ test("compiled Admin preserves drafts and completes canonical Guild setup flows"
             await page.goto(`${origin}/admin/docs-guild/blocklist?tab=limits`);
             await expect(page.locator("#rl-max-message")).toBeVisible();
             await expect(page.getByText("Unsaved changes", { exact: true })).toHaveCount(0);
-            await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+            await page.getByRole("link", { name: "Overview", exact: true }).click();
             await expect(page.locator('[data-section="all-features"]')).toBeVisible();
             await expect(page.getByRole("button", { name: "Stay", exact: true })).toHaveCount(0);
           },

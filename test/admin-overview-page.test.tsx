@@ -268,7 +268,7 @@ test("storage plan review retains the selected workspace and Guild", () => {
 
   assert.match(
     html,
-    /href="\/admin\/billing\?workspaceId=workspace-1&amp;guildId=guild_1234567890">Review plan/,
+    /href="\/admin\/billing\?workspaceId=workspace-1&amp;guildId=guild_1234567890"[^>]*>Review plan/,
   );
 });
 

@@ -50,17 +50,12 @@ export function AdminTabs<TabId extends string>({
               disabled={tab.disabled}
               tabIndex={tab === tabStop ? 0 : -1}
               className={cn(
-                "admin-tabs-trigger relative flex min-w-[6.5rem] items-center justify-center px-4 py-2 text-center text-xs transition-colors disabled:opacity-50",
-                selected
-                  ? "font-display font-extrabold text-foreground"
-                  : "font-display font-semibold text-muted-foreground hover:text-foreground",
+                "admin-tabs-trigger relative flex min-w-[6.5rem] items-center justify-center px-3 py-2 text-center text-[13.5px] font-semibold transition-colors disabled:opacity-50",
+                selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
               onClick={() => onTabChange(tab.id)}
             >
               {tab.label}
-              {selected ? (
-                <span className="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-accent" />
-              ) : null}
             </button>
           );
         })}

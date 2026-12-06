@@ -8,7 +8,7 @@ export function UpgradeBanner({
   const text = message ?? "You have reached the free-tier limit.";
   const suffix = message ? "" : " for unlimited entries.";
   return (
-    <div className="rounded-[4px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+    <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
       <p>
         {text}{" "}
         {supportInvite ? (
@@ -16,7 +16,7 @@ export function UpgradeBanner({
             href={supportInvite}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium underline hover:text-amber-100"
+            className="font-medium underline hover:text-foreground"
           >
             Upgrade to premium
           </a>

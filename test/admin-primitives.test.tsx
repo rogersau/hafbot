@@ -53,7 +53,7 @@ test("AdminPageHeader renders server administration heading with actions", () =>
     />,
   );
 
-  assert.match(html, /Server administration/);
+  assert.match(html, /Guild administration/);
   assert.match(html, /<h1>Reaction Rules<\/h1>/);
   assert.match(html, /Manage reaction configuration\./);
   assert.match(html, />Save changes</);

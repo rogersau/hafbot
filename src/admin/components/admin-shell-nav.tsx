@@ -4,7 +4,6 @@ import {
   type ComponentProps,
   type MouseEventHandler,
   type ReactNode,
-  type JSX,
 } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AdminSessionProvider, useAdminSession, useAdminSessionState } from "../lib/admin-session";
@@ -23,34 +22,8 @@ import {
   getReactionRulesTabFromSearch,
   getTicketsTabFromSearch,
 } from "../lib/admin-route-state";
-import {
-  AtSignIcon,
-  BanIcon,
-  BadgeDollarSignIcon,
-  BotOffIcon,
-  CalendarClockIcon,
-  ChevronDownIcon,
-  CircleIcon,
-  CircleUserRoundIcon,
-  ClipboardListIcon,
-  ImageIcon,
-  Link2Icon,
-  ListFilterIcon,
-  LayoutDashboardIcon,
-  LockIcon,
-  MessagesSquareIcon,
-  RadioIcon,
-  SettingsIcon,
-  StoreIcon,
-  TicketIcon,
-  TimerIcon,
-  UserLockIcon,
-  UsersIcon,
-  UsersRoundIcon,
-  VaultIcon,
-  WebhookIcon,
-  WrenchIcon,
-} from "./ui/icons";
+import { ADMIN_FEATURE_ICONS } from "./admin-feature-icons";
+import { BanIcon, ChevronDownIcon, CircleIcon, LockIcon, RadioIcon } from "./ui/icons";
 import type { GuildEntitlementTier } from "../../types";
 import {
   ADMIN_NAV_SECTION_STORAGE_KEY,
@@ -58,39 +31,6 @@ import {
   writeAdminNavSectionPreferences,
   type AdminNavSectionLabel,
 } from "../lib/admin-nav-section-preferences";
-
-const ROUTE_ICONS: Partial<
-  Record<AdminDashboardPath, (props: { className?: string }) => JSX.Element>
-> = {
-  "/admin": (props) => <LayoutDashboardIcon {...props} />,
-  "/admin/billing": (props) => <BadgeDollarSignIcon {...props} />,
-  "/admin/troubleshooting": (props) => <WrenchIcon {...props} />,
-  "/admin/channel-permissions": (props) => <LockIcon {...props} />,
-  "/admin/profile": (props) => <CircleUserRoundIcon {...props} />,
-  "/admin/blocklist": (props) => <ListFilterIcon {...props} />,
-  "/admin/timed-roles": (props) => <TimerIcon {...props} />,
-  "/admin/reaction-roles": (props) => <UserLockIcon {...props} />,
-  "/admin/tickets": (props) => <TicketIcon {...props} />,
-  "/admin/managed-messages": (props) => <MessagesSquareIcon {...props} />,
-  "/admin/commerce": (props) => <BadgeDollarSignIcon {...props} />,
-  "/admin/marketplace": (props) => <StoreIcon {...props} />,
-  "/admin/lfg": (props) => <UsersIcon {...props} />,
-  "/admin/clans": (props) => <UsersRoundIcon {...props} />,
-  "/admin/suggestions": (props) => <MessagesSquareIcon {...props} />,
-  "/admin/events": (props) => <CalendarClockIcon {...props} />,
-  "/admin/wardogs": (props) => <RadioIcon {...props} />,
-  "/admin/playercount": (props) => <UsersRoundIcon {...props} />,
-  "/admin/player-link": (props) => <Link2Icon {...props} />,
-  "/admin/evidence-vault": (props) => <VaultIcon {...props} />,
-  "/admin/ban-cases": (props) => <BanIcon {...props} />,
-  "/admin/audit-log": (props) => <ClipboardListIcon {...props} />,
-  "/admin/guild-settings": (props) => <SettingsIcon {...props} />,
-  "/admin/webhooks": (props) => <WebhookIcon {...props} />,
-  "/admin/image-rules": (props) => <ImageIcon {...props} />,
-  "/admin/bot-defense": (props) => <BotOffIcon {...props} />,
-  "/admin/mention-protection": (props) => <AtSignIcon {...props} />,
-  "/admin/member-verification": (props) => <UserLockIcon {...props} />,
-};
 
 const SETTINGS_ROUTES = [
   { path: "/admin/profile", label: "Profile" },
@@ -112,7 +52,7 @@ function dashboardRoute(path: AdminDashboardPath) {
 const CUSTOMER_NAV_GROUPS = [
   {
     label: "Overview",
-    items: [{ path: "/admin", label: "Dashboard" }],
+    items: [{ path: "/admin", label: "Overview" }],
   },
   {
     label: "Moderation",
@@ -220,7 +160,7 @@ function AdminShellNavigation({
 
   return (
     <nav
-      className="admin-shell-navigation mt-1 flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto px-3 pb-3"
+      className="admin-shell-nav mt-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-3"
       aria-label="Admin"
     >
       <>
@@ -231,6 +171,7 @@ function AdminShellNavigation({
             <NavSection
               key={group.label}
               label={group.label}
+              count={group.items.length}
               collapsed={collapsed}
               open={open}
               active={active}
@@ -361,6 +302,7 @@ function AdminShellNavigation({
 
 function NavSection({
   label,
+  count,
   collapsed,
   open,
   active,
@@ -369,6 +311,7 @@ function NavSection({
   onToggle,
 }: {
   label: AdminNavSectionLabel;
+  count: number;
   collapsed: boolean;
   open: boolean;
   active: boolean;
@@ -382,7 +325,7 @@ function NavSection({
       <button
         type="button"
         className={cn(
-          "font-display flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "admin-nav-group-label min-h-7 rounded-md transition-colors",
           collapsed && "lg:justify-center",
           active && "text-foreground",
         )}
@@ -393,10 +336,13 @@ function NavSection({
         title={collapsed ? label : undefined}
         onClick={onToggle}
       >
-        <span className={cn("truncate", collapsed && "lg:hidden")}>{label}</span>
-        <ChevronDownIcon
-          className={cn("ml-auto h-3.5 w-3.5 transition-transform", open && "rotate-180")}
-        />
+        <span className={cn("whitespace-nowrap", collapsed && "lg:hidden")}>{label}</span>
+        <span className={cn("ml-auto flex items-center gap-1.5", collapsed && "lg:hidden")}>
+          {!open && !collapsed ? <span className="admin-nav-count">{count}</span> : null}
+          <ChevronDownIcon
+            className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")}
+          />
+        </span>
       </button>
       <div id={contentId}>{children}</div>
     </section>
@@ -410,7 +356,8 @@ function slugifyNavSectionLabel(label: AdminNavSectionLabel) {
     .replace(/^-|[-]$/g, "");
 }
 
-function getActiveNavSection(
+/** Sidebar section that owns the current route, or null for routes outside the sidebar. */
+export function getActiveNavSection(
   currentPath: string,
   currentSearch: string,
   selectedGuildId: string,
@@ -464,39 +411,21 @@ function SidebarRouteLink({
   collapsed: boolean;
   onNavigate: () => void;
 }) {
-  const Icon = ROUTE_ICONS[route.path] ?? CircleIcon;
+  const Icon = ADMIN_FEATURE_ICONS[route.path] ?? CircleIcon;
 
   return (
     <NavigationLink
       href={href}
       aria-current={active ? "page" : undefined}
       title={collapsed ? route.label : undefined}
-      className={cn(
-        "font-display group relative flex items-center gap-3 rounded-md text-sm font-semibold transition-colors px-3 py-3 lg:px-2 lg:py-2",
-        active
-          ? "bg-primary text-primary-foreground shadow-xs"
-          : locked
-            ? "text-muted-foreground/70 hover:bg-muted hover:text-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground",
-      )}
+      className={cn("admin-nav-item group", collapsed && "lg:justify-center")}
       onNavigate={onNavigate}
     >
-      <Icon
-        className={cn(
-          "h-5 w-5 shrink-0 transition-colors lg:h-4 lg:w-4",
-          active
-            ? "text-primary-foreground"
-            : locked
-              ? "text-muted-foreground/60"
-              : "text-muted-foreground group-hover:text-foreground",
-        )}
-      />
-      <SidebarText className={cn("truncate transition-all", collapsed && "lg:hidden")}>
-        {route.label}
-      </SidebarText>
+      <Icon className="h-4 w-4 shrink-0" />
+      <span className={cn("min-w-0 leading-snug", collapsed && "lg:hidden")}>{route.label}</span>
       {locked && !collapsed ? (
         <span className="ml-auto" aria-label="Premium-only feature" title="Premium-only feature">
-          <LockIcon className="h-3.5 w-3.5 text-muted-foreground/60" />
+          <LockIcon className="h-3.5 w-3.5 text-muted-foreground" />
         </span>
       ) : null}
     </NavigationLink>
@@ -523,25 +452,21 @@ function SidebarGroup({
   onToggle: () => void;
 }) {
   return (
-    <div className={cn("mt-2", className)}>
+    <div className={className}>
       <button
         type="button"
-        className={cn(
-          "font-display flex w-full items-center gap-3 rounded-md px-2 py-2 text-sm font-semibold transition-colors hover:bg-muted hover:text-foreground",
-          active ? "text-foreground" : "text-muted-foreground",
-        )}
+        className={cn("admin-nav-item w-full", active && "text-foreground")}
         aria-expanded={open}
         aria-current={active ? "page" : undefined}
         onClick={onToggle}
       >
         {icon}
-        <SidebarText className={cn("flex-1 text-left", collapsed && "lg:hidden")}>
-          {label}
-        </SidebarText>
+        <span className={cn("flex-1 text-left", collapsed && "lg:hidden")}>{label}</span>
         <ChevronDownIcon
           className={cn(
             "h-3.5 w-3.5 text-muted-foreground transition-transform",
             open && "rotate-180",
+            collapsed && "lg:hidden",
           )}
         />
       </button>
@@ -567,27 +492,18 @@ function SidebarSubLink({
     <NavigationLink
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "font-display group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors",
-        active
-          ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-      )}
+      className={cn("admin-nav-subitem group", collapsed && "lg:justify-center")}
       onNavigate={onNavigate}
     >
       <CircleIcon
         className={cn(
-          "h-2 w-2 shrink-0 transition-colors",
-          active ? "fill-current text-primary" : "text-muted-foreground",
+          "h-2 w-2 shrink-0",
+          active ? "fill-current text-accent" : "text-muted-foreground",
         )}
       />
-      <SidebarText className={cn(collapsed && "lg:hidden")}>{label}</SidebarText>
+      <span className={cn("whitespace-nowrap", collapsed && "lg:hidden")}>{label}</span>
     </NavigationLink>
   );
-}
-
-function SidebarText({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-block translate-y-px", className)}>{children}</span>;
 }
 
 function NavigationLink({

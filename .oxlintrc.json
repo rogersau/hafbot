@@ -14,6 +14,8 @@
   "jsPlugins": ["./oxlint-plugin-custom.mjs"],
   "rules": {
     "custom/no-use-effect": "warn",
-    "custom/no-is-record": "warn"
+    "custom/no-is-record": "warn",
+    "custom/no-admin-palette-classes": "error",
+    "custom/no-admin-adhoc-type-and-radius": "error"
   }
 }

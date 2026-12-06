@@ -16,7 +16,7 @@ export function PaidPlanLockedCard({
   return (
     <Card>
       <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-[4px] border border-amber-500/30 bg-amber-500/10 text-amber-200">
+        <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-warning/30 bg-warning/10 text-warning">
           <LockIcon className="h-5 w-5" />
         </span>
         <div className="space-y-1">

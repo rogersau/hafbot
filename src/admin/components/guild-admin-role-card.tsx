@@ -278,16 +278,13 @@ export function GuildAdminRoleCard({
               />
             </div>
             {savedRoleMissing ? (
-              <p className="text-sm text-amber-200">
+              <p className="text-sm text-warning">
                 The saved role ({savedRoleId}) is no longer available in Discord. Choose another
                 role or clear delegated access.
               </p>
             ) : null}
             {refreshError ? (
-              <div
-                className="flex flex-wrap items-center gap-3 text-sm text-amber-200"
-                role="alert"
-              >
+              <div className="flex flex-wrap items-center gap-3 text-sm text-warning" role="alert">
                 <span>{refreshError}</span>
                 <Button
                   type="button"

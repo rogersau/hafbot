@@ -480,7 +480,7 @@ function WardogsCommunitySettings({
             </form>
           ) : null}
           <div
-            className="space-y-2 rounded border-l-2 border-amber-500 bg-muted/35 p-3 text-sm"
+            className="space-y-2 rounded border-l-2 border-warning bg-muted/35 p-3 text-sm"
             aria-label="Discord panel preview"
           >
             <p className="break-words font-semibold">
@@ -542,7 +542,7 @@ function GoldPriceHistory({ gold: { latest, history } }: { gold: WardogsGoldStat
                 <time dateTime={new Date(ts).toISOString()}>{day.format(ts)}</time>
                 <div className="h-2 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
                   <div
-                    className="h-full rounded-sm bg-amber-500"
+                    className="h-full rounded-sm bg-warning"
                     style={{ width: `${(price / high) * 100}%` }}
                   />
                 </div>

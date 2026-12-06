@@ -40,10 +40,8 @@ export function SignInCard({
               <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
                 <ShieldIcon className="h-5 w-5" />
               </span>
-              <p className="mt-8 font-display text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                HAF Bot community operations
-              </p>
-              <p className="mt-3 font-display text-3xl font-semibold leading-tight">
+              <p className="mt-8 admin-eyebrow text-primary">HAF Bot community operations</p>
+              <p className="mt-3 text-3xl font-semibold leading-tight">
                 Manage your Discord communities with confidence.
               </p>
             </div>
@@ -62,12 +60,12 @@ export function SignInCard({
           </section>
           <Card className="w-full rounded-none border-0 bg-transparent shadow-none">
             <CardHeader>
-              <p className="font-display text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
+              <p className="admin-eyebrow text-accent">
                 {checkoutIntent
                   ? `Checkout · ${checkoutIntent.planLabel} ${checkoutIntent.frequency}`
                   : "HAF Bot admin"}
               </p>
-              <h1 className="font-display text-lg font-semibold leading-tight tracking-tight">
+              <h1 className="text-lg font-semibold leading-tight tracking-tight">
                 {offer
                   ? "Sign in to continue to checkout"
                   : checkoutIntent

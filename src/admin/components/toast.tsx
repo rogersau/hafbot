@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
+import { StatusDot, type StatusDotVariant } from "./ui/badge";
 import {
   AdminSessionProvider,
   useAdminSession,
@@ -11,6 +12,12 @@ const noToast = {
   success: (_message: string) => undefined,
   error: (_message: string) => undefined,
   info: (_message: string) => undefined,
+};
+
+const TOAST_DOT_VARIANTS: Record<"success" | "error" | "info", StatusDotVariant> = {
+  success: "success",
+  error: "danger",
+  info: "default",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -44,15 +51,17 @@ function ToastViewport({ children }: { children: ReactNode }) {
             <button
               type="button"
               className={cn(
-                "admin-toast max-w-sm rounded-[4px] border px-4 py-3 text-left text-sm shadow-lg transition-colors",
-                toast.variant === "success" && "border-green-500/40 bg-green-950 text-green-50",
+                "admin-toast flex max-w-sm items-start gap-2.5 rounded-xl border px-4 py-3 text-left text-sm shadow-lg transition-colors",
+                toast.variant === "success" &&
+                  "border-success/40 bg-popover text-popover-foreground",
                 toast.variant === "error" &&
-                  "border-destructive/40 bg-destructive text-destructive-foreground",
+                  "border-destructive/40 bg-popover text-popover-foreground",
                 toast.variant === "info" && "border-border bg-popover text-popover-foreground",
               )}
               onClick={() => session.dismissToast(toast.id)}
             >
-              {toast.message}
+              <StatusDot variant={TOAST_DOT_VARIANTS[toast.variant]} className="mt-1.5" />
+              <span>{toast.message}</span>
             </button>
           </div>
         ))}

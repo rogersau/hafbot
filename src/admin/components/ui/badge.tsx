@@ -3,15 +3,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+  "admin-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold leading-5",
   {
     variants: {
       variant: {
-        default: "border-border bg-muted/40 text-foreground",
-        success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
-        warning: "border-amber-500/30 bg-amber-500/10 text-amber-200",
-        danger: "border-destructive/40 bg-destructive/15 text-red-200",
-        info: "border-sky-500/30 bg-sky-500/10 text-sky-200",
+        default: "border-border bg-raised text-muted-foreground",
+        success: "border-transparent bg-success/15 text-success",
+        warning: "border-transparent bg-warning/15 text-warning",
+        danger: "border-transparent bg-destructive/15 text-destructive",
+        info: "border-transparent bg-info/15 text-info",
+        accent: "border-transparent bg-accent-soft text-accent",
       },
     },
     defaultVariants: {
@@ -33,23 +34,25 @@ export function Badge({ className, variant, ...props }: BadgeProps) {
   );
 }
 
+export type StatusDotVariant = "success" | "warning" | "danger" | "default";
+
+const STATUS_DOT_TONES: Record<StatusDotVariant, string> = {
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+  default: "bg-muted-foreground",
+};
+
 export function StatusDot({
   variant = "default",
   pulse = false,
   className,
 }: {
-  variant?: "success" | "warning" | "danger" | "default";
+  variant?: StatusDotVariant;
   pulse?: boolean;
   className?: string;
 }) {
-  const tone =
-    variant === "success"
-      ? "bg-emerald-400"
-      : variant === "warning"
-        ? "bg-amber-400"
-        : variant === "danger"
-          ? "bg-red-400"
-          : "bg-muted-foreground";
+  const tone = STATUS_DOT_TONES[variant];
   return (
     <span className={cn("relative inline-flex h-2 w-2", className)} aria-hidden="true">
       {pulse ? (

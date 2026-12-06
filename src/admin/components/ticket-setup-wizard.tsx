@@ -623,11 +623,11 @@ function StepReview({
           description="Confirm the member entry point, staff access, private channel destination, and transcript record before publishing."
         />
         {!canSave ? (
-          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
-            <p className="text-sm font-medium text-amber-100">
+          <div className="rounded-md border border-warning/30 bg-warning/10 p-3">
+            <p className="text-sm font-medium text-warning">
               Complete the required setup fields before saving.
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-100/80">
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-warning/80">
               {issues.map((issue) => (
                 <li key={issue}>{issue}</li>
               ))}

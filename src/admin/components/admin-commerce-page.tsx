@@ -902,7 +902,7 @@ function CommerceDashboard({
             {data.sellerOnboardingAvailable &&
             data.sellerOwner &&
             (!seller || !seller.detailsSubmitted) ? (
-              <div className="grid gap-4 rounded-[3px] border border-border bg-muted/20 p-4">
+              <div className="grid gap-4 rounded-md border border-border bg-muted/20 p-4">
                 <div>
                   <h3 className="text-sm font-semibold">
                     {seller ? "Continue Stripe onboarding" : "Connect a Stripe seller account"}
@@ -932,7 +932,7 @@ function CommerceDashboard({
                   <FormField label="Two-factor evidence" htmlFor="commerce-seller-2fa" required>
                     <select
                       id="commerce-seller-2fa"
-                      className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                       value={onboarding.twoFactorEvidence}
                       onChange={(event) =>
                         setOnboarding({
@@ -995,10 +995,7 @@ function CommerceDashboard({
               </div>
             ) : null}
             {seller?.detailsSubmitted && data.sellerProfile?.approvalState === "pending" ? (
-              <p
-                className="rounded-[3px] border border-border bg-muted/20 p-3 text-sm"
-                role="status"
-              >
+              <p className="rounded-md border border-border bg-muted/20 p-3 text-sm" role="status">
                 Your seller application has been submitted and is being reviewed by HAF Bot. Sales
                 stay disabled until it is approved.
               </p>
@@ -1202,7 +1199,7 @@ function CommerceDashboard({
               <FormField label="Discord role" htmlFor="commerce-role" required>
                 <select
                   id="commerce-role"
-                  className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   value={draft.discordRoleId}
                   onChange={(event) => setDraft({ ...draft, discordRoleId: event.target.value })}
                 >
@@ -1237,7 +1234,7 @@ function CommerceDashboard({
               <FormField label="Currency" htmlFor="commerce-currency" required>
                 <select
                   id="commerce-currency"
-                  className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   value={draft.currency}
                   onChange={(event) =>
                     setDraft({
@@ -1268,7 +1265,7 @@ function CommerceDashboard({
               <FormField label="Billing interval" htmlFor="commerce-interval" required>
                 <select
                   id="commerce-interval"
-                  className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   value={draft.recurringInterval}
                   onChange={(event) =>
                     setDraft({
@@ -1319,7 +1316,7 @@ function CommerceDashboard({
               emptyMessage="No commerce offerings have been created."
             />
             {editing ? (
-              <div className="space-y-4 rounded-[4px] border border-dashed p-4">
+              <div className="space-y-4 rounded-lg border border-dashed p-4">
                 <SectionHeader
                   title="Edit offering"
                   description="Details and role changes require an unpublished offering. Price replacement affects new buyers only."
@@ -1335,7 +1332,7 @@ function CommerceDashboard({
                   <FormField label="Discord role" htmlFor="commerce-edit-role" required>
                     <select
                       id="commerce-edit-role"
-                      className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                       value={editing.discordRoleId}
                       onChange={(event) =>
                         setEditing({
@@ -1370,7 +1367,7 @@ function CommerceDashboard({
                   <FormField label="Replacement currency" htmlFor="commerce-edit-currency">
                     <select
                       id="commerce-edit-currency"
-                      className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                       value={editing.currency}
                       onChange={(event) =>
                         setEditing({
@@ -1396,7 +1393,7 @@ function CommerceDashboard({
                   <FormField label="Replacement interval" htmlFor="commerce-edit-interval">
                     <select
                       id="commerce-edit-interval"
-                      className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                       value={editing.recurringInterval}
                       onChange={(event) =>
                         setEditing({
@@ -1494,7 +1491,7 @@ function FinancialSummary({ rows }: { rows: OfferingRow[] }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[4px] border bg-muted/20 p-3">
+    <div className="rounded-lg border bg-muted/20 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-medium">{value}</p>
     </div>

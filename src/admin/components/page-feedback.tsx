@@ -15,7 +15,11 @@ export function PageFeedback({
         </Alert>
       ) : null}
       {!error && message ? (
-        <Alert role="status" aria-live="polite" className="border-success/50">
+        <Alert
+          role="status"
+          aria-live="polite"
+          className="border-success/40 bg-success/10 text-success"
+        >
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       ) : null}

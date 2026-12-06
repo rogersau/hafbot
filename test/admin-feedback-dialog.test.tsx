@@ -127,11 +127,11 @@ test("feedback submission guard suppresses synchronous duplicate clicks and UI s
   guard.finish();
   assert.equal(guard.tryStart(), true);
   const shell = readFileSync("src/admin/components/admin-shell.tsx", "utf8");
-  const header = readFileSync("src/admin/components/admin-shell-header.tsx", "utf8");
+  const sidebar = readFileSync("src/admin/components/admin-shell-sidebar.tsx", "utf8");
   const dialog = readFileSync("src/admin/components/admin-feedback-dialog-view.tsx", "utf8");
-  assert.match(shell, /Send feedback/);
-  assert.match(header, /Send feedback/);
-  assert.match(header, /returnFocus: accountMenuTriggerRef\.current/);
+  assert.match(shell, /AdminShellAccountMenu/);
+  assert.match(sidebar, /Send feedback/);
+  assert.match(sidebar, /returnFocus: accountMenuTriggerRef\.current/);
   assert.match(dialog, /copyReceipt/);
   assert.doesNotMatch(dialog, /localStorage|sessionStorage|document\.cookie|console\./);
 });

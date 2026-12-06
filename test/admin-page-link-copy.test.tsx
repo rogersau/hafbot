@@ -8,7 +8,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 
-import { AdminPageHeader } from "../src/admin/components/admin-page-header";
+import { AdminShellHeader } from "../src/admin/components/admin-shell-header";
 import { ToastProvider } from "../src/admin/components/toast";
 
 type ClipboardWrite = (value: string) => Promise<void>;
@@ -59,12 +59,18 @@ async function exerciseCopy(writeText: ClipboardWrite) {
     await act(async () => {
       root.render(
         <ToastProvider>
-          <AdminPageHeader title="LFG" />
+          <AdminShellHeader
+            currentPath="/admin/workspace-1/guild-1/lfg"
+            pageMetadata={{ title: "LFG", description: "Find a group", icon: <span /> }}
+            onOpenMobileNavigation={() => {}}
+          >
+            <span />
+          </AdminShellHeader>
         </ToastProvider>,
       );
     });
-    const button = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
-      (candidate) => candidate.textContent?.trim() === "Copy page link",
+    const button = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Copy page link"]',
     );
     assert.ok(button);
     await act(async () => {

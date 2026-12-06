@@ -402,7 +402,7 @@ function SummaryCount({
 }) {
   return (
     <span
-      className={`rounded border px-2 py-1 ${tone === "danger" ? "border-destructive/40 text-destructive" : tone === "warning" ? "border-amber-500/40 text-amber-700" : tone === "success" ? "border-emerald-500/40 text-emerald-700" : "text-muted-foreground"}`}
+      className={`rounded border px-2 py-1 ${tone === "danger" ? "border-destructive/40 text-destructive" : tone === "warning" ? "border-warning/40 text-warning" : tone === "success" ? "border-success/40 text-success" : "text-muted-foreground"}`}
     >
       <strong>{value}</strong> {label}
     </span>
@@ -444,7 +444,7 @@ export function buildTroubleshootingFeatureHref(
 
 function DiagnosticCheckRow({ check }: { check: AdminPermissionCheck }) {
   return (
-    <div className="rounded-md border border-amber-500/30 bg-background/70 p-3 space-y-1">
+    <div className="rounded-md border border-warning/30 bg-background/70 p-3 space-y-1">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">{check.label}</p>
         <Badge
