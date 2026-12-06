@@ -1009,7 +1009,7 @@ function ServersTable({
         </label>
       ) : null}
       {visibleServers.length === 0 ? (
-        <p className="rounded-[4px] border border-dashed p-4 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           No servers need attention.
         </p>
       ) : (
@@ -1020,16 +1020,14 @@ function ServersTable({
           className="player-count-servers"
           renderCard={(server, _index, cells) => (
             <div
-              className="rounded-[4px] border bg-card p-4"
+              className="rounded-lg border bg-card p-4"
               data-player-count-row={server.id}
               tabIndex={-1}
             >
               <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
                 {cells.map((cell, cellIndex) => (
                   <div key={cellIndex} className={cellIndex === 0 ? "sm:col-span-2" : undefined}>
-                    <dt className="font-display text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                      {cell.header}
-                    </dt>
+                    <dt className="admin-eyebrow text-muted-foreground">{cell.header}</dt>
                     <dd className="text-sm">{cell.content}</dd>
                   </div>
                 ))}

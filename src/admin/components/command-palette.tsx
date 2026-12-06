@@ -156,7 +156,7 @@ function OpenCommandPalette({
       />
       <div
         className={cn(
-          "admin-command-palette relative z-10 w-full max-w-xl overflow-hidden rounded-[5px] border bg-popover text-popover-foreground shadow-lg",
+          "admin-command-palette relative z-10 w-full max-w-xl overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
         )}
       >

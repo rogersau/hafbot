@@ -137,7 +137,7 @@ test("UserProfilePage renders the Profile workspace identity", () => {
   const html = renderProfile();
 
   assert.match(html, /<h1>Profile<\/h1>/);
-  assert.match(html, /admin-workspace-page-header/);
+  assert.match(html, /admin-page-header/);
   assert.match(html, />Admin</);
 });
 

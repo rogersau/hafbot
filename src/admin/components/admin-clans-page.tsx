@@ -61,7 +61,7 @@ export function AdminClansPage({
         selectedGuildId={selectedGuildId}
         selectedWorkspaceId={selectedWorkspaceId}
       />
-      <div className="rounded-md border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
+      <div className="rounded-md border border-info/30 bg-info/10 px-4 py-3 text-sm text-info">
         <span className="font-semibold">Clan Management is in beta.</span> We would love to hear
         what works and what needs improving. Share your feedback in the{" "}
         <a
@@ -438,7 +438,7 @@ function ClanManagementEditor({
   const retainedResources = setupRun?.resolutions ?? [];
 
   const setupSummary = setupNeedsAttention ? (
-    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
+    <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
       <p className="font-semibold">
         Complete these four Discord dependencies before configuring Clan Management.
       </p>
@@ -462,11 +462,11 @@ function ClanManagementEditor({
         })}
       </ul>
       {setupRun?.failureMessage ? (
-        <p className="mt-2 text-xs text-red-200">{setupRun.failureMessage}</p>
+        <p className="mt-2 text-xs text-destructive">{setupRun.failureMessage}</p>
       ) : null}
     </div>
   ) : (
-    <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-100">
+    <div className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
       <p className="font-semibold">Discord resources are ready.</p>
       <p className="mt-1 text-xs">
         Review or repair them any time without changing Clan ownership or lifecycle rules.
@@ -476,7 +476,7 @@ function ClanManagementEditor({
 
   const setupBlock = (
     <SettingsBlock
-      className={setupNeedsAttention ? "border-amber-500/50 ring-1 ring-amber-500/20" : undefined}
+      className={setupNeedsAttention ? "border-warning/50 ring-1 ring-warning/20" : undefined}
     >
       <SectionHeader
         title={
@@ -528,9 +528,7 @@ function ClanManagementEditor({
       </div>
       {setupPreview ? (
         <div className="space-y-3 rounded-md border border-border bg-muted/20 p-4">
-          <p className="font-display text-sm font-semibold uppercase tracking-wide">
-            Confirm setup plan
-          </p>
+          <p className="text-sm font-semibold uppercase tracking-wide">Confirm setup plan</p>
           <ul className="space-y-3">
             {setupPreview.dependencies.map((dependency) => (
               <SetupPreviewItem key={dependency.key} dependency={dependency} />
@@ -898,7 +896,7 @@ export function ReviewRequestDialog({
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border bg-muted/20 p-3">
               <div>
-                <p className="font-display text-lg font-semibold">
+                <p className="text-lg font-semibold">
                   {request.name} <span className="text-muted-foreground">[{request.tag}]</span>
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -930,8 +928,8 @@ export function ReviewRequestDialog({
             <ReviewDetail label="Description" value={view?.description ?? ""} multiline />
             <ReviewDetail label="Focus" value={view?.focus ?? ""} multiline />
             {request.reviewReason ? (
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-amber-200">
+              <div className="rounded-md border border-warning/30 bg-warning/10 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-warning">
                   Previous requested changes or rejection reason
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-sm">{view?.reviewReason}</p>
@@ -941,7 +939,7 @@ export function ReviewRequestDialog({
               <p className="text-xs font-semibold uppercase tracking-wide">Review-ticket state</p>
               <p className="mt-1">{view?.reviewTicketState}</p>
               {request.reviewTicketError ? (
-                <p className="mt-1 text-xs text-red-200">
+                <p className="mt-1 text-xs text-destructive">
                   Projection error: {view?.reviewTicketError}
                 </p>
               ) : null}
@@ -1000,7 +998,7 @@ export function ReviewRequestDialog({
                 </FormField>
               ) : null}
               {error && /changed|revision|stale|conflict/i.test(error) ? (
-                <p className="text-xs text-amber-200" role="alert">
+                <p className="text-xs text-warning" role="alert">
                   {error}
                 </p>
               ) : null}

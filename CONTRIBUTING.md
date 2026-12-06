@@ -15,6 +15,10 @@ Admin dashboard loaders run in the browser and may run on link preload. Keep
 loaders read-only and process checkout returns after navigation commits. Keep
 shared dashboard reads and UI state in the mounted Admin session.
 
+Admin pages use the shared design system in [docs/admin-ui.md](docs/admin-ui.md): semantic
+tokens, the `ui/` primitives and the `admin-*` page patterns. `pnpm lint` enforces the colour,
+font and radius rules.
+
 ## Development
 
 Read [CONTEXT.md](CONTEXT.md) for project terminology. Install dependencies with

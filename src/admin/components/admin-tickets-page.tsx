@@ -104,12 +104,14 @@ export function AdminTicketsPage({
   entitlement,
   initialData,
   onRouteDataRefresh,
+  headerActions,
 }: {
   selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   initialData?: TicketsLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
+  headerActions?: import("react").ReactNode;
 }) {
   const renderHeader: AdminPageHeaderRenderer = (hasUnsavedChanges) => (
     <AdminPageHeader
@@ -119,6 +121,7 @@ export function AdminTicketsPage({
       selectedGuildId={selectedGuildId}
       selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
+      actions={headerActions}
     />
   );
 
@@ -1012,10 +1015,10 @@ function TicketSetupCheckRow({ check }: { check: TicketSetupCheck }) {
           className={cn(
             "h-4 w-4",
             check.status === "ok"
-              ? "text-emerald-300"
+              ? "text-success"
               : check.status === "warning"
-                ? "text-amber-300"
-                : "text-red-300",
+                ? "text-warning"
+                : "text-destructive",
           )}
         />
         <span className="truncate text-sm font-medium">{check.label}</span>
@@ -1054,10 +1057,10 @@ function PanelTabDropdown({
   const selectedPanel = panels.find((panel) => (panel.panelId ?? "main") === selectedPanelId);
 
   return (
-    <div className="relative">
+    <div className="relative mr-2 flex items-center border-r border-border pr-3 pb-1.5">
       <button
         type="button"
-        className="relative flex min-w-[8rem] items-center justify-center gap-2 px-4 py-2 text-center text-sm font-display font-semibold text-muted-foreground transition-colors hover:text-foreground"
+        className="flex min-w-[8rem] items-center justify-between gap-2 rounded-md border border-border bg-raised px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-accent/50"
         onClick={() => {
           setOpen((prev) => !prev);
           setCreateMode(false);
@@ -1068,13 +1071,13 @@ function PanelTabDropdown({
           className={cn(
             "inline-block h-2 w-2 rounded-full shrink-0",
             status === "Published"
-              ? "bg-green-500"
+              ? "bg-success"
               : status === "Needs publish"
-                ? "bg-amber-500"
+                ? "bg-warning"
                 : "bg-muted-foreground",
           )}
         />
-        <ChevronDownIcon className="h-4 w-4 shrink-0 opacity-50" />
+        <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </button>
 
       {open && (

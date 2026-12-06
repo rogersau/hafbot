@@ -459,6 +459,7 @@ export function AdminReactionRolesPage({
       </SettingsPanel>
       <SettingsPanel>
         <SectionHeader title="Message preview" />
+        {/* eslint-disable custom/no-admin-palette-classes -- Discord message preview uses Discord's own colours */}
         <div
           className="rounded-lg border border-border bg-[#313338] p-5 text-[#dbdee1]"
           aria-label="Reaction-role message preview"
@@ -492,6 +493,7 @@ export function AdminReactionRolesPage({
             ))}
           </div>
         </div>
+        {/* eslint-enable custom/no-admin-palette-classes */}
       </SettingsPanel>
     </div>
   );

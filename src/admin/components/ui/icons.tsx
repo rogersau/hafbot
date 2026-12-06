@@ -413,3 +413,20 @@ export const WebhookIcon = /* @__PURE__ */ makeIcon(
   </>,
   "WebhookIcon",
 );
+
+export const BookOpenIcon = /* @__PURE__ */ makeIcon(
+  <>
+    <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+    <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+  </>,
+  "BookOpenIcon",
+);
+
+export const SparklesIcon = /* @__PURE__ */ makeIcon(
+  <>
+    <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+    <path d="M19 16v4" />
+    <path d="M17 18h4" />
+  </>,
+  "SparklesIcon",
+);

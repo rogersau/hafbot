@@ -46,7 +46,7 @@ export default function AdminCommerceSupportSettings({
         <FormField label="Currency" htmlFor="commerce-support-currency" required>
           <select
             id="commerce-support-currency"
-            className="h-9 w-full rounded-[3px] border border-input bg-background px-3 text-sm"
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             value={support.currency}
             onChange={(event) =>
               onChange({
@@ -130,7 +130,7 @@ export default function AdminCommerceSupportSettings({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[4px] border bg-muted/20 p-3">
+    <div className="rounded-lg border bg-muted/20 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-medium">{value}</p>
     </div>

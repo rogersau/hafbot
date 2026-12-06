@@ -181,12 +181,12 @@ function MentionProtectionEditor({
       />
       <UnsavedChangesIndicator hasChanges={hasChanges} />
       {!config.adminEnabled && !config.spamEnabled ? (
-        <div className="rounded-[4px] border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
           Enable at least one protection to begin processing new messages.
         </div>
       ) : null}
       {missingRoleIds.length > 0 ? (
-        <div className="rounded-[4px] border border-red-500/30 bg-red-500/10 p-3 text-sm">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm">
           Missing configured role(s): {missingRoleIds.join(", ")}. Replace them before saving;
           missing Protected Admin Roles match nobody and missing Timed Roles cannot be applied.
         </div>
@@ -334,7 +334,7 @@ export function MentionProtectionSetupIssues({ checks }: { checks: AdminPermissi
       />
       <div className="space-y-2">
         {issues.map((check) => (
-          <div key={check.label} className="rounded-[4px] border p-3 text-sm">
+          <div key={check.label} className="rounded-lg border p-3 text-sm">
             <div className="font-medium">
               {check.status === "warning" ? "Warning" : "Fix"}
               {": "}
@@ -622,7 +622,7 @@ export function MentionProtectionEffectiveResponse({
         </li>
       </ol>
       {identical ? (
-        <p className="text-xs text-amber-300">
+        <p className="text-xs text-warning">
           Initial and repeat responses are identical on the current plan, so the repeat period does
           not change behaviour.
         </p>
@@ -823,7 +823,7 @@ export function MentionProtectionPolicyFields({
 }) {
   const restrictionType = policy.restriction.type;
   return (
-    <fieldset className="space-y-3 rounded-[4px] border p-3">
+    <fieldset className="space-y-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-4 text-sm">
         <label className="flex cursor-pointer items-center gap-2">

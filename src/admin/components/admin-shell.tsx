@@ -4,15 +4,16 @@ import type { AdminDashboardPath } from "../dashboard-routes";
 import { cn } from "../lib/utils";
 import { AdminCommandPalette, captureCommandPaletteReturnFocus } from "./admin-command-palette";
 import { AdminBottomActionBarProvider } from "./admin-bottom-action-bar";
-import { AdminShellHeader, BrandMark } from "./admin-shell-header";
-import { AdminShellNav, getCurrentPageLabel } from "./admin-shell-nav";
+import { AdminShellHeader } from "./admin-shell-header";
+import { AdminNavSectionProvider } from "./admin-nav-section";
+import { AdminShellNav, getActiveNavSection, getCurrentPageLabel } from "./admin-shell-nav";
+import { AdminShellAccountMenu, AdminShellSearchTrigger, BrandMark } from "./admin-shell-sidebar";
 import { AdminShellSwitcher } from "./admin-shell-switcher";
 import {
   AdminWorkspaceTabs,
   adminWorkspaceContextKey,
   getAdminWorkspaceRouteId,
 } from "./admin-workspace-tabs";
-import { useAdminFeedback } from "./admin-feedback-dialog";
 import { Button } from "./ui/button";
 import {
   ActivityIcon,
@@ -103,8 +104,10 @@ function AdminShellContent({
   const signOutAction = "/admin/logout";
   const currentPageLabel = getCurrentPageLabel(currentPath, selectedGuildId);
   const effectiveMetadata = getDefaultPageMetadata(currentPath, currentPageLabel);
+  const activeNavSection =
+    getActiveNavSection(currentPath, currentSearch, selectedGuildId) ??
+    getFallbackNavSection(currentPath);
   const showRouteProgress = useMinimumVisible(isRoutePending, 300);
-  const selectedGuild = guildDirectory?.find((guild) => guild.guildId === selectedGuildId);
   const workspaceContextKey = adminWorkspaceContextKey(selectedWorkspaceId, selectedGuildId);
 
   const closeMobileNavigation = () => setMobileNavOpen(false);
@@ -121,7 +124,7 @@ function AdminShellContent({
     document.body.style.overflow = "hidden";
 
     const focusableSelector =
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const focusable = () =>
       Array.from(navigation?.querySelectorAll<HTMLElement>(focusableSelector) ?? []).filter(
         (element) => {
@@ -143,10 +146,7 @@ function AdminShellContent({
       }
       if (event.key !== "Tab") return;
       const elements = focusable();
-      if (elements.length === 0) {
-        event.preventDefault();
-        return;
-      }
+      if (elements.length === 0) return;
       const first = elements[0];
       const last = elements[elements.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -168,10 +168,7 @@ function AdminShellContent({
 
   return (
     <div
-      className={cn(
-        "admin-shell-root admin-operations-shell grid h-screen overflow-hidden bg-background text-foreground",
-        sidebarCollapsed && "admin-sidebar-collapsed",
-      )}
+      className={cn("admin-shell-root", sidebarCollapsed && "admin-sidebar-collapsed")}
       data-current-path={currentPath}
     >
       <aside
@@ -180,20 +177,16 @@ function AdminShellContent({
         aria-modal={mobileNavOpen ? "true" : undefined}
         aria-label={mobileNavOpen ? "Admin navigation" : undefined}
         className={cn(
-          "admin-shell-sidebar fixed inset-y-0 left-0 z-50 flex min-h-0 w-[18rem] max-w-[calc(100vw-2rem)] flex-col border-r bg-card/95 text-card-foreground shadow-xl transition-all duration-200 lg:static lg:z-auto lg:w-[15.75rem] lg:max-w-none lg:shadow-none",
+          "admin-shell-sidebar fixed inset-y-0 left-0 z-50 flex min-h-0 w-[18rem] max-w-[calc(100vw-2rem)] flex-col border-r transition-transform duration-200 lg:static lg:z-auto lg:w-[14.5rem] lg:max-w-none",
           sidebarCollapsed && "lg:w-16",
           mobileNavOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
       >
-        <div className={cn("admin-product-brand", sidebarCollapsed && "is-collapsed")}>
-          <div className="admin-product-mark">
-            <BrandMark />
-          </div>
+        <div className="admin-shell-brand hidden lg:flex">
+          <BrandMark />
           <span>
-            <strong>
-              HAF <em>OPS DECK</em>
-            </strong>
-            <small>Guild administration</small>
+            <strong>HAF BOT</strong>
+            <small>Admin</small>
           </span>
         </div>
         <MobileSidebarHeader onClose={() => setMobileNavOpen(false)} />
@@ -203,6 +196,7 @@ function AdminShellContent({
           guildDirectory={guildDirectory}
           guildLookupError={guildLookupError}
           selectedGuildId={selectedGuildId}
+          selectedGuildTier={selectedGuildTier ?? null}
           refreshGuildDirectory={refreshGuildDirectory}
           userPreferences={userPreferences}
           applyUserPreferencesPatch={applyUserPreferencesPatch}
@@ -213,6 +207,14 @@ function AdminShellContent({
             closeMobileNavigation();
           }}
         />
+        {!sidebarCollapsed ? (
+          <AdminShellSearchTrigger
+            onOpen={() => {
+              captureCommandPaletteReturnFocus(commandPaletteReturnFocusRef);
+              setCommandPaletteOpen(true);
+            }}
+          />
+        ) : null}
         <AdminShellNav
           currentPath={currentPath}
           currentSearch={currentSearch}
@@ -223,7 +225,33 @@ function AdminShellContent({
           buildNavigationHref={buildNavigationHref}
           onNavigate={closeMobileNavigation}
         />
-        <SidebarFooter collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
+        <div className="admin-shell-footer">
+          <AdminShellAccountMenu
+            userProfile={userProfile}
+            billingHref={buildNavigationHref("/admin/billing")}
+            profileHref={buildNavigationHref("/admin/profile")}
+            showBilling
+            signOutAction={signOutAction}
+            open={accountMenuOpen}
+            collapsed={sidebarCollapsed}
+            onToggle={() => setAccountMenuOpen((open) => !open)}
+            onClose={() => setAccountMenuOpen(false)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="hidden lg:inline-flex"
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={toggleSidebar}
+          >
+            {sidebarCollapsed ? (
+              <ChevronRightIcon className="h-4 w-4" />
+            ) : (
+              <ChevronLeftIcon className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
       </aside>
       {mobileNavOpen ? (
         <button
@@ -238,38 +266,25 @@ function AdminShellContent({
         aria-hidden={mobileNavOpen ? "true" : undefined}
         className="admin-shell-content flex min-h-0 min-w-0 flex-col overflow-hidden"
       >
-        <AdminWorkspaceTabs
-          currentPath={currentPath}
-          currentSearch={currentSearch}
-          currentLabel={currentPageLabel}
-          selectedGuildTier={selectedGuildTier}
-          selectedGuildId={selectedGuildId}
-          contextKey={workspaceContextKey}
-          overviewHref={buildNavigationHref("/admin")}
-          showOverview
-        />
         <AdminShellHeader
           currentPath={currentPath}
           pageMetadata={effectiveMetadata}
-          sidebarCollapsed={sidebarCollapsed}
-          accountMenuOpen={accountMenuOpen}
-          billingHref={buildNavigationHref("/admin/billing")}
-          profileHref={buildNavigationHref("/admin/profile")}
-          showBilling
-          signOutAction={signOutAction}
-          userProfile={userProfile}
           selectedGuildId={selectedGuildId}
           selectedWorkspaceId={selectedWorkspaceId}
           onOpenMobileNavigation={() => setMobileNavOpen(true)}
           mobileNavigationTriggerRef={mobileNavigationTriggerRef}
-          onToggleSidebar={toggleSidebar}
-          onToggleAccountMenu={() => setAccountMenuOpen((open) => !open)}
-          onCloseAccountMenu={() => setAccountMenuOpen(false)}
-          onOpenCommandPalette={() => {
-            captureCommandPaletteReturnFocus(commandPaletteReturnFocusRef);
-            setCommandPaletteOpen(true);
-          }}
-        />
+        >
+          <AdminWorkspaceTabs
+            currentPath={currentPath}
+            currentSearch={currentSearch}
+            currentLabel={currentPageLabel}
+            selectedGuildTier={selectedGuildTier}
+            selectedGuildId={selectedGuildId}
+            contextKey={workspaceContextKey}
+            overviewHref={buildNavigationHref("/admin")}
+            showOverview
+          />
+        </AdminShellHeader>
         <PageRouteProgress visible={showRouteProgress} />
         <AdminBottomActionBarProvider>
           <main
@@ -277,18 +292,13 @@ function AdminShellContent({
             role="tabpanel"
             aria-label={effectiveMetadata.title}
             aria-labelledby={`admin-workspace-tab-${getAdminWorkspaceRouteId(currentPath, selectedGuildId)}`}
-            className="admin-shell-main min-h-0 min-w-0 overflow-auto p-4 md:p-7"
+            className="admin-shell-main"
           >
-            <div className="grid gap-6">
-              <div className="min-w-0">{children}</div>
+            <div className="admin-shell-page">
+              <AdminNavSectionProvider value={activeNavSection}>{children}</AdminNavSectionProvider>
             </div>
           </main>
         </AdminBottomActionBarProvider>
-        <AdminStatusBar
-          guildName={selectedGuild?.label || selectedGuild?.name || "No Guild selected"}
-          tier={selectedGuildTier ?? null}
-          currentPageLabel={currentPageLabel}
-        />
         <AdminCommandPalette
           open={commandPaletteOpen}
           onOpenChange={setCommandPaletteOpen}
@@ -302,40 +312,9 @@ function AdminShellContent({
   );
 }
 
-function AdminStatusBar({
-  guildName,
-  tier,
-  currentPageLabel,
-}: {
-  guildName: string;
-  tier: GuildEntitlementTier | null;
-  currentPageLabel: string;
-}) {
-  const openFeedback = useAdminFeedback();
-  return (
-    <footer className="admin-status-bar" aria-label="Admin status">
-      <span className="admin-status-bar-item">
-        <span className="admin-status-bar-pulse" aria-hidden="true" />
-        {guildName}
-      </span>
-      {tier ? <span className="admin-status-bar-item">{formatStatusTier(tier)} plan</span> : null}
-      <span className="admin-status-bar-spacer" />
-      <span className="admin-status-bar-item">Active: {currentPageLabel}</span>
-      {openFeedback ? (
-        <button
-          type="button"
-          className="admin-status-bar-item underline"
-          onClick={() => openFeedback()}
-        >
-          Send feedback
-        </button>
-      ) : null}
-    </footer>
-  );
-}
-
-function formatStatusTier(tier: GuildEntitlementTier) {
-  return tier === "premium_plus" ? "Premium Plus" : tier === "premium" ? "Premium" : "Free";
+/** Eyebrow for routes that are reachable from the account menu, not the sidebar. */
+function getFallbackNavSection(currentPath: AdminDashboardPath): string | null {
+  return currentPath === "/admin/billing" || currentPath === "/admin/profile" ? "Account" : null;
 }
 
 function PageRouteProgress({ visible }: { visible: boolean }) {
@@ -346,7 +325,7 @@ function PageRouteProgress({ visible }: { visible: boolean }) {
           <div
             role="progressbar"
             aria-label="Loading page"
-            className="admin-route-progress-bar absolute left-0 top-0 h-1 w-1/3 bg-accent"
+            className="admin-route-progress-bar absolute left-0 top-0 h-1 w-1/3 bg-primary"
           />
           <span role="status" aria-live="polite" className="sr-only">
             Loading page...
@@ -515,51 +494,22 @@ function getPageMetadataKey(currentPath: AdminDashboardPath): string {
 
 function MobileSidebarHeader({ onClose }: { onClose: () => void }) {
   return (
-    <div className="admin-mobile-brand flex items-center justify-between p-4 lg:hidden">
+    <div className="admin-shell-mobile-brand justify-between p-4 lg:hidden">
       <div className="flex items-center gap-3">
-        <span className="admin-mobile-brand-mark">
-          <BrandMark />
-        </span>
+        <BrandMark />
         <div>
-          <strong>
-            HAF <em>OPS DECK</em>
-          </strong>
-          <small>Guild administration</small>
+          <strong>HAF BOT</strong>
+          <small>Admin</small>
         </div>
       </div>
       <Button
         type="button"
         variant="outline"
         size="icon"
-        className="h-9 w-9"
         aria-label="Close navigation menu"
         onClick={onClose}
       >
         <XIcon className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-}
-
-function SidebarFooter({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  return (
-    <div className="mt-auto border-t p-3">
-      <Button
-        type="button"
-        variant="ghost"
-        className={cn(
-          "hidden w-full justify-start gap-2 text-xs text-muted-foreground hover:text-foreground lg:flex",
-          collapsed && "justify-center px-2",
-        )}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        onClick={onToggle}
-      >
-        {collapsed ? (
-          <ChevronRightIcon className="h-4 w-4" />
-        ) : (
-          <ChevronLeftIcon className="h-4 w-4" />
-        )}
-        <span className={cn(collapsed && "lg:hidden")}>Collapse sidebar</span>
       </Button>
     </div>
   );

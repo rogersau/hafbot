@@ -368,7 +368,7 @@ export function AdminServerLevelsPage({
       <UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />
 
       {setup ? (
-        <SettingsBlock className="border-amber-500/40 bg-amber-500/5">
+        <SettingsBlock className="border-warning/40 bg-warning/5">
           <SectionHeader
             title="Connect the CFTools webhook"
             description="Create a webhook in this CFTools server, then paste the provider-issued secret into the server card below."
@@ -438,7 +438,7 @@ export function AdminServerLevelsPage({
             title="Guild configuration"
             description="Disabling closes active earning sessions but preserves progress and configuration."
           />
-          <div className="flex items-center justify-between gap-4 rounded-[4px] border p-4">
+          <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
             <div>
               <p className="text-sm font-medium">Enable Server Levels</p>
               <p className="text-xs text-muted-foreground">Paid beta; up to five DayZ servers.</p>
@@ -511,7 +511,7 @@ export function AdminServerLevelsPage({
             description="Each server has an independent CFTools webhook endpoint and secret."
           />
           {data.servers.length === 0 ? (
-            <p className="rounded-[4px] border border-dashed p-5 text-sm text-muted-foreground">
+            <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
               No DayZ servers are configured yet.
             </p>
           ) : (
@@ -594,7 +594,7 @@ export function AdminServerLevelsPage({
 
 function ReadinessItem({ ready, label }: { ready: boolean; label: string }) {
   return (
-    <li className="flex items-center gap-2 rounded-[4px] border p-3">
+    <li className="flex items-center gap-2 rounded-lg border p-3">
       <Badge variant={ready ? "success" : "warning"}>{ready ? "Ready" : "Pending"}</Badge>
       <span>{label}</span>
     </li>
@@ -614,7 +614,7 @@ function SecretValue({
     <div className="space-y-2">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <code className="min-w-0 flex-1 break-all rounded-[4px] border bg-background p-3 text-xs">
+        <code className="min-w-0 flex-1 break-all rounded-md border bg-background p-3 text-xs">
           {value}
         </code>
         <Button type="button" variant="outline" onClick={onCopy}>
@@ -655,7 +655,7 @@ function ServerRow({
     server.subscribedEvents.includes(event),
   );
   return (
-    <article className="space-y-3 rounded-[4px] border p-4">
+    <article className="space-y-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-medium">{server.displayName}</h3>
@@ -687,7 +687,7 @@ function ServerRow({
           </Badge>
         </div>
       </div>
-      <div className="space-y-2 rounded-[4px] border border-dashed p-3">
+      <div className="space-y-2 rounded-lg border border-dashed p-3">
         <div>
           <p className="text-sm font-medium">Optional CFTools Data API reconciliation</p>
           <p className="text-xs text-muted-foreground">
@@ -753,7 +753,7 @@ function ServerRow({
           </div>
         )}
       </div>
-      <code className="block break-all rounded-[4px] bg-muted/40 p-2 text-xs">
+      <code className="block break-all rounded-md bg-muted/40 p-2 text-xs">
         {server.webhookUrl}
       </code>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -781,7 +781,7 @@ function ServerRow({
         </Button>
       </div>
       {server.capacityProposal ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-warning">
           <p>
             CFTools recently observed {server.capacityProposal.maxSlots} slots. Review before
             changing scoring.

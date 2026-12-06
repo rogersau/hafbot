@@ -217,7 +217,7 @@ test("AdminShellSwitcher retries once, prevents duplicate clicks, and restores g
       await Promise.resolve();
     });
     assert.equal(container.querySelector("button:not(#sidebar-guild)"), null);
-    assert.match(container.textContent ?? "", /Current guildAlpha/);
+    assert.match(container.textContent ?? "", /AlphaCurrent guild/);
     assert.equal((container.querySelector("#sidebar-guild") as HTMLButtonElement).disabled, false);
     await act(async () => root.unmount());
   });

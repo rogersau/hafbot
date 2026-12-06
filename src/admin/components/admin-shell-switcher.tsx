@@ -9,6 +9,7 @@ import type {
   UserPreferences,
   UserPreferencesPatch,
 } from "../../runtime/admin-types";
+import type { GuildEntitlementTier } from "../../types";
 import type { ApplyUserPreferencesOptions } from "../hooks/use-user-preferences";
 
 const GuildMenu = lazy(() => import("./admin-guild-menu"));
@@ -19,6 +20,7 @@ export function AdminShellSwitcher({
   guildDirectory,
   guildLookupError,
   selectedGuildId,
+  selectedGuildTier = null,
   refreshGuildDirectory,
   userPreferences,
   applyUserPreferencesPatch,
@@ -31,6 +33,7 @@ export function AdminShellSwitcher({
   guildDirectory: AdminGuildDirectoryEntry[] | null;
   guildLookupError: string | null;
   selectedGuildId: string;
+  selectedGuildTier?: GuildEntitlementTier | null;
   refreshGuildDirectory: () => Promise<void>;
   userPreferences: UserPreferences;
   applyUserPreferencesPatch: (
@@ -39,18 +42,19 @@ export function AdminShellSwitcher({
   ) => Promise<void>;
   onToggleMenu: () => void;
   onCloseMenu: () => void;
-  onSelectedGuildChange: (nextGuildId: string) => void;
+  onSelectedGuildChange: (guildId: string) => void;
 }) {
   const [isRetrying, setIsRetrying] = useState(false);
   const retryInFlightRef = useRef(false);
   const activeGuildLabel = getSelectedGuildLabel(selectedGuildId, guildDirectory);
   const selectedGuild = guildDirectory?.find((guild) => guild.guildId === selectedGuildId);
+  const subtitle = selectedGuildTier ? `${formatTier(selectedGuildTier)} plan` : "Current guild";
   const menuId = "admin-guild-menu";
   return (
     <div
       className={cn(
-        "admin-shell-context-switcher px-3 transition-all",
-        collapsed ? "lg:h-0 lg:overflow-hidden lg:px-0 lg:opacity-0" : "py-3 opacity-100",
+        "admin-shell-switcher",
+        collapsed ? "lg:h-0 lg:overflow-hidden lg:px-0 lg:opacity-0" : "opacity-100",
       )}
     >
       <Popover.Root
@@ -61,22 +65,22 @@ export function AdminShellSwitcher({
           <button
             id="sidebar-guild"
             type="button"
-            className="flex w-full items-center gap-3 rounded-lg border bg-muted/40 p-2 text-left transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60"
+            className="admin-guild-trigger"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? menuId : undefined}
             disabled={!!guildLookupError}
           >
-            <span className="flex aspect-square h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <span className="admin-guild-icon">
               <SwitcherTriggerIcon guild={selectedGuild} />
             </span>
             <span className="min-w-0 flex-1 leading-none">
-              <span className="block text-xs text-muted-foreground">Current guild</span>
-              <span className="mt-1 block truncate text-sm font-medium text-foreground">
-                {activeGuildLabel}
+              <span className="block truncate text-[13px] font-semibold">{activeGuildLabel}</span>
+              <span className="mt-1 block truncate text-[11.5px] text-muted-foreground">
+                {subtitle}
               </span>
             </span>
-            <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+            <ChevronDownIcon className="h-3 w-3 text-muted-foreground" />
           </button>
         </Popover.Trigger>
         <Popover.Content
@@ -86,7 +90,7 @@ export function AdminShellSwitcher({
           align="start"
           sideOffset={4}
           collisionPadding={8}
-          className="admin-context-menu z-50 max-h-80 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-[4px] border bg-popover p-1 text-popover-foreground shadow-lg outline-none"
+          className="admin-context-menu z-50 max-h-80 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-xl border p-1 shadow-lg outline-none"
         >
           <Suspense fallback={<p role="status">Loading guilds…</p>}>
             <GuildMenu
@@ -104,12 +108,12 @@ export function AdminShellSwitcher({
         </Popover.Content>
       </Popover.Root>
       {guildLookupError ? (
-        <div className="mt-2 space-y-2 rounded-md border border-border bg-muted/30 p-3">
+        <div className="mt-2 space-y-2 rounded-xl border border-border bg-raised p-3">
           <p className="text-xs text-muted-foreground">We couldn't load your Discord servers.</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-card disabled:cursor-not-allowed disabled:opacity-60"
               disabled={isRetrying}
               onClick={() => {
                 if (retryInFlightRef.current) return;
@@ -166,4 +170,8 @@ function getSelectedGuildLabel(
   return (
     guildDirectory.find((guild) => guild.guildId === selectedGuildId)?.label || "select a guild"
   );
+}
+
+function formatTier(tier: GuildEntitlementTier) {
+  return tier === "premium_plus" ? "Premium Plus" : tier === "premium" ? "Premium" : "Free";
 }

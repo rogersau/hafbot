@@ -1,8 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import type { AdminPermissionFeature } from "../../runtime/admin-types";
-import { copyTextToClipboard } from "../lib/clipboard";
-import { useToast } from "./toast";
-import { Button } from "./ui/button";
+import { useAdminNavSection } from "./admin-nav-section";
 
 const FeatureReadiness = lazy(() =>
   import("./feature-readiness").then((module) => ({ default: module.FeatureReadiness })),
@@ -10,6 +8,8 @@ const FeatureReadiness = lazy(() =>
 
 export interface AdminPageHeaderProps {
   title: string;
+  /** Overrides the sidebar section label shown above the title. */
+  eyebrow?: string;
   description?: ReactNode;
   actions?: ReactNode;
   readinessFeature?: AdminPermissionFeature;
@@ -20,8 +20,17 @@ export interface AdminPageHeaderProps {
 
 export type AdminPageHeaderRenderer = (hasUnsavedChanges?: boolean) => ReactNode;
 
+const FALLBACK_EYEBROW = "Guild administration";
+
+/**
+ * The standard page header: section eyebrow, page title, one-line description,
+ * and the page's status and actions on the right. Every admin page renders its
+ * title through this component so headings stay consistent. Page-level utility
+ * actions (copy link, guide) live in the shell header, not here.
+ */
 export function AdminPageHeader({
   title,
+  eyebrow,
   description,
   actions,
   readinessFeature,
@@ -29,25 +38,17 @@ export function AdminPageHeader({
   selectedWorkspaceId = "",
   hasUnsavedChanges = false,
 }: AdminPageHeaderProps) {
-  const toast = useToast();
-
-  async function copyPageLink() {
-    try {
-      await copyTextToClipboard(window.location.href);
-      toast.success("Page link copied.");
-    } catch {
-      toast.error("Could not copy the page link.");
-    }
-  }
+  const navSection = useAdminNavSection();
+  const eyebrowLabel = eyebrow ?? navSection ?? FALLBACK_EYEBROW;
 
   return (
-    <header className="admin-workspace-page-header">
-      <div className="admin-workspace-page-copy">
-        <span>Server administration</span>
+    <header className="admin-page-header">
+      <div className="admin-page-header-copy">
+        <p className="admin-eyebrow">{eyebrowLabel}</p>
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
       </div>
-      <div className="admin-page-header-actions flex flex-wrap items-center justify-end gap-3">
+      <div className="admin-page-header-actions">
         {readinessFeature && selectedGuildId ? (
           <Suspense fallback={null}>
             <FeatureReadiness
@@ -58,9 +59,6 @@ export function AdminPageHeader({
             />
           </Suspense>
         ) : null}
-        <Button type="button" variant="secondary" size="sm" onClick={() => void copyPageLink()}>
-          Copy page link
-        </Button>
         {actions}
       </div>
     </header>

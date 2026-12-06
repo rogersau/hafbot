@@ -342,7 +342,7 @@ function RevisionPreview({
   return (
     <div className="space-y-4 rounded-md border p-4">
       <div>
-        <h3 className="font-display font-semibold">Restore preview</h3>
+        <h3 className="font-semibold">Restore preview</h3>
         <p className="text-xs text-muted-foreground">
           Saved {formatRevisionDate(detail.revision.createdAtMs)}
         </p>

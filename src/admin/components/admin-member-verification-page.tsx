@@ -128,7 +128,7 @@ function numberToHex(value: number): string {
 
 function SteamLinkPrerequisitePanel({ onConfigure }: { onConfigure: () => void }) {
   return (
-    <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
+    <div className="rounded-md border border-warning/50 bg-warning/10 p-4 text-sm">
       <p className="font-medium">Steam Link setup is required</p>
       <p className="mt-1 text-muted-foreground">
         Save a Steam Platform Link configuration for this Guild before enabling Steam Link
@@ -678,7 +678,7 @@ function MemberVerificationEditor({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
               <div className="space-y-1">
                 {panelRepairRequired ? (
-                  <p className="text-sm font-medium text-amber-300">
+                  <p className="text-sm font-medium text-warning">
                     Configuration is saved, but the Welcome Panel needs repair.
                   </p>
                 ) : null}
@@ -688,7 +688,7 @@ function MemberVerificationEditor({
                     : "No panel is published yet. Publish uses the last saved configuration."}
                 </p>
                 {hasUnsavedChanges ? (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-warning">
                     Save your changes before publishing or repairing the panel.
                   </p>
                 ) : null}

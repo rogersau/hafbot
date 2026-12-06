@@ -680,13 +680,13 @@ function BanCasesEditor({
             result={
               extractionTestResult ? (
                 extractionTestResult.kind === "match" ? (
-                  <dl className="grid gap-3 rounded-[4px] border bg-background/70 p-3 text-sm sm:grid-cols-3">
+                  <dl className="grid gap-3 rounded-lg border bg-background/70 p-3 text-sm sm:grid-cols-3">
                     <div>
                       <dt className="text-xs font-medium text-muted-foreground">Platform ID</dt>
                       <dd
                         className={
                           extractionTestResult.missingGroups.includes("Subject ID")
-                            ? "mt-1 text-amber-300"
+                            ? "mt-1 text-warning"
                             : "mt-1 break-all font-mono"
                         }
                       >
@@ -700,7 +700,7 @@ function BanCasesEditor({
                       <dd
                         className={
                           extractionTestResult.missingGroups.includes("Display name")
-                            ? "mt-1 text-amber-300"
+                            ? "mt-1 text-warning"
                             : "mt-1 break-words"
                         }
                       >
@@ -714,7 +714,7 @@ function BanCasesEditor({
                       <dd
                         className={
                           extractionTestResult.missingGroups.includes("Reason")
-                            ? "mt-1 text-amber-300"
+                            ? "mt-1 text-warning"
                             : "mt-1 break-words"
                         }
                       >
@@ -725,7 +725,7 @@ function BanCasesEditor({
                     </div>
                   </dl>
                 ) : (
-                  <p className="rounded-[4px] border bg-background/70 p-3 text-sm text-muted-foreground">
+                  <p className="rounded-lg border bg-background/70 p-3 text-sm text-muted-foreground">
                     {extractionTestResult.message}
                   </p>
                 )

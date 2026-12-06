@@ -122,7 +122,7 @@ test("authenticated admin dashboard uses the header and drawer shell", () => {
   const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
 
   assert.match(html, /<header[^>]*aria-label="Tickets controls"/);
-  assert.match(html, /lg:static lg:z-auto lg:w-\[15\.75rem\]/);
+  assert.match(html, /lg:static lg:z-auto lg:w-\[14\.5rem\]/);
   assert.match(html, /-translate-x-full lg:translate-x-0/);
   assert.match(html, /Current guild/);
 });
@@ -141,14 +141,10 @@ test("Ops Workshop shell opens a deep-linked feature beside pinned Overview", ()
   const workspaceTabs =
     html.match(/aria-label="Open admin pages"[\s\S]*?<\/div><\/div>/)?.[0] ?? "";
 
-  assert.match(
-    workspaceTabs,
-    /role="tab"[^>]*aria-selected="false"[^>]*>[^<]*<span[^>]*><\/span><span>Overview<\/span>/,
-  );
+  assert.match(workspaceTabs, /role="tab"[^>]*aria-selected="false"[^>]*><span>Overview<\/span>/);
   assert.match(workspaceTabs, /aria-label="Pinned tab"/);
   assert.match(workspaceTabs, /role="tab"[^>]*aria-selected="true"[^>]*[\s\S]*Tickets/);
   assert.match(workspaceTabs, /aria-label="Close Tickets"/);
-  assert.match(html, /aria-label="Admin status"/);
   assert.match(html, /aria-labelledby="admin-workspace-tab-tickets"/);
 });
 
@@ -211,7 +207,7 @@ test("admin redesign renders grouped sidebar and Tickets topbar without save act
   assert.match(sidebarNavigation, />Access Control</);
   assert.match(sidebarNavigation, />Integrations</);
   assert.match(sidebarNavigation, />Configuration</);
-  assert.match(sidebarNavigation, /translate-y-px[^>]*>Tickets</);
+  assert.match(sidebarNavigation, />Tickets</);
   assert.match(html, /Configure how your guild handles support tickets\./);
   assert.doesNotMatch(html, /<header[\s\S]*>Save Changes[\s\S]*<\/header>/);
   assert.doesNotMatch(html, /<header[\s\S]*>Publish Panel[\s\S]*<\/header>/);
@@ -331,7 +327,7 @@ test("admin bottom action bar renders page actions at the bottom", () => {
   assert.match(html, /shrink-0/);
   assert.doesNotMatch(html, /-mb-/);
   assert.doesNotMatch(html, /-mx-/);
-  assert.match(html, /bg-background/);
+  assert.match(html, /admin-bottom-action-bar/);
   assert.doesNotMatch(html, /bg-background\/95/);
   assert.match(html, />Publishing\.\.\.</);
   assert.match(html, />Save changes</);
@@ -642,7 +638,6 @@ test("customer sidebar groups routes by domain", () => {
   const sidebarNavigation = html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? "";
   const labels = [
     "Overview",
-    "Dashboard",
     "Moderation",
     "Reaction Rules",
     "Evidence Vault",

@@ -215,6 +215,7 @@ const INLINE_RULES: InlineRule[] = [
     ),
   },
   {
+    /* eslint-disable custom/no-admin-palette-classes -- Discord markdown preview uses Discord's link and mention colours */
     pattern: /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/,
     render: (m, state, flavor) => (
       <a
@@ -252,6 +253,7 @@ const INLINE_RULES: InlineRule[] = [
       </span>
     ),
   },
+  /* eslint-enable custom/no-admin-palette-classes */
 ];
 
 function renderInline(text: string, state: RenderState, flavor: MarkdownFlavor): ReactNode[] {

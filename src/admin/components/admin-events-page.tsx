@@ -1284,6 +1284,7 @@ function EventMessagePreview({
         title="Message preview"
         description={channelName ? `#${channelName}` : "No channel selected"}
       />
+      {/* eslint-disable custom/no-admin-palette-classes, custom/no-admin-adhoc-type-and-radius -- Discord message preview uses Discord's own colours and radii */}
       <div
         data-testid="event-discord-preview"
         className="rounded-md bg-[#313338] p-4 text-[#dbdee1] shadow-inner"
@@ -1376,6 +1377,7 @@ function EventMessagePreview({
           </div>
         </div>
       </div>
+      {/* eslint-enable custom/no-admin-palette-classes, custom/no-admin-adhoc-type-and-radius */}
     </SettingsBlock>
   );
 }

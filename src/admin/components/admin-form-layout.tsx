@@ -18,11 +18,13 @@ export function SettingsPanel({ children, className, ...props }: HTMLAttributes<
 
 export function SectionHeader({
   title,
+  headingId,
   description,
   actions,
   className,
 }: {
   title: string;
+  headingId?: string;
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -35,11 +37,13 @@ export function SectionHeader({
       )}
     >
       <div className="space-y-1">
-        <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
+        <h2 id={headingId} className="text-[15px] font-semibold leading-snug text-foreground">
           {title}
         </h2>
         {description ? (
-          <p className="max-w-3xl text-sm text-muted-foreground">{description}</p>
+          <p className="max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -57,7 +61,7 @@ export function SettingsBlock({
   return (
     <div
       className={cn(
-        "admin-settings-block space-y-4 rounded-[4px] border bg-card/80 p-4 md:p-5",
+        "admin-settings-block space-y-4 rounded-xl border border-border bg-card p-4 md:p-5",
         className,
       )}
     >
@@ -84,15 +88,13 @@ export function FormField({
   return (
     <div className="admin-form-field min-w-0 space-y-2">
       <div className="flex min-h-4 items-center gap-1.5">
-        <Label htmlFor={htmlFor} className="text-sm font-medium leading-none">
-          {label}
-        </Label>
+        <Label htmlFor={htmlFor}>{label}</Label>
         {hint ? <InfoTooltip content={hint} /> : null}
         {required ? (
-          <span className="text-xs leading-none text-destructive">(required)</span>
+          <span className="text-xs leading-none text-muted-foreground">(required)</span>
         ) : null}
       </div>
-      <div className={cn("rounded-[3px]", error ? "ring-1 ring-destructive/60" : null)}>
+      <div className={cn("rounded-md", error ? "ring-1 ring-destructive/60" : null)}>
         {children}
       </div>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
@@ -102,7 +104,9 @@ export function FormField({
 
 export function EditorActions({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:justify-end">{children}</div>
+    <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+      {children}
+    </div>
   );
 }
 
@@ -120,15 +124,15 @@ export function AdvancedSection({
   return (
     <details
       open={defaultOpen}
-      className="group rounded-[4px] border border-dashed border-border/70 bg-muted/20 p-4 md:p-5"
+      className="group rounded-xl border border-dashed border-border bg-raised/40 p-4 md:p-5"
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 marker:hidden">
         <div className="space-y-1">
-          <h3 className="font-display text-sm font-semibold tracking-tight text-foreground">
-            {title}
-          </h3>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {description ? (
-            <p className="max-w-3xl text-xs text-muted-foreground">{description}</p>
+            <p className="max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+              {description}
+            </p>
           ) : null}
         </div>
         <span

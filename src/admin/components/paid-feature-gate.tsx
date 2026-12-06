@@ -64,7 +64,7 @@ export function PaidFeatureGate({
             </div>
             <div className="mt-4 text-center">
               <Badge>Paid feature</Badge>
-              <h2 className="mt-3 font-display text-2xl font-semibold">Unlock {feature}</h2>
+              <h2 className="mt-3 text-2xl font-semibold">Unlock {feature}</h2>
               <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
                 {action.description}
               </p>
@@ -88,7 +88,7 @@ export function PaidFeatureGate({
                       href={billingHref(guildId, { plan, frequency: "yearly" })}
                       className="rounded-lg border bg-background/80 p-4 transition-colors hover:border-primary/60 hover:bg-background"
                     >
-                      <p className="font-display text-lg font-semibold">{label}</p>
+                      <p className="text-lg font-semibold">{label}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {price ? `${price.formattedAmount} / year` : "View current price"}
                       </p>

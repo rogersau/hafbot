@@ -395,7 +395,7 @@ export function ConfigurationHistoryCard({
         {selected ? (
           <div className="space-y-3 rounded-md border p-3">
             <div>
-              <h3 className="font-display font-semibold">Restore preview</h3>
+              <h3 className="font-semibold">Restore preview</h3>
               <p className="text-xs text-muted-foreground">
                 Restore is validated and authorized by the server before any mutation.
               </p>

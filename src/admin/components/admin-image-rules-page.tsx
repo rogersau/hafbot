@@ -422,7 +422,7 @@ function ImageRulesEditor({
           >
             <textarea
               id="ir-topic-description"
-              className="min-h-[100px] w-full rounded-[3px] border bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="min-h-[100px] w-full rounded-md border bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={topicDescription}
               onChange={(event) => setTopicDescription(event.currentTarget.value)}
               placeholder="Describe the channel topic. Example: DayZ in-game screenshots..."

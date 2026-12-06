@@ -241,7 +241,11 @@ export function TicketPanelEditor({
                   onValueChange={(v) => onChange({ ...value, panelChannelId: v })}
                 >
                   <SelectTrigger id="tp-panel-channel" size="sm">
-                    <SelectValue placeholder="Select a channel" />
+                    <SelectValue placeholder="Select a channel">
+                      {panelChannelName && panelChannelName !== value.panelChannelId
+                        ? panelChannelName
+                        : undefined}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {value.panelChannelId &&
@@ -255,9 +259,6 @@ export function TicketPanelEditor({
                     ))}
                   </SelectContent>
                 </Select>
-                {panelChannelName && panelChannelName !== value.panelChannelId && (
-                  <p className="truncate text-xs text-muted-foreground">#{panelChannelName}</p>
-                )}
               </FormField>
 
               <FormField
@@ -276,7 +277,11 @@ export function TicketPanelEditor({
                   onValueChange={(v) => onChange({ ...value, categoryChannelId: v })}
                 >
                   <SelectTrigger id="tp-category" size="sm">
-                    <SelectValue placeholder="Select a category" />
+                    <SelectValue placeholder="Select a category">
+                      {categoryName && categoryName !== value.categoryChannelId
+                        ? categoryName
+                        : undefined}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {value.categoryChannelId &&
@@ -292,9 +297,6 @@ export function TicketPanelEditor({
                     ))}
                   </SelectContent>
                 </Select>
-                {categoryName && categoryName !== value.categoryChannelId && (
-                  <p className="truncate text-xs text-muted-foreground">{categoryName}</p>
-                )}
               </FormField>
 
               <FormField
@@ -313,7 +315,11 @@ export function TicketPanelEditor({
                   onValueChange={(v) => onChange({ ...value, transcriptChannelId: v })}
                 >
                   <SelectTrigger id="tp-transcript" size="sm">
-                    <SelectValue placeholder="Select a channel" />
+                    <SelectValue placeholder="Select a channel">
+                      {transcriptName && transcriptName !== value.transcriptChannelId
+                        ? transcriptName
+                        : undefined}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {value.transcriptChannelId &&
@@ -331,9 +337,6 @@ export function TicketPanelEditor({
                     ))}
                   </SelectContent>
                 </Select>
-                {transcriptName && transcriptName !== value.transcriptChannelId && (
-                  <p className="truncate text-xs text-muted-foreground">#{transcriptName}</p>
-                )}
               </FormField>
             </div>
           </EditorPanel>

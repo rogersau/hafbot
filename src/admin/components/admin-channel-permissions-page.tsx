@@ -343,7 +343,7 @@ function ChannelPermissionsEditor({
 
       {preview ? (
         <SettingsBlock aria-live="polite">
-          <h2 ref={previewHeadingRef} tabIndex={-1} className="font-display text-lg font-semibold">
+          <h2 ref={previewHeadingRef} tabIndex={-1} className="text-lg font-semibold">
             Permission preview for #{preview.target.name}
           </h2>
           <PreviewSection
@@ -441,7 +441,7 @@ function ChannelSelect({
   return (
     <select
       id={id}
-      className="h-10 w-full rounded-[3px] border bg-background px-3 text-sm"
+      className="h-10 w-full rounded-md border bg-background px-3 text-sm"
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >

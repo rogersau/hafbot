@@ -203,7 +203,7 @@ export function TicketResponseRuleEditor(props: {
                               </Select>
                             )}
                             {roleId && !props.roles.some((role) => role.id === roleId) ? (
-                              <p className="text-xs text-amber-700">
+                              <p className="text-xs text-warning">
                                 This role no longer exists in the guild.
                               </p>
                             ) : null}

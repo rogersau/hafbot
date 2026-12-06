@@ -25,14 +25,14 @@ export function ConfigurationTestPanel({
   controls?: ReactNode;
 }) {
   return (
-    <div className="space-y-4 rounded-[4px] border border-dashed bg-muted/20 p-4">
+    <div className="space-y-4 rounded-lg border border-dashed bg-muted/20 p-4">
       <SectionHeader title="Test configuration" description={description} />
       {controls}
       <FormField label={sampleLabel} htmlFor="configuration-test-sample">
         {multiline ? (
           <textarea
             id="configuration-test-sample"
-            className="min-h-28 w-full rounded-[3px] border bg-background/70 px-3 py-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="min-h-28 w-full rounded-md border bg-background/70 px-3 py-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             value={sample}
             placeholder={placeholder}
             onChange={(event) => onSampleChange(event.target.value)}
@@ -40,7 +40,7 @@ export function ConfigurationTestPanel({
         ) : (
           <input
             id="configuration-test-sample"
-            className="flex h-9 w-full rounded-[3px] border border-input bg-background/70 px-3 py-1 font-mono text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex h-9 w-full rounded-md border border-input bg-background/70 px-3 py-1 font-mono text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             value={sample}
             placeholder={placeholder}
             onChange={(event) => onSampleChange(event.target.value)}
