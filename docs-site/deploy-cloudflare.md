@@ -49,15 +49,52 @@ and [R2 region/endpoint convention](https://developers.cloudflare.com/r2/api/s3/
 
 ## Publish documentation on Pages
 
-The documentation is a static VitePress site. From a source checkout, run
-`pnpm install --frozen-lockfile`, then `pnpm docs:build`. The output is
-`docs-site/.vitepress/dist`. Publish that directory to your own Pages project with the
-[Pages direct-upload flow](https://developers.cloudflare.com/pages/get-started/direct-upload/).
+The documentation is a static VitePress site. GitHub Actions validates it with `pnpm docs:build`
+but does not deploy it or hold Cloudflare credentials. Connect the repository to a Git-integrated
+Pages project and let Pages build on protected `main` with these settings:
 
-Update the hostname, canonical metadata, navigation and hosted-service links in
-`docs-site/.vitepress/config.mts` and relevant pages for your fork. The repository's `docs:deploy`
-script names the maintainer's Pages project; use your own project instead. Pages hosts the
-documentation, not the Node application or Discord Gateway.
+| Setting                | Value                                                |
+| ---------------------- | ---------------------------------------------------- |
+| Production branch      | `main`                                               |
+| Framework preset       | VitePress                                            |
+| Root directory         | `/` (repository root)                                |
+| Build command          | `git fetch --unshallow \|\| true && pnpm docs:build` |
+| Build output directory | `docs-site/.vitepress/dist`                          |
+| Build system           | v3                                                   |
+| `NODE_VERSION`         | `22.23.4`                                            |
+| `PNPM_VERSION`         | `11.1.3`                                             |
+
+Use the repository root as the build root: `docs-site` has no `package.json` of its own. The v3 build
+image defaults to pnpm 10.11.1, so set `PNPM_VERSION` to `11.1.3` in the project's build variables.
+The committed `.node-version` already pins Node `22.23.4`, matching the Dockerfile;
+`NODE_VERSION` is an optional explicit override.
+
+Pages shallow-clones the repository, so the build command tries to fetch the full history for
+VitePress's `lastUpdated: true` and continues if that is unnecessary or unavailable. If per-page
+dates do not matter, `pnpm docs:build` alone is enough.
+
+`pnpm docs:build` also runs `node --test scripts/check-public-docs.mjs`, so a Pages build fails if
+required metadata or pages are missing. Pages serves `404.html` for unknown paths and serves
+`.html` files at clean URLs, matching VitePress's `cleanUrls: true`; no `_redirects`, `_headers` or
+extra 404 file is needed. Preview deployments automatically send `X-Robots-Tag: noindex`.
+
+Pages creates preview deployments for branches in the connected repository, not for pull requests
+from forks. Set **Settings > Build > Branch control > Preview branches** to **None** if previews
+are unnecessary, or use **Custom branches** to limit them to trusted patterns. Preview builds have
+no deployment secrets, but they still use the project's build quota.
+
+For a fork, update the hostname and links before attaching a custom domain:
+
+- `sitemap.hostname` and the canonical URL in `docs-site/.vitepress/config.mts`;
+- the sitemap URL in `docs-site/public/robots.txt`;
+- absolute `https://docs.hafbot.xyz/...` links in `docs-site/public/llms.txt` and relevant pages;
+- product and dashboard links that point at `https://hafbot.xyz/...`.
+
+To publish manually instead, run `pnpm install --frozen-lockfile` and `pnpm docs:build`, then
+upload `docs-site/.vitepress/dist` with the
+[Pages direct-upload flow](https://developers.cloudflare.com/pages/get-started/direct-upload/).
+A Git-integrated project cannot be switched to direct upload later, and `package.json` has no
+`docs:deploy` script. Pages hosts the documentation, not the Node application or Discord Gateway.
 
 ## What a Cloudflare Containers deployment would need
 

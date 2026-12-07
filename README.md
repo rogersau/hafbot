@@ -43,7 +43,7 @@ A working installation needs the operator's own credentials for the services it 
 
 ## Develop and validate
 
-Use the Node engine and pnpm version in `package.json` and Docker Compose.
+Use the Node and pnpm versions pinned in `.node-version`, `package.json` and Docker Compose.
 
 ```sh
 corepack enable
