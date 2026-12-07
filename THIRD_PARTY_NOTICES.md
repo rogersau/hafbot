@@ -48,4 +48,4 @@ On 10 November 2026 the owner confirmed that HAF's logo/banner artwork and the o
 the screenshot contains only demo data. Generated dashboard captures use fictional fixtures,
 as documented in `scripts/admin-docs/README.md`.
 The source license does not grant rights to Discord, provider or other third-party trademarks,
-or endorsement by HAF's hosted service. See the [release guidance](CONTRIBUTING.md).
+or endorsement by HAF's hosted service. See the release guidance.

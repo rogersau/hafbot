@@ -48,7 +48,7 @@ test("the link check covers root and docs prose", () => {
   const files = proseFiles();
 
   assert.ok(files.includes("README.md"), "README.md must be scanned");
-  assert.ok(files.includes(join("docs", "architecture-audit.md")), "docs prose must be scanned");
+  assert.ok(files.includes("AGENTS.md"), "AGENTS.md must be scanned");
   assert.ok(
     linkTargets("[guide](docs-site/self-hosting.md)").includes("docs-site/self-hosting.md"),
   );

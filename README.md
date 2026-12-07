@@ -85,7 +85,7 @@ To run the PostgreSQL contract suite against a disposable local `*_test` databas
 TEST_POSTGRES_URL=postgresql://user:pass@127.0.0.1:5432/haf_test pnpm test:postgres
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [docs/architecture-audit.md](docs/architecture-audit.md) for architecture details and contribution guidelines.
+See [SECURITY.md](SECURITY.md) for security reporting.
 
 ---
 

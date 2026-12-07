@@ -18,9 +18,8 @@ Worker deployment configuration or Cloudflare-only installer. The current Postgr
 without replaying private deployment history. The SQLite schema under `test/support/fixtures`
 is only an adapter test fixture.
 
-Restoring a Cloudflare-only release is a separate project. The
-[architecture audit](https://github.com/rogersau/hafbot/blob/main/docs/architecture-audit.md)
-records the remaining runtime coupling and cleanup work.
+Restoring a Cloudflare-only release is a separate project; the native Node/PostgreSQL runtime
+boundaries are enforced in `test/*-architecture.test.ts`.
 
 ## Use private R2 object storage
 

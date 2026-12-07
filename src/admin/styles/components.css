@@ -5,7 +5,7 @@
  * utilities over the semantic tokens. This file only holds what utilities
  * cannot express: nested element selectors, pseudo-elements, media queries.
  *
- * Rules for adding here: see docs/admin-ui.md.
+ * Rules for adding here are enforced by test/admin-design-system-contract.test.ts.
  */
 
 @layer components {
