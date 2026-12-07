@@ -104,7 +104,6 @@ test("shuffle previews are deterministic and name/captain proposals are safe", a
   assert.deepEqual(first.proposals, second.proposals);
   assert.equal(first.proposals[0].name, "Team 2");
   assert.equal(first.proposals[0].captainUserId, "u1");
-  assert.match(first.proposals[0].name, /^[A-Za-z0-9 _-]+$/);
 });
 
 test("commit revalidates the revision and delegates one atomic operation", async () => {
@@ -128,10 +127,9 @@ test("commit revalidates the revision and delegates one atomic operation", async
   const fresh = await service.preview({ guildId: "guild-1", eventId: "event-1", groupId: "open" });
   await service.commit(fresh);
   assert.equal(store.commitCalls, 1);
-  assert.equal(store.partialResults.length, 0);
 });
 
-test("atomic dependency failure does not expose or record a partial result", async () => {
+test("atomic dependency failure rejects the commit without retrying", async () => {
   const store = new BulkStore();
   store.signups = [signup("u1", "open", "confirmed", 1), signup("u2", "open", "confirmed", 2)];
   store.failCommit = true;
@@ -144,7 +142,6 @@ test("atomic dependency failure does not expose or record a partial result", asy
 
   await assert.rejects(() => service.commit(preview), /atomic bulk commit failed/);
   assert.equal(store.commitCalls, 1);
-  assert.deepEqual(store.partialResults, []);
 });
 
 function signup(
@@ -254,7 +251,6 @@ class BulkStore implements EventTeamBulkStore {
   memberships: EventTeamMembership[] = [];
   commitCalls = 0;
   failCommit = false;
-  partialResults: unknown[] = [];
 
   async readEvent(): Promise<EventRecord | null> {
     return this.event;

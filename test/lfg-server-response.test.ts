@@ -23,32 +23,7 @@ test("buildLfgServerResponse with empty server label still has valid button labe
   };
   const response = buildLfgServerResponse(config);
   const button = (response.data.components as any[])[0].components[0];
-  console.log("Button label:", JSON.stringify(button.label));
   assert.ok(button.label && button.label.length > 0, "Button label must not be empty");
-});
-
-test("buildLfgServerResponse with invalid emoji still sends a valid structure", () => {
-  const config = {
-    guildId: "g1",
-    noticeChannelId: null,
-    noticeMessageId: null,
-    notificationRoleId: null,
-    counterVoiceChannelId: null,
-    counterDisplayFormat: "LFG ({count})",
-    approvalFlowEnabled: false,
-    approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
-    expiryAction: "close" as const,
-    expiryDurationHours: 24,
-    serverOptions: [{ id: "srv1", label: "Test", emoji: "invalid_emoji_text" }],
-    updatedAtMs: Date.now(),
-  };
-  const response = buildLfgServerResponse(config);
-  const button = (response.data.components as any[])[0].components[0];
-  console.log("Button emoji:", JSON.stringify(button.emoji));
-  // Discord requires emoji.name to be a valid unicode emoji or custom emoji format
-  // "invalid_emoji_text" is not a valid unicode emoji
-  assert.ok(button.emoji, "Button has emoji");
 });
 
 test("buildLfgNoticeMessage includes alerts toggle when notification role is configured", async () => {

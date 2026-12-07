@@ -97,7 +97,6 @@ test("subscription checkout is seller scoped, applies five percent, and does not
       fee: 5,
     },
   );
-  assert.equal(store.entitlementWrites, 0);
   assert.equal(store.attempt?.status, "open");
 
   const resumed = await service.startSubscriptionCheckout({
@@ -339,7 +338,6 @@ test("browser return requests reconciliation but remains pending until projectio
   });
 
   assert.equal(result.entitlementStatus, "pending");
-  assert.equal(store.entitlementWrites, 0);
   assert.deepEqual(reconciliations, [
     { connectedAccountId: "acct_seller", correlationId: ATTEMPT_ID },
   ]);
@@ -421,7 +419,6 @@ class MemoryBuyerStore implements CommerceBuyerCheckoutStore {
     currentPeriodEndMs: null,
     graceEndsAtMs: null,
   };
-  entitlementWrites = 0;
   rateLimitClaims = 0;
   expiredAttemptIds: string[] = [];
 

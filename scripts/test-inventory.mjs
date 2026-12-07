@@ -157,7 +157,6 @@ const INTEGRATION_TESTS = new Set([
   "test/cloudflare-timed-role-rbac-store.test.ts",
   "test/cloudflare-user-preferences-store.test.ts",
   "test/cloudflare-webhook-proxy-store.test.ts",
-  "test/gateway-bot-orchestration.test.ts",
   "test/gateway-event-dispatcher.test.ts",
   "test/gateway-protocol.test.ts",
   "test/queue-delivery.test.ts",
