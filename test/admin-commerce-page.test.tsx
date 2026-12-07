@@ -442,6 +442,10 @@ test("Commerce retries the seller status read and preserves the return route unt
     assert.equal(reads, 1);
     assert.equal(router.state.location.href, returnHref);
     assert.match(container.textContent ?? "", /Commerce unavailable/);
+    const feedbackAlert = [...container.querySelectorAll('[role="alert"]')].find(
+      (element) => !element.closest("[data-toast-container]"),
+    );
+    assert.match(feedbackAlert?.textContent ?? "", /Commerce unavailable/);
     const retry = [...container.querySelectorAll("button")].find(
       (button) => button.textContent === "Retry Stripe status refresh",
     );
@@ -451,6 +455,11 @@ test("Commerce retries the seller status read and preserves the return route unt
     assert.equal(reads, 2);
     assert.equal(router.state.location.href, `${path}?${query}#status`);
     assert.match(container.textContent ?? "", /Stripe onboarding status refreshed/);
+    const feedbackStatus = [...container.querySelectorAll('[role="status"]')].find(
+      (element) => !element.closest("[data-toast-container]"),
+    );
+    assert.equal(feedbackStatus?.getAttribute("aria-live"), "polite");
+    assert.match(feedbackStatus?.textContent ?? "", /Stripe onboarding status refreshed/);
 
     await act(async () => {
       await router.navigate(sellerReturn);

@@ -9,9 +9,10 @@ export async function withAdminDom(
     render: (element: ReactNode) => Promise<void>;
     click: (label: string) => Promise<void>;
   }) => Promise<void>,
+  options: { url?: string } = {},
 ) {
   const dom = new JSDOM('<!doctype html><div id="root"></div>', {
-    url: "https://example.com/admin",
+    url: options.url ?? "https://example.com/admin",
   });
   const globals = {
     window: dom.window,
