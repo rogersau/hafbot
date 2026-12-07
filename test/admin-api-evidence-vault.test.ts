@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler as createBaseAdminApiHandler } from "./helpers/admin-api";
+import {
+  createAdminApiHandler as createBaseAdminApiHandler,
+  allowAllAdminAccess,
+} from "./helpers/admin-api";
 import { isRecord } from "../src/unknown-parse";
 import { createPermissiveGuildResourceValidator } from "./helpers/guild-resource-validator";
 
@@ -19,6 +22,7 @@ function createAdminApiHandler(options: Parameters<typeof createBaseAdminApiHand
 test("Evidence Vault admin API enforces premium entitlement and saves config", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ writes, tier: "premium" }),
     discordBotToken: "token",
   });
@@ -39,6 +43,7 @@ test("Evidence Vault admin API enforces premium entitlement and saves config", a
 test("Evidence Vault admin API saves multiple access roles", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ writes, tier: "premium" }),
     discordBotToken: "token",
   });
@@ -73,6 +78,7 @@ test("Evidence Vault admin API saves multiple access roles", async () => {
 test("Evidence Vault admin API validates and saves Evidence Fields", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ writes, tier: "premium" }),
     discordBotToken: "token",
   });
@@ -107,6 +113,7 @@ test("Evidence Vault admin API validates and saves Evidence Fields", async () =>
 
 test("Evidence Vault admin API rejects Enum fields with no allowed values", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "premium" }),
     discordBotToken: "token",
   });
@@ -129,6 +136,7 @@ test("Evidence Vault admin API rejects Enum fields with no allowed values", asyn
 
 test("Evidence Vault admin API returns enum value usage counts", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       tier: "premium",
       config: {
@@ -182,6 +190,7 @@ test("Evidence Vault admin API returns enum value usage counts", async () => {
 
 test("Evidence Vault admin API exposes Free usage and configuration", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "free", records: [{ guildId: "guild-1" }] }),
     discordBotToken: "token",
   });
@@ -203,6 +212,7 @@ test("Evidence Vault admin API exposes Free usage and configuration", async () =
 test("Evidence Vault admin API lets Free Guilds save the full configuration", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "free", writes }),
     discordBotToken: "token",
   });

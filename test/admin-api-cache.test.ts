@@ -6,7 +6,10 @@ import assert from "node:assert/strict";
 // @ts-ignore -- The worker typecheck config omits Node built-ins and full node:test types conflict with Workers globals; tsconfig.tests provides the runtime test types.
 import test from "node:test";
 
-import { createAdminApiHandler as createBaseAdminApiHandler } from "./helpers/admin-api";
+import {
+  createAdminApiHandler as createBaseAdminApiHandler,
+  allowAllAdminAccess,
+} from "./helpers/admin-api";
 import type { AdminAccessRequirement } from "../src/runtime/admin-access";
 import type { PlatformLinkConfig } from "../src/runtime/contracts/platform-link-store";
 import type { TicketPanelConfig } from "../src/types";
@@ -39,6 +42,7 @@ test("admin guild directory reuses cached Discord guilds until refresh is reques
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token",
     });
@@ -79,6 +83,7 @@ test("admin guild directory reads bot guilds from KV on a fresh handler cache mi
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token-kv-read",
       discordCache: {
@@ -122,6 +127,7 @@ test("admin guild directory refresh bypasses KV and updates cached bot guilds", 
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token-kv-refresh",
       discordCache: {
@@ -188,6 +194,7 @@ test("admin guild directory returns cached KV guilds when Discord rate limits re
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token-kv-stale",
       discordCache: {
@@ -231,6 +238,7 @@ test("admin guild directory maps repeated Discord rate limits to a controlled er
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token-kv-rate-limited",
       discordCache: {
@@ -257,6 +265,7 @@ test("admin guild directory maps repeated Discord rate limits to a controlled er
 test("admin Player Link API stores Steam custom links", async () => {
   let savedCustomLinks: PlatformLinkConfig["customLinks"] | null = null;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       upsertPlatformLinkConfig: async (config) => {
         savedCustomLinks = config.customLinks;
@@ -303,6 +312,7 @@ test("admin Player Link API stores Steam custom links", async () => {
 test("admin Player Link sync roles API returns sync counters", async () => {
   let syncedGuildId: string | null = null;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(),
     discordBotToken: "token",
     services: {
@@ -336,6 +346,7 @@ test("admin Player Link sync roles API returns sync counters", async () => {
 
 test("admin webhook proxy logs API keeps combined missing parameter validation", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(),
     discordBotToken: "token",
   });
@@ -372,6 +383,7 @@ test("admin permission checks cache warning results until refresh is requested",
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token",
     });
@@ -489,6 +501,7 @@ test("admin permission checks map repeated Discord rate limits to a controlled e
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token-rate-limited-permissions",
     });
@@ -777,6 +790,7 @@ test("guild admin role API validates input before authorization and storage", as
 
 test("ticket panel POST routes require guildId before delegated handling", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(),
     discordBotToken: "token",
   });
@@ -858,6 +872,7 @@ test("admin permission diagnostics reuse cache until refresh is requested", asyn
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores({ botUserId: "bot-overview" }),
       discordBotToken: "token-overview",
     });
@@ -887,6 +902,7 @@ test("admin permission checks cache Discord lookup failures until refresh is req
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStores(),
       discordBotToken: "token-failure",
     });

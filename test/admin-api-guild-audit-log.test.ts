@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { createTestConfigurationRevisionCoordinator } from "./support/configuration-revision-store";
 
 test("Guild Audit Log admin API reads config", async () => {
   const stores = createStores({ tier: "premium" }) as any;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -30,6 +31,7 @@ test("Guild Audit Log admin API saves config", async () => {
   const writes: unknown[] = [];
   const stores = createStores({ tier: "premium", writes });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -88,6 +90,7 @@ test("Guild Audit Log admin API validates and audits Audit Exclusion Policy chan
     if (mutation.next) current = mutation.next as typeof current;
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
     readCustomerAdminSession: async () => ({
@@ -149,6 +152,7 @@ test("Guild Audit Log admin API validates and audits Audit Exclusion Policy chan
 test("Guild Audit Log admin API rejects missing guildId", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -168,6 +172,7 @@ test("Guild Audit Log admin API rejects missing guildId", async () => {
 test("Guild Audit Log admin API rejects stale channel ids", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -196,6 +201,7 @@ test("Guild Audit Log admin API rejects stale channel ids", async () => {
 test("Guild Audit Log admin API rejects stale group channel ids", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -225,6 +231,7 @@ test("Guild Audit Log admin API rejects stale group channel ids", async () => {
 test("Guild Audit Log admin API rejects unknown group channel keys", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -249,6 +256,7 @@ test("Guild Audit Log admin API rejects unknown group channel keys", async () =>
 test("Guild Audit Log admin API rejects invalid channel ids", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -272,6 +280,7 @@ test("Guild Audit Log admin API rejects invalid channel ids", async () => {
 test("Guild Audit Log admin API rejects unknown event state keys", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -298,6 +307,7 @@ test("Guild Audit Log admin API rejects unknown event state keys", async () => {
 test("Guild Audit Log admin API works for any tier", async () => {
   const stores = createStores({ tier: "free" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });

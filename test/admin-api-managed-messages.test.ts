@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import type { CreateChannelMessageInput } from "../src/discord/messages";
 import { createSqliteManagedMessageStore } from "./support/sqlite/runtime/sqlite-managed-message-store";
 import { ManagedMessageService } from "../src/services/managed-message-service";
@@ -51,6 +51,7 @@ test("Managed Message admin API exposes guild-scoped list, Save, and Delete oper
     },
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: {} as never,
     discordBotToken: "token",
     services: { managedMessageService: service },
@@ -277,6 +278,7 @@ test("Managed Message admin API rejects resources outside the authorized Guild",
     },
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: {} as never,
     discordBotToken: "token",
     services: { managedMessageService: service },
@@ -345,6 +347,7 @@ test("Managed Message media upload compensates the blob when ownership registrat
     },
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: {} as never,
     discordBotToken: "token",
     services: {

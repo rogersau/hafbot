@@ -240,6 +240,7 @@ test("dispatcher leaves unmatched requests for the public handler seam", async (
 
 test("public admin handler returns JSON 404 for an unmatched request", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStubStores(),
     discordBotToken: "test",
   });

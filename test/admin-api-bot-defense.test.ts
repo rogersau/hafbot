@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import type { BotDefenseConfig } from "../src/types";
 import type { SetupRun } from "../src/feature-setup";
 import { createTestConfigurationRevisionCoordinator } from "./support/configuration-revision-store";
@@ -13,6 +13,7 @@ import { createTestConfigurationRevisionCoordinator } from "./support/configurat
 test("Bot Defense admin API enforces premium entitlement and saves config", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ writes, tier: "premium" }),
     discordBotToken: "token",
   });
@@ -80,6 +81,7 @@ test("Bot Defense admin API enforces premium entitlement and saves config", asyn
 
 test("Bot Defense admin API reads config for premium guilds", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       tier: "premium",
       readConfig: async () => ({
@@ -128,6 +130,7 @@ test("Bot Defense admin API reads config for premium guilds", async () => {
 test("Bot Defense admin API deletes config for premium guilds", async () => {
   const deletes: string[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       tier: "premium",
       deletes,
@@ -152,6 +155,7 @@ test("Bot Defense admin API deletes config for premium guilds", async () => {
 
 test("Bot Defense admin API reads retained configuration for Free Guilds", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "free" }),
     discordBotToken: "token",
   });
@@ -168,6 +172,7 @@ test("Bot Defense admin API reads retained configuration for Free Guilds", async
 test("Bot Defense admin API lets Free Guilds configure Honeypot but not Rate Detector", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "free", writes }),
     discordBotToken: "token",
   });
@@ -227,6 +232,7 @@ test("Bot Defense admin API lets Free Guilds configure Honeypot but not Rate Det
 test("Bot Defense admin API rejects an unusually broad honeypot scope", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "premium", writes }),
     discordBotToken: "token",
   });
@@ -254,6 +260,7 @@ test("Bot Defense admin API rejects an unusually broad honeypot scope", async ()
 
 test("Bot Defense admin API creates and returns a safe honeypot channel", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "free" }),
     discordBotToken: "token",
     discordBotUserId: "bot-1",
@@ -314,6 +321,7 @@ test("Bot Defense admin API creates and returns a safe honeypot channel", async 
 test("Bot Defense admin API saves and reloads full config", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });

@@ -18,14 +18,16 @@ import { QuantityLimitError } from "../src/runtime/entitlement-checks";
 import { createPermissiveGuildResourceValidator } from "./helpers/guild-resource-validator";
 import { allowAllAdminAccess } from "./helpers/admin-api";
 
-type TestAdminRouteOptions = Partial<Omit<AdminApiHandlerOptions, "services">>;
+type TestAdminRouteOptions = Partial<Omit<AdminApiHandlerOptions, "services" | "adminAccess">> & {
+  adminAccess: AdminApiHandlerOptions["adminAccess"];
+};
 
 function createAdminRoutes(options: TestAdminRouteOptions) {
   const api = createTestAdminApiHandler({
     ...options,
     stores: options.stores ?? ({} as never),
     discordBotToken: options.discordBotToken ?? "test-token",
-    adminAccess: options.adminAccess ?? allowAllAdminAccess,
+    adminAccess: options.adminAccess,
     guildResources: options.guildResources ?? createPermissiveGuildResourceValidator(),
   });
 
@@ -244,6 +246,7 @@ test("worker does not expose the retired global app config route", async () => {
 
 test("POST /admin/api/blocklist validates JSON before calling the blocklist workflow", async () => {
   const route = createAdminRoutes({
+    adminAccess: allowAllAdminAccess,
     adminRouteServices: {
       gatewayService: {} as never,
       adminOverviewService: {} as never,
@@ -269,6 +272,7 @@ test("POST /admin/api/blocklist validates JSON before calling the blocklist work
 test("GET /admin/api/overview passes refresh requests to the overview service", async () => {
   const refreshValues: unknown[] = [];
   const route = createAdminRoutes({
+    adminAccess: allowAllAdminAccess,
     adminRouteServices: {
       gatewayService: {} as never,
       adminOverviewService: {
@@ -348,6 +352,7 @@ test("GET /admin/api/overview preserves denied responses from the admin access s
 
 test("GET /admin/api/workspaces returns the current user's workspaces", async () => {
   const route = createAdminRoutes({
+    adminAccess: allowAllAdminAccess,
     adminRouteServices: {
       gatewayService: {} as never,
       adminOverviewService: {} as never,
@@ -375,6 +380,7 @@ test("GET /admin/api/workspaces returns the current user's workspaces", async ()
 
 test("POST /admin/api/workspace-guilds requires an owner or admin", async () => {
   const route = createAdminRoutes({
+    adminAccess: allowAllAdminAccess,
     adminRouteServices: {
       gatewayService: {} as never,
       adminOverviewService: {} as never,
@@ -1102,6 +1108,7 @@ test("POST /admin/logout does not emit the retired global session cookie", async
 
 function createWorkspaceTestRoute(workspaceApi?: unknown) {
   return createAdminRoutes({
+    adminAccess: allowAllAdminAccess,
     adminRouteServices: {
       gatewayService: {} as never,
       adminOverviewService: {} as never,
