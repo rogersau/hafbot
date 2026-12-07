@@ -18,6 +18,11 @@ public docs, PostgreSQL contracts and a production Docker image smoke test. Brow
 are installed from their public distribution. Tests for excluded private operations are recorded in
 the preparation's external assembly report; authorization/recovery tests remain included.
 
+Documentation publishing is separate. A Git-integrated Cloudflare Pages project builds `docs-site/`
+from protected `main` with `pnpm docs:build`; Cloudflare keeps its own Git integration, so this
+workflow stores no Pages token, requests no OIDC token and has no deployment permissions. Pages
+creates preview deployments for branches in the repository, not for fork pull requests.
+
 References: [GitHub's secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)
 and [fork workflow/token rules](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 Repository settings must retain fork workflow approval controls, read-only default tokens, protected
