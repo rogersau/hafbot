@@ -16,6 +16,11 @@
     "custom/no-use-effect": "warn",
     "custom/no-is-record": "warn",
     "custom/no-admin-palette-classes": "error",
-    "custom/no-admin-adhoc-type-and-radius": "error"
+    "custom/no-admin-adhoc-type-and-radius": "error",
+    "custom/no-assertionless-test": "warn",
+    "custom/no-source-read-in-tests": "warn",
+    "custom/no-tailwind-class-assertions": "warn",
+    "custom/no-tautological-assert": "warn",
+    "custom/no-console-log-in-tests": "warn"
   }
 }
