@@ -198,12 +198,15 @@ function adminApiSmokePage() {
   }
 
   async function createAdminApiHandler(server) {
-    const { createAdminApiHandler } = await server.ssrLoadModule("/test/helpers/admin-api.ts");
+    const { allowAllAdminAccess, createAdminApiHandler } = await server.ssrLoadModule(
+      "/test/helpers/admin-api.ts",
+    );
     const { createStaticGuildResourceValidator, testRole } = await server.ssrLoadModule(
       "/test/helpers/guild-resource-validator.ts",
     );
     return createAdminApiHandler({
       stores: {},
+      adminAccess: allowAllAdminAccess,
       discordBotToken: "token",
       guildResources: createStaticGuildResourceValidator({
         guilds: { "guild-1": { channels: [], roles: [testRole("123456789012345678")] } },
