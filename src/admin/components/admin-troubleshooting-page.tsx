@@ -8,12 +8,15 @@ import type {
 import { AdminPageHeader } from "./admin-page-header";
 import { SectionHeader, SettingsBlock } from "./admin-form-layout";
 import { NoGuildSelected } from "./no-guild-selected";
+import { useToast } from "./toast";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { RefreshIcon } from "./ui/icons";
+import { EmptyState } from "./ui/empty-state";
+import { ClipboardListIcon, RefreshIcon } from "./ui/icons";
 import { describeError, readJsonOrThrow } from "../lib/api";
 import type { LoadedAdminRouteData } from "../lib/admin-route-loaders";
+import { copyTextToClipboard } from "../lib/clipboard";
 import { buildAdminDashboardHref } from "../lib/dashboard-urls";
 import { buildPlayerLinkPlatformHref, buildTicketsTabHref } from "../lib/admin-route-state";
 
@@ -131,6 +134,7 @@ export function AdminTroubleshootingPage({
 }) {
   const trimmedGuildId = selectedGuildId.trim();
   const trimmedWorkspaceId = selectedWorkspaceId.trim();
+  const toast = useToast();
   const [state, setState] = useState<DiagnosticsState>(
     initialData
       ? {
@@ -142,6 +146,25 @@ export function AdminTroubleshootingPage({
       : { kind: "idle" },
   );
   const [filter, setFilter] = useState<DiagnosticFilter>("attention");
+  const [statusFilter, setStatusFilter] = useState<DiagnosticStatusFilter>("all");
+
+  async function copyDiagnosticsSummary() {
+    if (state.kind !== "ready") return;
+    try {
+      await copyTextToClipboard(
+        formatDiagnosticsSummary(
+          {
+            guildId: state.diagnostics.guildId?.trim() || trimmedGuildId,
+            checksByFeature: state.diagnostics.checksByFeature,
+          },
+          state.ranAtMs,
+        ),
+      );
+      toast.success("Diagnostics summary copied.");
+    } catch {
+      toast.error("Could not copy diagnostics summary.");
+    }
+  }
 
   const loadDiagnostics = useCallback(
     async (refresh = false) => {
@@ -185,16 +208,28 @@ export function AdminTroubleshootingPage({
             title="Discord diagnostics"
             description="Checks bot permissions across the configured moderation features for this server."
             actions={
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-2"
-                onClick={() => void loadDiagnostics(true)}
-                disabled={state.kind === "loading"}
-              >
-                <RefreshIcon className="h-4 w-4" />
-                {state.kind === "loading" ? "Checking..." : "Recheck setup"}
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-2"
+                  onClick={() => void copyDiagnosticsSummary()}
+                  disabled={state.kind !== "ready"}
+                >
+                  <ClipboardListIcon className="h-4 w-4" />
+                  Copy diagnostics summary
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-2"
+                  onClick={() => void loadDiagnostics(true)}
+                  disabled={state.kind === "loading"}
+                >
+                  <RefreshIcon className="h-4 w-4" />
+                  {state.kind === "loading" ? "Checking..." : "Recheck setup"}
+                </Button>
+              </>
             }
           />
           <div className="space-y-4">
@@ -212,12 +247,31 @@ export function AdminTroubleshootingPage({
 
             {state.kind === "ready"
               ? (() => {
+                  const checkCounts = countDiagnosticChecks(state.diagnostics.checksByFeature);
+                  const statusCounts: Record<DiagnosticStatusFilter, number> = {
+                    all: checkCounts.total,
+                    failures: checkCounts.failures,
+                    "warnings-failures": checkCounts.warnings + checkCounts.failures,
+                  };
                   const sections = FEATURE_SECTIONS.map(({ feature, label, description }) => {
                     const checks = state.diagnostics.checksByFeature[feature] ?? [];
-                    const failingChecks = checks.filter((check) => check.status !== "ok");
+                    const matchingChecks = checks.filter((check) =>
+                      checkMatchesStatusFilter(check, statusFilter),
+                    );
+                    const visibleFailingChecks = matchingChecks.filter(
+                      (check) => check.status !== "ok",
+                    );
                     const status = getDiagnosticStatus(checks);
 
-                    return { feature, label, description, checks, failingChecks, status };
+                    return {
+                      feature,
+                      label,
+                      description,
+                      checks,
+                      matchingChecks,
+                      visibleFailingChecks,
+                      status,
+                    };
                   })
                     .filter(
                       (section) =>
@@ -227,6 +281,11 @@ export function AdminTroubleshootingPage({
                           : section.status === "danger" ||
                             section.status === "warning" ||
                             section.status === "unconfigured"),
+                    )
+                    .filter(
+                      (section) =>
+                        section.matchingChecks.length > 0 ||
+                        (statusFilter === "all" && section.checks.length === 0),
                     )
                     .sort(
                       (left, right) =>
@@ -285,6 +344,28 @@ export function AdminTroubleshootingPage({
                             </Button>
                           ))}
                         </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Check status
+                          </span>
+                          <div
+                            className="flex flex-wrap gap-2"
+                            role="group"
+                            aria-label="Check status filters"
+                          >
+                            {DIAGNOSTIC_STATUS_FILTERS.map(({ value, label }) => (
+                              <Button
+                                key={value}
+                                size="sm"
+                                variant={statusFilter === value ? "default" : "outline"}
+                                aria-pressed={statusFilter === value}
+                                onClick={() => setStatusFilter(value)}
+                              >
+                                {label} ({statusCounts[value]})
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
                         <p className="mt-3 text-xs text-muted-foreground">
                           Last run {new Date(state.ranAtMs).toLocaleString()}
                           {state.refreshed
@@ -293,8 +374,26 @@ export function AdminTroubleshootingPage({
                           .
                         </p>
                       </div>
+                      {sections.length === 0 ? (
+                        <EmptyState>
+                          <p role="status" aria-live="polite">
+                            No diagnostic checks match the current filters.
+                          </p>
+                          <p className="mt-1 text-xs">
+                            Choose another status or feature filter to see the checks.
+                          </p>
+                        </EmptyState>
+                      ) : null}
                       {sections.map(
-                        ({ feature, label, description, checks, failingChecks, status }) => {
+                        ({
+                          feature,
+                          label,
+                          description,
+                          checks,
+                          matchingChecks,
+                          visibleFailingChecks,
+                          status,
+                        }) => {
                           const href = buildTroubleshootingFeatureHref(
                             feature,
                             trimmedWorkspaceId,
@@ -324,7 +423,7 @@ export function AdminTroubleshootingPage({
                                       ? "Not configured"
                                       : status === "healthy"
                                         ? "Healthy"
-                                        : `${failingChecks.length} issue${failingChecks.length === 1 ? "" : "s"}`}
+                                        : `${visibleFailingChecks.length} issue${visibleFailingChecks.length === 1 ? "" : "s"}`}
                                   </Badge>
                                   <a
                                     className="text-xs font-medium text-primary underline"
@@ -339,16 +438,9 @@ export function AdminTroubleshootingPage({
                                 <p className="text-sm text-muted-foreground">
                                   Save this feature&apos;s configuration before checking its setup.
                                 </p>
-                              ) : failingChecks.length === 0 ? (
-                                <details className="text-sm text-muted-foreground">
-                                  <summary className="cursor-pointer">Show healthy details</summary>
-                                  <p className="mt-2">
-                                    All current checks passed for this feature.
-                                  </p>
-                                </details>
                               ) : (
                                 <div className="space-y-2">
-                                  {failingChecks.map((check) => (
+                                  {matchingChecks.map((check) => (
                                     <DiagnosticCheckRow
                                       key={`${feature}:${check.id}`}
                                       check={check}
@@ -373,6 +465,102 @@ export function AdminTroubleshootingPage({
 
 type DiagnosticFilter = "attention" | "configured" | "all";
 type DiagnosticStatus = "danger" | "warning" | "unconfigured" | "healthy";
+export type DiagnosticStatusFilter = "all" | "failures" | "warnings-failures";
+
+const DIAGNOSTIC_STATUS_FILTERS: ReadonlyArray<{
+  value: DiagnosticStatusFilter;
+  label: string;
+}> = [
+  { value: "all", label: "All" },
+  { value: "failures", label: "Failures only" },
+  { value: "warnings-failures", label: "Warnings & failures" },
+];
+
+export interface DiagnosticCheckCounts {
+  total: number;
+  passed: number;
+  warnings: number;
+  failures: number;
+}
+
+export function countDiagnosticChecks(
+  checksByFeature: AdminPermissionDiagnosticsResponse["checksByFeature"],
+): DiagnosticCheckCounts {
+  const counts: DiagnosticCheckCounts = { total: 0, passed: 0, warnings: 0, failures: 0 };
+  for (const checks of Object.values(checksByFeature ?? {})) {
+    for (const check of checks ?? []) {
+      counts.total += 1;
+      if (check.status === "ok") counts.passed += 1;
+      else if (check.status === "warning") counts.warnings += 1;
+      else counts.failures += 1;
+    }
+  }
+  return counts;
+}
+
+export function checkMatchesStatusFilter(
+  check: Pick<AdminPermissionCheck, "status">,
+  filter: DiagnosticStatusFilter,
+): boolean {
+  if (filter === "all") return true;
+  if (filter === "failures") return check.status === "error";
+  return check.status === "warning" || check.status === "error";
+}
+
+function diagnosticFeatureLabel(feature: AdminPermissionFeature): string {
+  return FEATURE_SECTIONS.find((section) => section.feature === feature)?.label ?? feature;
+}
+
+function orderedDiagnosticFeatures(
+  checksByFeature: AdminPermissionDiagnosticsResponse["checksByFeature"],
+): AdminPermissionFeature[] {
+  const knownFeatures = FEATURE_SECTIONS.map(({ feature }) => feature);
+  const extraFeatures = (Object.keys(checksByFeature ?? {}) as AdminPermissionFeature[]).filter(
+    (feature) => !knownFeatures.includes(feature),
+  );
+  return [...knownFeatures, ...extraFeatures];
+}
+
+const DISCORD_WEBHOOK_URL_PATTERN =
+  /https?:\/\/(?:[a-z0-9-]+\.)?discord(?:app)?\.com\/api\/webhooks\/\S+/gi;
+const SECRET_ASSIGNMENT_PATTERN =
+  /\b(token|secret|password|passwd|api[_-]?key|authorization|credential)\b(\s*[:=]\s*)\S+/gi;
+
+// Copy only display-safe fields; configuration, credentials, and tokens never enter the
+// summary. Details are scrubbed again in case a check ever embeds a secret in its text.
+function redactSensitiveDiagnosticText(value: string): string {
+  return value
+    .replace(DISCORD_WEBHOOK_URL_PATTERN, "[redacted webhook URL]")
+    .replace(SECRET_ASSIGNMENT_PATTERN, "$1$2[redacted]");
+}
+
+export function formatDiagnosticsSummary(
+  diagnostics: Pick<AdminPermissionDiagnosticsResponse, "guildId" | "checksByFeature">,
+  checkedAtMs: number,
+): string {
+  const counts = countDiagnosticChecks(diagnostics.checksByFeature);
+  const checkedAt = Number.isFinite(checkedAtMs) ? new Date(checkedAtMs).toISOString() : "unknown";
+  const issues = orderedDiagnosticFeatures(diagnostics.checksByFeature).flatMap((feature) =>
+    (diagnostics.checksByFeature[feature] ?? [])
+      .filter((check) => check.status !== "ok")
+      .map(
+        (check) =>
+          `- [${check.status}] ${diagnosticFeatureLabel(feature)} (${feature}) · ${redactSensitiveDiagnosticText(check.label)}: ${redactSensitiveDiagnosticText(check.detail)}`,
+      ),
+  );
+
+  return [
+    "HAF Bot troubleshooting diagnostics",
+    `Guild ID: ${diagnostics.guildId}`,
+    `Checked: ${checkedAt}`,
+    `Passed: ${counts.passed}`,
+    `Warnings: ${counts.warnings}`,
+    `Failures: ${counts.failures}`,
+    "",
+    issues.length > 0 ? "Warnings and failures:" : "Warnings and failures: None",
+    ...issues,
+  ].join("\n");
+}
 
 export function diagnosticPriority(status: DiagnosticStatus): number {
   return status === "danger" ? 0 : status === "warning" ? 1 : status === "unconfigured" ? 2 : 3;
@@ -437,8 +625,15 @@ export function buildTroubleshootingFeatureHref(
 }
 
 function DiagnosticCheckRow({ check }: { check: AdminPermissionCheck }) {
+  const borderTone =
+    check.status === "error"
+      ? "border-destructive/30"
+      : check.status === "warning"
+        ? "border-warning/30"
+        : "border-border";
+
   return (
-    <div className="rounded-md border border-warning/30 bg-background/70 p-3 space-y-1">
+    <div className={`rounded-md border ${borderTone} bg-background/70 p-3 space-y-1`}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">{check.label}</p>
         <Badge
