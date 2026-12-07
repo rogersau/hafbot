@@ -1362,7 +1362,6 @@ export type AuditEventGroupId =
   | "evidence-vault"
   | "platform-link"
   | "player-count"
-  | "wardogs"
   | "server-level"
   | "reputation"
   | "image-rule"
@@ -1430,7 +1429,6 @@ export type AuditEventId =
   | "platform-link.panel-publish-failed"
   | "player-count.fetch-failed"
   | "player-count.server-delete"
-  | "wardogs.target-change"
   | "server-level.config-change"
   | "server-level.enable"
   | "server-level.disable"
@@ -1448,7 +1446,6 @@ export type AuditEventId =
   | "image-rule.mod-queue-action"
   | "ban-case.create"
   | "ban-case.status-change"
-  | "ban-case.server-action"
   | "member-verification.dm-sent"
   | "member-verification.dm-undeliverable"
   | "member-verification.dm-blocked"
@@ -1538,7 +1535,6 @@ export const AUDIT_EVENT_GROUP_LABELS: Record<AuditEventGroupId, string> = {
   "evidence-vault": "Evidence Vault Events",
   "platform-link": "Play Link Events",
   "player-count": "Player Count Events",
-  wardogs: "WARDOGS Events",
   "server-level": "Server Levels Events",
   reputation: "Reputation Events",
   "image-rule": "Image Rule Events",
@@ -1607,7 +1603,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "platform-link.panel-publish-failed": "Play Link Panel Publish Failed",
   "player-count.fetch-failed": "Player Count Fetch Failed",
   "player-count.server-delete": "Player Count Server Deleted",
-  "wardogs.target-change": "WARDOGS Target Changed",
   "server-level.config-change": "Server Levels Configuration Changed",
   "server-level.enable": "Server Levels Enabled",
   "server-level.disable": "Server Levels Disabled",
@@ -1625,7 +1620,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "image-rule.mod-queue-action": "Image Rules Mod Queue Action",
   "ban-case.create": "Ban Case Created",
   "ban-case.status-change": "Ban Case Status Change",
-  "ban-case.server-action": "Ban Case Server Action",
   "member-verification.dm-sent": "Member Verification DM Sent",
   "member-verification.dm-undeliverable": "Member Verification DM Undeliverable",
   "member-verification.dm-blocked": "Member Verification DM Blocked",
@@ -1751,7 +1745,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "platform-link.panel-publish-failed",
   ],
   "player-count": ["player-count.fetch-failed", "player-count.server-delete"],
-  wardogs: ["wardogs.target-change"],
   "server-level": [
     "server-level.config-change",
     "server-level.enable",
@@ -1770,7 +1763,7 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "image-rule.classification-failed",
     "image-rule.mod-queue-action",
   ],
-  "ban-case": ["ban-case.create", "ban-case.status-change", "ban-case.server-action"],
+  "ban-case": ["ban-case.create", "ban-case.status-change"],
   "member-verification": [
     "member-verification.dm-sent",
     "member-verification.dm-undeliverable",

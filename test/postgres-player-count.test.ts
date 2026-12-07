@@ -6,7 +6,7 @@ import { createPostgresPlayerCountStore } from "../src/runtime/postgres/postgres
 import type { PlayerCountServer } from "../src/types/player-count";
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 test(
-  "Portable Player Count preserves nullable WARDOGS snapshots and fences stale success/failure writes",
+  "Portable Player Count preserves nullable snapshots and fences stale success/failure writes",
   { skip: postgresUrl ? false : "TEST_POSTGRES_URL is not configured" },
   async () => {
     assert.ok(postgresUrl);
@@ -22,8 +22,8 @@ test(
         id: crypto.randomUUID(),
         guildId: crypto.randomUUID(),
         name: "Synthetic",
-        provider: "wardogs-rcon",
-        providerServerId: "synthetic-target",
+        provider: "steam-web",
+        providerServerId: "127.0.0.1:27015",
         channelId: null,
         alertChannelId: null,
         refreshIntervalMinutes: 5,
@@ -36,8 +36,8 @@ test(
         lastMaxSlots: null,
         lastQueueSize: null,
         lastFetchedAtMs: null,
-        steamHost: null,
-        steamPort: null,
+        steamHost: "127.0.0.1",
+        steamPort: 27015,
         consecutiveFailureCount: 0,
         lastErrorMessage: null,
         lastErrorAtMs: null,
@@ -60,7 +60,7 @@ test(
       const observed = (await store.readPlayerCountServer(server.id))!;
       assert.equal(observed.lastQueueSize, null);
       assert.equal(observed.lastPlayerCount, 65);
-      assert.equal(observed.provider, "wardogs-rcon");
+      assert.equal(observed.provider, "steam-web");
       await store.upsertPlayerCountServer({
         ...observed,
         providerServerId: "replacement",

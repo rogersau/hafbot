@@ -2,19 +2,6 @@ import type { RuntimeContextStores } from "../../../../src/runtime/app-context";
 import type { Cache } from "../../../../src/runtime/discord-json-cache";
 import type { DiscordAccountStore } from "../../../../src/runtime/contracts/discord-account-store";
 import type { QueueProducer } from "../../../../src/runtime/queue-types";
-import {
-  createSqliteGameAccessStore,
-  createGameAccessRuntime,
-} from "./commerce/game-access-runtime";
-import {
-  createSqliteObservationStore,
-  createAttendanceObservationRuntime,
-} from "../observation-store";
-import type { OperationalIncidentStore as BanIncidentStore } from "../../../../src/operations/incidents";
-import type { EnforcementStore } from "../ban-case-enforcement/store";
-import { createSqliteWardogsStore, createSqliteBanEnforcementStore } from "./sqlite-wardogs-store";
-import { wardogsNetworkPolicy } from "../../../../src/wardogs/config";
-import { WardogsService } from "../../../../src/wardogs/service";
 import type { Env } from "../../test-env";
 import { readSelfHostedSite, type SelfHostedSite } from "../../../../src/runtime/self-hosted-site";
 import { assertValidDiscordPublicKey } from "../../../../src/discord";
@@ -160,7 +147,6 @@ export interface RuntimeAppContext {
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceAdmin?: import("../../../../src/runtime/admin-routes").CommerceAdminServices;
-  commerceGameAccess?: ReturnType<typeof createGameAccessRuntime>;
   commerceBuyerCheckoutService?: import("../../../../src/commerce/buyer-checkout").CommerceBuyerCheckoutService;
   commerceSupportService?: import("../../../../src/commerce/support-payments").CommerceSupportService;
   commerceBrandingStore?: import("../../../../src/commerce/branding").CommerceBrandingStore;
@@ -216,12 +202,7 @@ export interface RuntimeAppContext {
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
   serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
-  attendanceObservations?: ReturnType<typeof createAttendanceObservationRuntime>;
-  wardogs?: WardogsService;
-  banEnforcementStore?: EnforcementStore;
-  banIncidentStore?: BanIncidentStore;
   banCasesEnabled?: boolean;
-  wardogsPlayerCountEnabled?: boolean;
   serverLevelCredentialService?: ServerLevelCredentialService;
   serverLevelProcessingAvailable?: boolean;
   features: FeatureFlags;
@@ -295,34 +276,6 @@ export function createSqliteContext(
       return getGuildEntitlementLimits(entitlement.tier).paidFeatures;
     },
   };
-  const gameAccessStore = createSqliteGameAccessStore(env.HAF_DB);
-  const wardogs = new WardogsService({
-    reservedAccessEnabled: false,
-    mutationsEnabled: env.WARDOGS_MUTATIONS_ENABLED === "true",
-    commerceGrantsEnabled: false,
-    canChangeOrigin: (guildId, targetId) => gameAccessStore.canChangeOrigin(guildId, targetId),
-    store: createSqliteWardogsStore(hafDb),
-    policy: wardogsNetworkPolicy(env),
-    keyRing: env.WEBHOOK_CREDENTIAL_KEY_V1
-      ? () =>
-          createWebhookCredentialKeyRing({
-            keyV1: env.WEBHOOK_CREDENTIAL_KEY_V1!,
-            keyV2: env.WEBHOOK_CREDENTIAL_KEY_V2,
-          })
-      : undefined,
-  });
-  const commerceGameAccess = createGameAccessRuntime({
-    database: env.HAF_DB,
-    store: gameAccessStore,
-    wardogs,
-    platformLink: stores.platformLink ?? createSqlitePlatformLinkStore(env.HAF_DB),
-    botUserId: env.BOT_USER_ID,
-    botToken: env.DISCORD_BOT_TOKEN,
-    queue: env.COMMERCE_GAME_QUEUE,
-    premium: commercePremium,
-    enabled: false,
-    steamEnabled: features.steamLink,
-  });
   const commerceSupportService = createSqliteCommerceSupportRuntime(env, commercePremium);
   const commerceBrandingStore = new SqliteCommerceBrandingStore(env.HAF_DB);
   const commerceFinancialOperations =
@@ -348,12 +301,7 @@ export function createSqliteContext(
         )
       : undefined;
   const commerce = createSqliteCommerceRuntime(env, commerceAdmin?.sellerReviews);
-  const commerceBuyerCheckoutService = createSqliteCommerceBuyerRuntime(
-    env,
-    commercePremium,
-    commerceGameAccess.hooks,
-  );
-  if (commerceAdmin) commerceAdmin.gameAccess = commerceGameAccess;
+  const commerceBuyerCheckoutService = createSqliteCommerceBuyerRuntime(env, commercePremium);
   const guildR2ObjectStore = stores.guildR2Objects ?? createSqliteGuildR2ObjectStore(hafDb);
   const guildPlanProjectionStore = createSqliteGuildPlanProjectionStore(hafDb);
   const effectiveGuildPlanStore = createEffectiveGuildPlanStore({
@@ -724,11 +672,6 @@ export function createSqliteContext(
     evidenceMediaCapability,
     webhookCredentialService,
     serverLevelIngressHandler,
-    wardogsPlayerCountEnabled: env.WARDOGS_PLAYER_COUNT_ENABLED === "true",
-    wardogs,
-    commerceGameAccess,
-    banIncidentStore: createSqliteOperationalIncidentStore(hafDb, "ban-cases"),
-    banEnforcementStore: createSqliteBanEnforcementStore(hafDb),
     serverLevelCredentialService,
     serverLevelProcessingAvailable: Boolean(env.SERVER_LEVELS_QUEUE),
     webhookIngressGuard: env.WEBHOOK_INGRESS_GUARD_DO,
@@ -749,17 +692,6 @@ export function createSqliteContext(
     ),
     componentIdSigner,
   };
-
-  context.attendanceObservations = createAttendanceObservationRuntime({
-    store: createSqliteObservationStore(hafDb),
-    wardogs,
-    stores: context.stores,
-    enabled: features.serverLevels !== false,
-    steamEnabled: features.steamLink,
-    processingAvailable: Boolean(env.SERVER_LEVELS_QUEUE),
-    botToken: env.DISCORD_BOT_TOKEN,
-    botUserId: env.BOT_USER_ID,
-  });
   // One feature-service graph composed from this context's selected stores,
   // blobs, credentials and Gateway controller. HTTP, queue handlers and
   // scheduled maintenance all consume these same instances.
@@ -852,10 +784,6 @@ function createCommerceAdminServices(
             await salesPanel.refreshForGuild(guildId);
           }
         : undefined,
-      async (offeringId) => {
-        if (await createSqliteGameAccessStore(database).config(offeringId))
-          throw new Error("commerce_reserved_access_unavailable");
-      },
     ),
     sellerLifecycle,
     sellerReviews,

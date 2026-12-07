@@ -306,12 +306,6 @@ test("markCompleted edits the embed, swaps the tag, and audits", async () => {
           custom_id: `ban-case:complete:guild-1:${created!.caseId}`,
           disabled: true,
         },
-        {
-          type: 2,
-          style: 2,
-          label: "Server actions",
-          custom_id: `ban-case:actions:guild-1:${created!.caseId}`,
-        },
       ],
     },
   ]);
@@ -388,10 +382,6 @@ test("inbound reports, appends and Mark Completed never publish enforcement work
     const [c] = await mocks.store.listBanCases("guild-1");
     assert.ok(c);
     await service.markCompleted("guild-1", c.caseId, "staff", config);
-    assert.equal(
-      mocks.database.query<{ n: number }>("SELECT COUNT(*) AS n FROM ban_case_operations")[0]?.n,
-      0,
-    );
   } finally {
     mocks.database.close();
   }

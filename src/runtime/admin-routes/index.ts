@@ -1,9 +1,5 @@
 import type { Cache } from "../discord-json-cache";
-import { createBanEnforcementRoutes } from "./ban-case-enforcement";
-import { createAttendanceObservationRoutes } from "./attendance-observations";
-import { createWardogsAdminRoutes } from "./wardogs";
 import { createWardogsCommunityAdminRoutes } from "./wardogs-community";
-import type { WardogsService } from "../../wardogs/service";
 import type { Route } from "../admin-route-registry";
 import type { AdminAccess } from "../admin-access";
 import type { RuntimeStores } from "../app-types";
@@ -120,12 +116,6 @@ export interface AdminRoutesOptions {
   publicBaseUrl?: string;
   ticketTranscriptCapabilities?: TicketTranscriptCapabilityAccess;
   productAnalytics?: ProductAnalyticsReporter;
-  authorizeAttendanceObservationAdmin?: (request: Request, guildId: string) => Promise<boolean>;
-  attendanceObservations?: ReturnType<
-    typeof import("../attendance-observation-runtime").createAttendanceObservationRuntime
-  >;
-  wardogs?: WardogsService;
-  wardogsPlayerCountEnabled?: boolean;
   serverLevelCredentialService?: ServerLevelCredentialService;
   serverLevelProcessingAvailable?: boolean;
   componentIdSigner?: ComponentIdSigner;
@@ -190,9 +180,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       readCustomerAdminSession: options.readCustomerAdminSession,
     }),
     ...createGuildOverviewAdminRoutes(options),
-    ...createWardogsAdminRoutes(options),
-    ...createAttendanceObservationRoutes(options),
-    ...createBanEnforcementRoutes(options),
     ...createServerLevelsAdminRoutes({
       stores: options.stores,
       credentials: options.serverLevelCredentialService,

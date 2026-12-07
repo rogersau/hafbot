@@ -1,8 +1,5 @@
 import type { Cache } from "./discord-json-cache";
 import type { QueueProducer } from "./queue-types";
-import type { OperationalIncidentStore as BanIncidentStore } from "../operations/incidents";
-import type { EnforcementStore } from "../ban-case-enforcement/store";
-import type { WardogsService } from "../wardogs/service";
 import type { DiscordEmbed } from "../discord/messages";
 import type {
   BlocklistStore,
@@ -170,9 +167,6 @@ export interface RuntimeAppOptions {
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceAdmin?: import("./admin-routes").CommerceAdminServices;
-  commerceGameAccess?: ReturnType<
-    typeof import("./postgres/postgres-commerce-game-access-runtime").createGameAccessRuntime
-  >;
   commerceBuyerCheckoutService?: CommerceBuyerCheckoutService;
   commerceSupportService?: CommerceSupportService;
   commerceBrandingStore?: CommerceBrandingStore;
@@ -232,18 +226,10 @@ export interface RuntimeAppOptions {
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
   serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
-  attendanceObservations?: ReturnType<
-    typeof import("./attendance-observation-runtime").createAttendanceObservationRuntime
-  >;
-  wardogs?: WardogsService;
   wardogsCommunity?: {
     data: import("../wardogs/community-data").WardogsCommunityData;
     connect?: import("../wardogs/tracker-connect").WardogsTrackerConnect;
   };
-  banEnforcementStore?: EnforcementStore;
-  banIncidentStore?: BanIncidentStore;
-  banCasesEnabled?: boolean;
-  wardogsPlayerCountEnabled?: boolean;
   serverLevelCredentialService?: ServerLevelCredentialService;
   serverLevelProcessingAvailable?: boolean;
   publicWebhookSourceCaches?: {

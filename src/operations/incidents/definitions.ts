@@ -79,22 +79,6 @@ function attempts(count: number): string {
 
 export const operationalIncidentDefinitions = [
   {
-    feature: "ban-cases",
-    condition: "enforcement-uncertain",
-    summaryCode: "ban_case_enforcement_uncertain",
-    defaultSeverity: "error",
-    argsSchema: z.object({ operationId: safeId }).strict(),
-    summary: () => "A Ban Case server action has an uncertain outcome.",
-    impact: () =>
-      "Further actions for this target and subject remain blocked. Do not resend the command.",
-    deepLink: (incident) => guildFeatureLink(incident, "/ban-cases"),
-    remediation: {
-      code: "operator_intervention_required",
-      label: "Review server action",
-      executable: false,
-    },
-  },
-  {
     feature: "managed-messages",
     condition: "scheduled-publish-failed",
     summaryCode: "managed_message_scheduled_publish_failed",

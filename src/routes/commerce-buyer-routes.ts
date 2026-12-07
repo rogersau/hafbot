@@ -1,4 +1,3 @@
-import { GameAccessError } from "../commerce/game-access/model";
 import type {
   CommerceBuyerCheckoutService,
   CommerceBuyerStatus,
@@ -129,13 +128,6 @@ export function createCommerceBuyerEndpoints(options: CommerceBuyerRoutesOptions
           state,
           signInUrl: signInUrl(baseUrl, offeringId),
           cancelled: url.searchParams.get("checkout") === "cancelled",
-          steamChoices:
-            storefront.reservedAccess && session
-              ? await options.service.gameIdentityChoices(
-                  storefront.offering.guildId,
-                  session.user.discordUserId,
-                )
-              : [],
           branding,
         });
       } catch (error) {
@@ -180,8 +172,6 @@ export function createCommerceBuyerEndpoints(options: CommerceBuyerRoutesOptions
           offeringId: state.offeringId,
           discordUserId: session.user.discordUserId,
           checkoutAttemptId: state.checkoutAttemptId,
-          subject:
-            typeof form?.get("steamId") === "string" ? String(form?.get("steamId")) : undefined,
           successUrl: fixedUrl(baseUrl, "/commerce/return", { state: returnToken }),
           cancelUrl: fixedUrl(baseUrl, `/commerce/offers/${state.offeringId}`, {
             checkout: "cancelled",
@@ -337,12 +327,10 @@ function renderStorefront(input: {
   state: string | null;
   signInUrl: string;
   cancelled: boolean;
-  steamChoices?: string[];
   branding: CommercePublicBranding;
 }): Response {
   const { storefront, presentation, status } = input;
   const available =
-    (!storefront.reservedAccess || storefront.reservedAccess.acceptingSales) &&
     storefront.offering.purchaseType === "subscription" &&
     storefront.offering.state === "published" &&
     storefront.price.status === "active" &&
@@ -355,11 +343,9 @@ function renderStorefront(input: {
     ? `<a class="commerce-button" href="${escapeHtml(input.signInUrl)}">Sign in with Discord</a>`
     : status.subscriptionStatus && !["canceled", "ended"].includes(status.subscriptionStatus)
       ? `<p class="commerce-notice">You already have a ${escapeHtml(status.subscriptionStatus)} subscription for this offering.</p>`
-      : available && storefront.reservedAccess && !input.steamChoices?.length
-        ? `<p class="commerce-notice">Link and authenticate Steam using this Discord server's Platform Link panel, then reload this page.</p>`
-        : available
-          ? `<form class="commerce-form" action="/commerce/checkout" method="post"><input type="hidden" name="state" value="${escapeHtml(input.state)}">${storefront.reservedAccess ? `<label>Linked Steam account<select name="steamId" required>${(input.steamChoices?.length ?? 0) > 1 ? `<option value="">Choose an account</option>` : ""}${(input.steamChoices ?? []).map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join("")}</select></label>` : ""}<button class="commerce-button" type="submit">Continue to secure Stripe Checkout</button></form>`
-          : `<p class="commerce-notice commerce-error">New purchases are temporarily unavailable.</p>`;
+      : available
+        ? `<form class="commerce-form" action="/commerce/checkout" method="post"><input type="hidden" name="state" value="${escapeHtml(input.state)}"><button class="commerce-button" type="submit">Continue to secure Stripe Checkout</button></form>`
+        : `<p class="commerce-notice commerce-error">New purchases are temporarily unavailable.</p>`;
   const portal =
     input.state && status.customerExists
       ? `<form class="commerce-form" action="/commerce/portal" method="post"><input type="hidden" name="state" value="${escapeHtml(input.state)}"><button class="commerce-button-secondary" type="submit">Manage billing in Stripe</button></form>`
@@ -428,7 +414,7 @@ function renderReturn(
 }
 
 function renderStatus(status: CommerceBuyerStatus): string {
-  if (!status.subscriptionStatus && !status.entitlementStatus && !status.gameAccess) return "";
+  if (!status.subscriptionStatus && !status.entitlementStatus) return "";
   const grace = status.graceEndsAtMs
     ? `<p>Update your payment method before ${renderBillingDate(status.graceEndsAtMs)} to avoid losing access.</p>`
     : "";
@@ -442,7 +428,6 @@ function renderStatus(status: CommerceBuyerStatus): string {
     Access eligibility: <strong>${escapeHtml(status.entitlementStatus ?? "pending")}</strong><br>
     Discord role delivery: <strong>${escapeHtml(status.roleDeliveryStatus ?? "pending")}</strong></p>
     ${period}
-    ${status.gameAccess ? `<p>Reserved access: <strong>${escapeHtml(status.gameAccess.state)}</strong>. ${escapeHtml(status.gameAccess.reason.replaceAll("_", " "))}. Server list membership does not guarantee admission.</p>` : ""}
     ${grace}</section>`;
 }
 
@@ -510,9 +495,6 @@ function validGuildId(value: string): boolean {
 }
 
 function publicError(error: unknown): string {
-  if (error instanceof GameAccessError) return error.message;
-  if (error instanceof Error && error.message === "commerce_reserved_access_unavailable")
-    return "Reserved-access sales await provider validation. Existing billing and delivery states are separate.";
   const code = error instanceof Error ? error.message : "";
   const messages: Record<string, string> = {
     commerce_offering_not_found: "This offering was not found.",
@@ -533,7 +515,6 @@ function publicError(error: unknown): string {
 }
 
 function errorStatus(error: unknown): number {
-  if (error instanceof GameAccessError) return 409;
   const code = error instanceof Error ? error.message : "";
   if (code.includes("not_found")) return 404;
   if (code.includes("rate_limited")) return 429;

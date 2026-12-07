@@ -15,7 +15,6 @@ export const ADMIN_GUILD_FEATURE_ROUTES = [
   { id: "suggestions", path: "/admin/suggestions", label: "Suggestions" },
   { id: "events", path: "/admin/events", label: "Events" },
   { id: "player-count", path: "/admin/playercount", label: "Player Count" },
-  { id: "wardogs", path: "/admin/wardogs", label: "WARDOGS targets" },
   { id: "wardogs-community", path: "/admin/wardogs-community", label: "WARDOGS community" },
   { id: "server-levels", path: "/admin/server-levels", label: "Server Levels (Beta)" },
   { id: "player-link", path: "/admin/player-link", label: "Player Link" },

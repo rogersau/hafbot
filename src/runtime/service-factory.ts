@@ -1,11 +1,5 @@
 import type { Cache } from "./discord-json-cache";
 import type { QueueProducer } from "./queue-types";
-import type { OperationalIncidentStore as BanIncidentStore } from "../operations/incidents";
-import { createBanCaseEnforcementRuntime } from "./ban-case-enforcement-runtime";
-import type { BanCaseEnforcement } from "../ban-case-enforcement/service";
-import type { EnforcementStore } from "../ban-case-enforcement/store";
-import type { WardogsService } from "../wardogs/service";
-import { createWardogsPlayerCountStatusProvider } from "../services/wardogs-player-count-status-provider";
 import { addGuildMemberRole, createChannelMessage, removeGuildMemberRole } from "../discord";
 import {
   createForumThread,
@@ -149,7 +143,6 @@ export interface ServiceFactory {
   platformLinkService: PlatformLinkService;
   evidenceVaultService: EvidenceVaultService;
   banCaseService: BanCaseService;
-  banCaseEnforcement?: BanCaseEnforcement;
   memberVerificationService: MemberVerificationService;
   managedMessageService: ManagedMessageService;
   managedMediaService: ManagedMediaService;
@@ -164,11 +157,7 @@ export interface ServiceFactory {
 }
 
 export interface ServiceFactoryOptions {
-  wardogs?: WardogsService;
-  banEnforcementStore?: EnforcementStore;
-  banIncidentStore?: BanIncidentStore;
   banCasesEnabled?: boolean;
-  wardogsPlayerCountEnabled?: boolean;
   playerCountEnabled?: boolean;
   reportOperationalEvent?: typeof reportOperationalEvent;
   stores: RuntimeStores;
@@ -587,10 +576,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       enabled: options.playerCountEnabled,
       isGuildSuspended: (guildId) => guildServicePolicy.isGuildSuspended(guildId),
       resolveStatusProvider: createPlayerCountStatusProviderResolver({
-        "wardogs-rcon": createWardogsPlayerCountStatusProvider({
-          wardogs: options.wardogs,
-          enabled: options.wardogsPlayerCountEnabled ?? false,
-        }),
         "steam-web": createSteamWebPlayerCountStatusProvider({ apiKey: options.steamWebApiKey }),
       }),
       streakReportedStore: options.playerCountStreakReportedStore ?? {
@@ -689,12 +674,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       },
       options.evidenceMediaCapability,
     ),
-    banCaseEnforcement: createBanCaseEnforcementRuntime({
-      ...options,
-      operationalIncidentService: options.banIncidentStore
-        ? new OperationalIncidentService(options.banIncidentStore)
-        : undefined,
-    }),
     banCaseService: new BanCaseService(options.stores.banCases, {
       discord: {
         createForumThread: async (input) =>

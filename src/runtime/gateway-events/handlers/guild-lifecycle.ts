@@ -10,7 +10,7 @@ import { defineGatewayEventHandler } from "../define-handler";
 
 export const guildLifecycleGatewayHandler = defineGatewayEventHandler(
   ["env", "operations", "discord", "standardDiscord", "productAnalytics"],
-  ["knownGuild", "guildServiceSuspensions", "serverLevel", "observations"],
+  ["knownGuild", "guildServiceSuspensions", "serverLevel"],
   {
     key: "guild-lifecycle",
     eventTypes: ["GUILD_CREATE", "GUILD_DELETE"],
@@ -58,7 +58,7 @@ export const guildLifecycleGatewayHandler = defineGatewayEventHandler(
 async function updateServerLevelGuildLifecycle(
   eventType: "GUILD_CREATE" | "GUILD_DELETE",
   guild: DiscordGatewayGuildLifecycle | null,
-  stores: Pick<GatewayEventCapabilities["stores"], "serverLevel" | "observations">,
+  stores: Pick<GatewayEventCapabilities["stores"], "serverLevel">,
 ): Promise<void> {
   const guildId = guild?.id?.trim();
   if (!guildId) return;
@@ -68,7 +68,6 @@ async function updateServerLevelGuildLifecycle(
       true
   )
     return;
-  if (eventType === "GUILD_DELETE") await stores.observations.eraseGuild(guildId);
   const store = stores.serverLevel;
   const config = await store.readConfig(guildId);
   if (!config) return;

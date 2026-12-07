@@ -27,25 +27,6 @@ at that exact address and retries with both the address and App ID. Hostnames ar
 resolved to an IPv4 address for this discovery. Existing saved
 servers do not need an App ID setting.
 
-## WARDOGS preparation (experimental)
-
-The dashboard also supports preparing a WARDOGS RCON entry. Select **WARDOGS RCON** as
-its provider and choose an existing secure target owned by your Guild. Configure its
-password in **WARDOGS targets**, not in Player Count. The target must have current
-operator approval and verified read access, and the HAF operator must enable WARDOGS
-Player Count before polling can begin. No host is certified by the synthetic tests.
-
-Routine polling and the Player Count test read status only; they do not fetch a roster
-or send game-server commands. Current and maximum players come from the response,
-including any valid over-capacity count. Queue length is **Unavailable**, not zero.
-The default format `{count}/{max}` does not require queue information.
-
-Replacing the provider or target clears the prior snapshot and failure history. If a
-server is already displayed, saving its replacement requires confirmation. Disabled
-or unapproved targets are dormant; they do not generate outage alerts. A failed poll
-retains the last successful observation and shows its timestamp and stale/error state.
-Read-only status approval never enables bans, reserved slots, sales or XP.
-
 ## Add a Server
 
 Open **Admin Dashboard → Player Count**.

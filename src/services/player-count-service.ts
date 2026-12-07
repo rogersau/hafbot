@@ -137,9 +137,7 @@ export function buildPlayerCountStatusEmbed(servers: PlayerCountServer[]): Disco
 }
 
 function playerCountServerIdentifier(server: PlayerCountServer): string {
-  return server.provider === "wardogs-rcon"
-    ? `WARDOGS target ${server.providerServerId}`
-    : `${server.steamHost ?? "?"}:${server.steamPort ?? 27015}`;
+  return `${server.steamHost ?? "?"}:${server.steamPort ?? 27015}`;
 }
 
 export function buildPlayerCountAlertEmbed(
@@ -183,8 +181,7 @@ export class PlayerCountService {
   ) {}
 
   async listServers(guildId: string): Promise<PlayerCountServer[]> {
-    const servers = await this.store.listPlayerCountServers(guildId);
-    return Promise.all(servers.map((server) => this.clearChangedSource(server, true)));
+    return this.store.listPlayerCountServers(guildId);
   }
 
   async addServer(params: {
@@ -237,15 +234,6 @@ export class PlayerCountService {
       updatedAtMs: now,
     };
 
-    if (server.provider === "wardogs-rcon") {
-      if (
-        !(await this.options.resolveStatusProvider(server.provider)?.readiness?.(server))
-          ?.targetExists
-      )
-        return { ok: false, error: "WARDOGS target is unavailable for this Guild." };
-      server.steamHost = null;
-      server.steamPort = null;
-    }
     await this.store.upsertPlayerCountServer(server);
     return { ok: true, server };
   }
@@ -300,15 +288,12 @@ export class PlayerCountService {
     if (!server || server.guildId !== guildId) {
       return { ok: false, error: "Server not found" };
     }
-    return await this.queryServer(await this.clearChangedSource(server, true));
+    return await this.queryServer(server);
   }
 
   async refreshAllServers(): Promise<void> {
     const now = this.options.now?.() ?? Date.now();
-    const allServers = await this.clearChangedSources(
-      await this.store.listAllPlayerCountServers(),
-      true,
-    );
+    const allServers = await this.store.listAllPlayerCountServers();
     const paidGuildIds = await this.paidGuildIds(allServers);
     const dueServers = allServers.filter(
       (server) =>
@@ -319,7 +304,7 @@ export class PlayerCountService {
 
     const results = await Promise.allSettled(
       dueServers.map(async (server) => {
-        await this.refreshServerState(await this.clearChangedSource(server, true), now);
+        await this.refreshServerState(server, now);
       }),
     );
 
@@ -349,10 +334,7 @@ export class PlayerCountService {
   ): Promise<{ ok: true; server: PlayerCountServer } | { ok: false; error: string }> {
     const server = await this.store.readPlayerCountServer(serverId);
     if (!server || server.guildId !== guildId) return { ok: false, error: "Server not found" };
-    return this.refreshServerState(
-      await this.clearChangedSource(server, true),
-      this.options.now?.() ?? Date.now(),
-    );
+    return this.refreshServerState(server, this.options.now?.() ?? Date.now());
   }
 
   private async refreshServerState(
@@ -503,70 +485,6 @@ export class PlayerCountService {
     );
   }
 
-  private async clearChangedSource(
-    server: PlayerCountServer,
-    persist = false,
-  ): Promise<PlayerCountServer> {
-    if (server.provider !== "wardogs-rcon") return server;
-    const readiness = await this.options
-      .resolveStatusProvider(server.provider)
-      ?.readiness?.(server);
-    const observationAtMs = server.lastFetchedAtMs ?? server.lastErrorAtMs;
-    if (
-      observationAtMs !== null &&
-      readiness?.sourceUpdatedAtMs !== undefined &&
-      observationAtMs <= readiness.sourceUpdatedAtMs
-    ) {
-      if (persist) {
-        const cleared = await this.store.updatePlayerCountSnapshot({
-          guildId: server.guildId,
-          id: server.id,
-          lastPlayerCount: null,
-          lastMaxSlots: null,
-          lastQueueSize: null,
-          lastFetchedAtMs: null,
-          expectedUpdatedAtMs: server.updatedAtMs,
-        });
-        if (cleared) await this.clearFailureAlerts(server.guildId, server.id);
-        server = (await this.store.readPlayerCountServer(server.id)) ?? server;
-      } else {
-        server = {
-          ...server,
-          lastPlayerCount: null,
-          lastMaxSlots: null,
-          lastQueueSize: null,
-          lastFetchedAtMs: null,
-          consecutiveFailureCount: 0,
-          lastErrorMessage: null,
-          lastErrorAtMs: null,
-        };
-      }
-    }
-    return {
-      ...server,
-      readiness: readiness?.ready ? "ready" : "dormant",
-      readinessMessage:
-        readiness?.error ?? (readiness ? undefined : "WARDOGS provider is unavailable."),
-    };
-  }
-
-  private async clearChangedSources(
-    servers: PlayerCountServer[],
-    persist: boolean,
-  ): Promise<PlayerCountServer[]> {
-    const results = await Promise.allSettled(
-      servers.map((server) => this.clearChangedSource(server, persist)),
-    );
-    return results.map((result, index) => {
-      if (result.status === "fulfilled") return result.value;
-      console.error(
-        `Failed to reconcile Player Count source ${servers[index]!.id}:`,
-        result.reason,
-      );
-      return servers[index]!;
-    });
-  }
-
   private async queryServer(server: PlayerCountServer): Promise<PlayerCountStatusResult> {
     const latest = await this.store.readPlayerCountServer(server.id);
     if (!latest || latest.enabled === false)
@@ -599,19 +517,13 @@ export class PlayerCountService {
         count: result.snapshot.count,
         maxSlots: result.snapshot.maxSlots,
         queue: result.snapshot.queue,
-        ...(server.provider === "wardogs-rcon"
-          ? { serverName: result.snapshot.serverName, map: result.snapshot.map }
-          : {}),
       },
     };
   }
 
   async renameDueChannels(): Promise<void> {
     const now = this.options.now?.() ?? Date.now();
-    const allServers = await this.clearChangedSources(
-      await this.store.listAllPlayerCountServers(),
-      true,
-    );
+    const allServers = await this.store.listAllPlayerCountServers();
     const paidGuildIds = await this.paidGuildIds(allServers);
 
     const dueServers = allServers.filter((server) => {
@@ -629,19 +541,6 @@ export class PlayerCountService {
           (await this.options.isGuildSuspended?.(server.guildId))
         )
           return;
-        const readiness = await this.options
-          .resolveStatusProvider(server.provider)
-          ?.readiness?.(server);
-        const currentSnapshot =
-          server.lastFetchedAtMs !== null &&
-          (readiness?.sourceUpdatedAtMs === undefined ||
-            server.lastFetchedAtMs > readiness.sourceUpdatedAtMs);
-        const currentOfflineFailure =
-          server.consecutiveFailureCount >= server.failureThreshold &&
-          server.lastErrorAtMs !== null &&
-          (readiness?.sourceUpdatedAtMs === undefined ||
-            server.lastErrorAtMs > readiness.sourceUpdatedAtMs);
-        if (readiness && (!readiness.ready || (!currentSnapshot && !currentOfflineFailure))) return;
         const latest = await this.store.readPlayerCountServer(server.id);
         if (!latest || latest.enabled === false || latest.updatedAtMs !== server.updatedAtMs)
           return;

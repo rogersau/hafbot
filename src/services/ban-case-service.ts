@@ -439,12 +439,6 @@ export function buildStarterMessage(
             label: "Mark Completed",
             custom_id: `ban-case:complete:${source.guildId}:${caseId}`,
           },
-          {
-            type: 2,
-            style: 2,
-            label: "Server actions",
-            custom_id: `ban-case:actions:${source.guildId}:${caseId}`,
-          },
         ],
       },
     ],
@@ -496,12 +490,6 @@ function buildDisabledCompletedButton(banCase: BanCase): { type: 1; components: 
         label: "Mark Completed",
         custom_id: `ban-case:complete:${banCase.guildId}:${banCase.caseId}`,
         disabled: true,
-      },
-      {
-        type: 2,
-        style: 2,
-        label: "Server actions",
-        custom_id: `ban-case:actions:${banCase.guildId}:${banCase.caseId}`,
       },
     ],
   };

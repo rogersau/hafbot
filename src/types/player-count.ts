@@ -1,10 +1,8 @@
-export type PlayerCountProvider = "steam-web" | "wardogs-rcon";
+export type PlayerCountProvider = "steam-web";
 
 export interface PlayerCountServer {
   /** Defaults to enabled when omitted from a new configuration. */
   enabled?: boolean;
-  readiness?: "ready" | "dormant";
-  readinessMessage?: string;
   id: string;
   guildId: string;
   name: string;

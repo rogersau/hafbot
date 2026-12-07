@@ -863,36 +863,3 @@ async function sellerSession() {
     },
   };
 }
-
-test("reserved-access configuration and repair require separate current seller capabilities", async () => {
-  const configured = services({ id: "account-1", guildId: "guild-1" });
-  configured.store.readSellerCapabilities = async () => [];
-  const routes = createCommerceAdminRoutes({
-    services: configured,
-    discordBotToken: "fixture",
-    readCustomerAdminSession: async () => ({
-      user: { id: "session-outsider", discordUserId: "outsider", name: "Outsider" },
-    }),
-  });
-  for (const path of ["configure", "repair"]) {
-    const route = routes.find((r) => r.path === `/admin/api/commerce/game-access/${path}`);
-    assert.ok(route);
-    assert.deepEqual(route.access, { mode: "write", customerSessionOnly: true });
-    const response = await route.handler({
-      request: new Request(`https://example.test/admin/api/commerce/game-access/${path}`),
-      url: new URL("https://example.test"),
-      params: {},
-      query: undefined,
-      body: {
-        guildId: "guild-1",
-        offeringId: "offering",
-        targetId: "target",
-        allocationCeiling: 1,
-        acceptingSales: false,
-        id: "assignment",
-        reason: "Review reservation",
-      },
-    });
-    assert.equal(response.status, 403);
-  }
-});

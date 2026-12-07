@@ -23,7 +23,6 @@
       "route.memberVerification": { "gzipBytes": 50500 },
       "route.mentionProtection": { "gzipBytes": 46000 },
       "route.overview": { "gzipBytes": 12000 },
-      "route.wardogs": { "gzipBytes": 5000 },
       "route.wardogsCommunity": { "gzipBytes": 33000 },
       "route.playercount": { "gzipBytes": 42000 },
       "route.profile": { "gzipBytes": 12000 },

@@ -138,18 +138,3 @@ dispute evidence.
 
 Production Commerce remains disabled until platform, tax, legal, privacy, rehearsal, and controlled
 rollout approvals are complete.
-
-## WARDOGS reserved-access preparation
-
-**Safety → WARDOGS reserved access** prepares an optional benefit for a recurring offering on one
-server. Reserved-access network operations, new sales and grants remain disabled until the
-provider contract and controlled validation are approved. Server-list membership does not guarantee admission or queue priority.
-
-Eligible buyers must select an authenticated Steam account linked through this Guild's Platform
-Link panel. Billing, Discord role delivery, and reserved-access delivery are shown separately.
-Relinking does not transfer an existing benefit. HAF preserves reservations created outside HAF;
-verified HAF-managed entries retain a cleanup obligation when the last eligible purchase ends.
-
-Lost acknowledgements and unresolved removals remain visible for review. Stopping sales preserves
-approved cleanup; disabling or disconnecting the server stops its network traffic and requires
-manual follow-up. Do not independently repurpose entries managed by HAF.

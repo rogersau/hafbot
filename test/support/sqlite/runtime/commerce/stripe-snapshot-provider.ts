@@ -731,38 +731,6 @@ export class StripeCommerceSnapshotProvider implements CommerceSnapshotProvider 
         ),
       );
     const expiredCheckoutIds: string[] = [];
-    const gameCheckouts = await rows<ExistingRow>(
-      this.database,
-      `SELECT c.id,c.stripe_checkout_session_id FROM commerce_checkout_attempts c
-       JOIN commerce_game_selections gs ON gs.checkout_id=c.id
-       WHERE c.connected_account_id=? AND c.provider_terminal_at_ms IS NULL AND c.expires_at_ms<=?
-       AND c.stripe_checkout_session_id IS NOT NULL
-       AND NOT EXISTS(SELECT 1 FROM commerce_subscriptions s WHERE s.checkout_attempt_id=c.id)
-       ORDER BY c.expires_at_ms LIMIT 50`,
-      accountId,
-      now,
-    );
-    for (const checkout of gameCheckouts) {
-      const sessionId = stringValue(checkout.stripe_checkout_session_id);
-      if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) continue;
-      try {
-        const session = recordValue(
-          await this.stripe.requestForConnectedAccount(
-            accountId,
-            `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
-          ),
-        );
-        if (
-          session?.id === sessionId &&
-          session.mode === "subscription" &&
-          session.status === "expired" &&
-          session.payment_status === "unpaid"
-        )
-          expiredCheckoutIds.push(stringValue(checkout.id));
-      } catch {
-        /* Uncertain inventory does not abort independent financial reconciliation. */
-      }
-    }
     const connectedAccount = accountFromProvider(local.account, providerAccount, now);
     return {
       connectedAccount,

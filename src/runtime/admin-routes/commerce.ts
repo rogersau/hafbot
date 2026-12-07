@@ -1,4 +1,3 @@
-import { GameAccessError } from "../../commerce/game-access/model";
 import { z } from "zod";
 
 import type {
@@ -190,9 +189,6 @@ const brandingBody = z.object({
 });
 
 export interface CommerceAdminServices {
-  gameAccess?: ReturnType<
-    typeof import("../postgres/postgres-commerce-game-access-runtime").createGameAccessRuntime
-  >;
   store: Pick<
     CommerceStore,
     | "readConnectedAccountByGuild"
@@ -254,99 +250,6 @@ export function createCommerceAdminRoutes(
   options: CommerceAdminRoutesOptions,
 ): Array<Route<any, any, Response>> {
   return [
-    defineRoute({
-      method: "GET",
-      path: "/admin/api/commerce/game-access",
-      query: guildQuery,
-      access: commerceReadAccess,
-      handler: async ({ query, request }) => {
-        const services = requireServices(options.services);
-        const account = await requireGuildAccount(services, query.guildId);
-        const actor = await requireActorUserId(options, request);
-        if (!(await hasCommerceCapability(services, account.id, actor, "commerce.read")))
-          return forbidden();
-        return Response.json({
-          targets: (await services.gameAccess?.targets(query.guildId)) ?? [],
-          configurations: (await services.gameAccess?.store.configs(query.guildId)) ?? [],
-          assignments: (await services.gameAccess?.store.list(query.guildId)) ?? [],
-          readiness: services.gameAccess
-            ? await Promise.all(
-                (await services.gameAccess.store.configs(query.guildId)).map((c) =>
-                  services.gameAccess!.service.readiness(c.offeringId),
-                ),
-              )
-            : [],
-          salesEnabled: false,
-          notice:
-            "Provider validation is required before sales. List membership does not guarantee admission. Hard disconnect requires manual cleanup of outstanding access.",
-        });
-      },
-    }),
-    defineRoute({
-      method: "POST",
-      path: "/admin/api/commerce/game-access/configure",
-      body: z.object({
-        guildId,
-        workspaceId,
-        offeringId,
-        targetId: z.string().min(1),
-        allocationCeiling: z.number().int().min(1).max(2000),
-        acceptingSales: z.boolean(),
-      }),
-      access: commerceWriteAccess,
-      handler: async ({ body, request }) => {
-        const services = requireServices(options.services);
-        const account = await requireGuildAccount(services, body.guildId);
-        const actorId = await requireActorUserId(options, request);
-        if (
-          !(await hasCommerceCapability(services, account.id, actorId, "commerce.offerings.manage"))
-        )
-          return forbidden();
-        if (!services.gameAccess) throw new Error("commerce_reserved_access_unavailable");
-        try {
-          return Response.json(await services.gameAccess.service.configure({ ...body, actorId }));
-        } catch (error) {
-          if (error instanceof GameAccessError)
-            return Response.json({ error: error.message }, { status: 409 });
-          throw error;
-        }
-      },
-    }),
-    defineRoute({
-      method: "POST",
-      path: "/admin/api/commerce/game-access/repair",
-      body: z.object({
-        guildId,
-        workspaceId,
-        id: z.string().uuid(),
-        reason: z.string().trim().min(10).max(500),
-        handoff: z.boolean().optional(),
-      }),
-      access: commerceWriteAccess,
-      handler: async ({ body, request }) => {
-        const services = requireServices(options.services);
-        const account = await requireGuildAccount(services, body.guildId);
-        const actorId = await requireActorUserId(options, request);
-        if (
-          !(await hasCommerceCapability(
-            services,
-            account.id,
-            actorId,
-            "commerce.subscribers.manage",
-          ))
-        )
-          return forbidden();
-        if (!services.gameAccess) throw new Error("commerce_reserved_access_unavailable");
-        try {
-          await services.gameAccess.service.repair({ ...body, actorId });
-          return Response.json({ accepted: true });
-        } catch (error) {
-          if (error instanceof GameAccessError)
-            return Response.json({ error: error.message }, { status: 409 });
-          throw error;
-        }
-      },
-    }),
     defineRoute({
       method: "GET",
       path: "/admin/api/commerce",

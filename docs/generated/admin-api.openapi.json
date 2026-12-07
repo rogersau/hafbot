@@ -22670,23 +22670,10 @@
                             "type": "string"
                           },
                           "provider": {
-                            "enum": [
-                              "steam-web",
-                              "wardogs-rcon"
-                            ],
+                            "const": "steam-web",
                             "type": "string"
                           },
                           "providerServerId": {
-                            "type": "string"
-                          },
-                          "readiness": {
-                            "enum": [
-                              "ready",
-                              "dormant"
-                            ],
-                            "type": "string"
-                          },
-                          "readinessMessage": {
                             "type": "string"
                           },
                           "refreshIntervalMinutes": {
@@ -22748,43 +22735,6 @@
                         "type": "object"
                       },
                       "type": "array"
-                    },
-                    "wardogs": {
-                      "properties": {
-                        "enabled": {
-                          "type": "boolean"
-                        },
-                        "targets": {
-                          "items": {
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              },
-                              "ready": {
-                                "type": "boolean"
-                              },
-                              "reason": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "name",
-                              "ready"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "enabled",
-                        "targets"
-                      ],
-                      "type": "object"
                     }
                   },
                   "required": [
@@ -23556,10 +23506,7 @@
                     "type": "string"
                   },
                   "provider": {
-                    "enum": [
-                      "steam-web",
-                      "wardogs-rcon"
-                    ],
+                    "const": "steam-web",
                     "type": "string"
                   },
                   "providerServerId": {

@@ -9,8 +9,6 @@ const CLOCK_SKEW_SECONDS = 30;
 
 const PURPOSE_CODES = {
   "ban-case-complete": "b",
-  "ban-case-actions": "E",
-  "ban-case-enforcement": "F",
   "bot-defense-confirm": "c",
   "bot-defense-dismiss": "d",
   "image-rules-approve": "e",

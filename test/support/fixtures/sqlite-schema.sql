@@ -138,82 +138,12 @@ CREATE TABLE app_config (
   value TEXT NOT NULL
 );
 
-CREATE TABLE attendance_observation_reports (id TEXT PRIMARY KEY,guild_id TEXT NOT NULL,data TEXT NOT NULL);
-
-CREATE TABLE attendance_observation_runs (
- id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, target_id TEXT NOT NULL, generation INTEGER NOT NULL,
- active_target TEXT UNIQUE, revision INTEGER NOT NULL, lease TEXT, next_at_ms INTEGER NOT NULL,
- expires_at_ms INTEGER NOT NULL, delete_at_ms INTEGER NOT NULL, duplicates INTEGER NOT NULL DEFAULT 0,
- late INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL
-);
-
-CREATE TABLE attendance_observation_samples (
- id TEXT PRIMARY KEY,run_id TEXT NOT NULL,guild_id TEXT NOT NULL,target_id TEXT NOT NULL,
- generation INTEGER NOT NULL,slot INTEGER NOT NULL,claim_token TEXT NOT NULL,next_allowed_at_ms INTEGER NOT NULL,delete_at_ms INTEGER NOT NULL,data TEXT NOT NULL,
- UNIQUE(target_id,generation,slot)
-);
-
 CREATE TABLE ban_case_configs (
   guild_id TEXT PRIMARY KEY NOT NULL,
   enabled INTEGER NOT NULL DEFAULT 0,
   forum_channel_id TEXT,
   mod_role_ids_json TEXT NOT NULL DEFAULT '[]',
   updated_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE ban_case_confirmations (
-  id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, actor_id TEXT NOT NULL, expires_at_ms BIGINT NOT NULL, operation_id TEXT, data TEXT NOT NULL
-);
-
-CREATE TABLE ban_case_operation_projections (
-  id TEXT PRIMARY KEY REFERENCES ban_case_operations(id),
-  token TEXT NOT NULL, next_at_ms BIGINT NOT NULL, delivered_revision INTEGER NOT NULL,
-  data TEXT NOT NULL
-);
-
-CREATE TABLE ban_case_operational_incident_events (
-  id TEXT PRIMARY KEY NOT NULL,
-  incident_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_type TEXT NOT NULL CHECK (event_type IN ('opened', 'observed', 'severity_changed', 'remediation_started', 'remediation_succeeded', 'remediation_failed', 'resolved', 'reopened')),
-  observation_id TEXT,
-  reason_code TEXT,
-  safe_args_json TEXT NOT NULL,
-  correlation_id TEXT,
-  actor_user_id TEXT,
-  created_at_ms INTEGER NOT NULL,
-  UNIQUE (incident_id, observation_id)
-);
-
-CREATE TABLE ban_case_operational_incidents (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  incident_key TEXT NOT NULL,
-  feature TEXT NOT NULL CHECK (feature IN ('ban-cases')),
-  resource_kind TEXT NOT NULL,
-  resource_id TEXT NOT NULL,
-  condition TEXT NOT NULL,
-  severity TEXT NOT NULL CHECK (severity IN ('warning', 'error', 'critical')),
-  status TEXT NOT NULL CHECK (status IN ('open', 'resolved')),
-  summary_code TEXT NOT NULL,
-  safe_args_json TEXT NOT NULL,
-  remediation_code TEXT NOT NULL,
-  first_seen_at_ms INTEGER NOT NULL,
-  open_since_ms INTEGER NOT NULL,
-  last_seen_at_ms INTEGER NOT NULL,
-  resolved_at_ms INTEGER,
-  occurrence_count INTEGER NOT NULL DEFAULT 1,
-  last_correlation_id TEXT,
-  version INTEGER NOT NULL DEFAULT 1,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  UNIQUE (guild_id, incident_key)
-);
-
-CREATE TABLE ban_case_operations (
-  id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, physical_target TEXT NOT NULL,
-  subject TEXT NOT NULL, action TEXT NOT NULL, active INTEGER NOT NULL, revision INTEGER NOT NULL,
-  next_at_ms BIGINT NOT NULL, data TEXT NOT NULL
 );
 
 CREATE TABLE ban_case_sources (
@@ -803,18 +733,6 @@ CREATE TABLE commerce_financial_provider_actions (
   updated_at_ms INTEGER NOT NULL
 );
 
-CREATE TABLE commerce_game_assignments (
- id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
- physical_target TEXT NOT NULL, subject TEXT NOT NULL, slot INTEGER,
- generation INTEGER NOT NULL, revision INTEGER NOT NULL, next_at_ms BIGINT NOT NULL, data TEXT NOT NULL,
- UNIQUE(physical_target, subject), UNIQUE(physical_target, slot)
-);
-
-CREATE TABLE commerce_game_audit(id TEXT PRIMARY KEY,guild_id TEXT NOT NULL,created_at_ms BIGINT NOT NULL,data TEXT NOT NULL);
-
-CREATE TABLE commerce_game_fulfillments (offering_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, target_id TEXT NOT NULL, physical_target TEXT NOT NULL, origin TEXT NOT NULL, data TEXT NOT NULL);
-
-CREATE TABLE commerce_game_selections (checkout_id TEXT PRIMARY KEY, offering_id TEXT NOT NULL, buyer_id TEXT NOT NULL, assignment_id TEXT NOT NULL, data TEXT NOT NULL);
 
 CREATE TABLE commerce_guild_deletion_refund_reviews (
   id TEXT PRIMARY KEY NOT NULL,
@@ -2789,23 +2707,6 @@ CREATE TABLE user_preferences (
   updated_at_ms INTEGER NOT NULL
 );
 
-CREATE TABLE wardogs_budgets (
-  origin TEXT PRIMARY KEY,
-  token TEXT NOT NULL,
-  lease_until_ms INTEGER NOT NULL,
-  next_at_ms INTEGER NOT NULL,
-  data TEXT NOT NULL
-);
-
-CREATE TABLE wardogs_targets (
-  id TEXT PRIMARY KEY,
-  guild_id TEXT NOT NULL,
-  slot INTEGER NOT NULL CHECK (slot >= 0 AND slot < 5),
-  generation INTEGER NOT NULL CHECK (generation > 0),
-  data TEXT NOT NULL,
-  UNIQUE (guild_id, slot)
-);
-
 CREATE TABLE webhook_credentials (
   credential_id TEXT PRIMARY KEY NOT NULL,
   guild_id TEXT NOT NULL,
@@ -2882,40 +2783,11 @@ CREATE INDEX admin_feedback_notification_state ON admin_feedback (notification_s
 
 CREATE INDEX admin_feedback_reporter_created ON admin_feedback (reporter_user_id, created_at_ms);
 
-CREATE INDEX attendance_observation_due ON attendance_observation_runs(active_target,next_at_ms);
 
-CREATE INDEX attendance_observation_guild ON attendance_observation_runs(guild_id);
 
-CREATE INDEX attendance_observation_reports_guild ON attendance_observation_reports(guild_id);
 
-CREATE INDEX attendance_observation_samples_expiry ON attendance_observation_samples(delete_at_ms);
 
-CREATE INDEX attendance_observation_samples_guild ON attendance_observation_samples(guild_id);
 
-CREATE INDEX attendance_observation_samples_run ON attendance_observation_samples(run_id,slot);
-
-CREATE UNIQUE INDEX ban_case_operation_active ON ban_case_operations(physical_target, subject) WHERE active = 1;
-
-CREATE INDEX ban_case_operation_due ON ban_case_operations(active, next_at_ms);
-
-CREATE INDEX ban_case_operation_guild ON ban_case_operations(guild_id);
-
-CREATE INDEX ban_case_operational_incident_events_incident_created
-  ON ban_case_operational_incident_events (incident_id, created_at_ms DESC);
-
-CREATE INDEX ban_case_operational_incident_events_retention
-  ON ban_case_operational_incident_events (created_at_ms);
-
-CREATE INDEX ban_case_operational_incidents_guild_feature_status
-  ON ban_case_operational_incidents (guild_id, feature, status);
-
-CREATE INDEX ban_case_operational_incidents_guild_status_severity
-  ON ban_case_operational_incidents (guild_id, status, severity, last_seen_at_ms DESC);
-
-CREATE INDEX ban_case_operational_incidents_retention
-  ON ban_case_operational_incidents (status, resolved_at_ms);
-
-CREATE INDEX ban_case_projection_due ON ban_case_operation_projections(next_at_ms);
 
 CREATE INDEX ban_case_sources_by_guild
   ON ban_case_sources (guild_id, updated_at_ms DESC);
@@ -3053,14 +2925,6 @@ CREATE INDEX commerce_financial_provider_actions_due
 
 CREATE INDEX commerce_financial_provider_actions_workflow
   ON commerce_financial_provider_actions (workflow_type, workflow_id, status);
-
-CREATE INDEX commerce_game_audit_guild ON commerce_game_audit(guild_id,created_at_ms);
-
-CREATE INDEX commerce_game_due ON commerce_game_assignments(next_at_ms);
-
-CREATE INDEX commerce_game_guild ON commerce_game_assignments(guild_id);
-
-CREATE INDEX commerce_game_selection_assignment ON commerce_game_selections(assignment_id);
 
 CREATE INDEX commerce_guild_deletion_refund_reviews_pending
   ON commerce_guild_deletion_refund_reviews (status, created_at_ms);

@@ -1,5 +1,4 @@
 import type { Cache } from "../discord-json-cache";
-import type { WardogsService } from "../../wardogs/service";
 import { defineRoute, type Route } from "../admin-route-registry";
 import { guildScopedAccess } from "../admin-route-guards";
 import { type AdminAccess } from "../admin-access";
@@ -37,7 +36,6 @@ import type { BotGuild } from "../admin-discord-cache";
 import type {
   AdminGuildDirectoryEntry,
   AdminGuildDirectoryResponse,
-  AdminPermissionCheck,
   AdminPermissionCheckResponse,
   AdminPermissionDiagnosticsResponse,
   AdminPermissionFeature,
@@ -54,7 +52,6 @@ const ADMIN_PERMISSION_FEATURES = [
   "marketplace",
   "lfg",
   "player-count",
-  "wardogs",
   "server-levels",
   "evidence-vault",
   "mention-protection",
@@ -81,8 +78,6 @@ const diagnosticsQuerySchema = z.object({
 });
 
 export interface PermissionsAdminRoutesOptions {
-  wardogs?: WardogsService;
-  wardogsPlayerCountEnabled?: boolean;
   stores: RuntimeStores;
   adminAccess: AdminAccess;
   discordBotToken: string;
@@ -166,7 +161,6 @@ export function createPermissionsAdminRoutes(
               options.stores,
               options.discordBotToken,
               refreshDiscordCache,
-              options.wardogs,
             ),
           );
         } catch (error) {
@@ -218,8 +212,6 @@ export function createPermissionsAdminRoutes(
               options.discordBotToken,
               refreshDiscordCache,
               features,
-              options.wardogs,
-              options.wardogsPlayerCountEnabled,
             ),
           );
         } catch (error) {
@@ -292,38 +284,7 @@ async function buildAdminPermissionResponse(
   stores: RuntimeStores,
   discordBotToken: string,
   refreshDiscordCache: boolean,
-  wardogs?: WardogsService,
 ): Promise<AdminPermissionCheckResponse> {
-  if (feature === "wardogs") {
-    const targets = wardogs ? await wardogs.list(guildId) : [];
-    return {
-      guildId,
-      feature,
-      checks: wardogs
-        ? [
-            {
-              id: "wardogs-read-approval",
-              label: "WARDOGS read readiness",
-              status:
-                wardogs.setup().networkEnabled &&
-                targets.some(
-                  (target) =>
-                    target.credentialConfigured &&
-                    target.enabled &&
-                    !target.stale &&
-                    target.verifiedGeneration === target.generation,
-                )
-                  ? "ok"
-                  : "warning",
-              detail:
-                "Read access requires an encrypted password, both network switches, operator approval of this generation and a successful read test. Writes remain unavailable.",
-              remediation: "Open WARDOGS targets to configure or test read access.",
-            },
-          ]
-        : [],
-    };
-  }
-
   const config = await stores.blocklist.readConfig();
   const context = await getCachedGuildPermissionContext(
     guildId,
@@ -535,8 +496,6 @@ async function buildAdminPermissionDiagnosticsResponse(
   discordBotToken: string,
   refreshDiscordCache: boolean,
   features: FeatureFlags,
-  wardogs?: WardogsService,
-  wardogsPlayerCountEnabled = false,
 ): Promise<AdminPermissionDiagnosticsResponse> {
   const config = await stores.blocklist.readConfig();
   const context = await getCachedGuildPermissionContext(
@@ -594,27 +553,6 @@ async function buildAdminPermissionDiagnosticsResponse(
   return {
     guildId,
     checksByFeature: {
-      wardogs: wardogs
-        ? [
-            {
-              id: "wardogs-read-approval",
-              label: "WARDOGS read readiness",
-              status:
-                wardogs.setup().networkEnabled &&
-                (await wardogs.list(guildId)).some(
-                  (target) =>
-                    target.enabled &&
-                    !target.stale &&
-                    target.verifiedGeneration === target.generation,
-                )
-                  ? "ok"
-                  : "warning",
-              detail:
-                "Read access requires an encrypted password, both network switches, operator approval of this generation and a successful read test. Writes remain unavailable.",
-              remediation: "Open WARDOGS targets to configure or test read access.",
-            },
-          ]
-        : [],
       blocklist: features.blocklist ? buildBlocklistPermissionChecks(context) : [],
       "timed-roles": features.timedRoles ? buildTimedRolePermissionChecks(context, timedRoles) : [],
       tickets: features.tickets ? buildTicketPermissionChecks(context, ticketPanel) : [],
@@ -623,36 +561,12 @@ async function buildAdminPermissionDiagnosticsResponse(
         : [],
       lfg: features.lfg ? buildLfgPermissionChecks(context, lfgConfig) : [],
       "player-count": features.playerCount
-        ? [
-            ...buildPlayerCountPermissionChecks(
-              context,
-              playerCountServers
-                .map((server) => server.channelId)
-                .filter((id): id is string => id !== null),
-            ),
-            ...(await Promise.all(
-              playerCountServers
-                .filter((server) => server.provider === "wardogs-rcon")
-                .map(async (server): Promise<AdminPermissionCheck> => {
-                  const state = await wardogs?.statusReadiness(guildId, server.providerServerId);
-                  const ready = wardogsPlayerCountEnabled && state?.ready;
-                  return {
-                    id: `player-count-wardogs-${server.id}`,
-                    label: `${server.name}: WARDOGS read access`,
-                    status: ready ? "ok" : "warning",
-                    detail: !wardogsPlayerCountEnabled
-                      ? "WARDOGS Player Count is disabled by the HAF operator."
-                      : (state?.error ??
-                        (ready
-                          ? "Current target configuration has verified read approval."
-                          : "WARDOGS target is unavailable for this Guild.")),
-                    remediation: ready
-                      ? undefined
-                      : "Configure and verify the secure WARDOGS target before polling.",
-                  };
-                }),
-            )),
-          ]
+        ? buildPlayerCountPermissionChecks(
+            context,
+            playerCountServers
+              .map((server) => server.channelId)
+              .filter((id): id is string => id !== null),
+          )
         : [],
       "server-levels": features.serverLevels
         ? buildServerLevelsPermissionChecks(

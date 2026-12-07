@@ -175,7 +175,6 @@ export function createPublicRuntimeEndpoints(
     discordBotToken: options.discordBotToken,
     hafAdminGuildId: options.hafAdminGuildId,
     hafAdminRoleId: options.hafAdminRoleId,
-    attendanceObservations: options.attendanceObservations,
     verifyDiscordRequest: options.verifyDiscordRequest,
     stores: options.stores,
     gateway: options.gateway,

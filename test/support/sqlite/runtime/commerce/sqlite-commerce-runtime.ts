@@ -121,7 +121,6 @@ export function createSqliteCommerceRuntime(
 export function createSqliteCommerceBuyerRuntime(
   env: Env,
   premium: { isPremium(guildId: string): Promise<boolean> },
-  gameAccess?: import("../../../../../src/commerce/buyer-checkout").GameAccessCheckoutHooks,
 ): CommerceBuyerCheckoutService | null {
   if (!isCommerceFeatureEnabled(env)) return null;
   const config = readCommerceConfig(env);
@@ -147,7 +146,6 @@ export function createSqliteCommerceBuyerRuntime(
     safeguards,
     Date.now,
     () => crypto.randomUUID(),
-    gameAccess,
   );
 }
 

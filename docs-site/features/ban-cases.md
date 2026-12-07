@@ -136,16 +136,3 @@ The generated URL is currently the only inbound authentication. A documented pay
 ## Setup Check
 
 After saving, use **Setup check** to inspect the Forum, moderator roles, required permissions, and enabled sources. It does not accept a webhook or create a Ban Case.
-
-## Experimental WARDOGS server actions
-
-Server actions are separate from Mark Completed. Staff can explicitly request a ban or unban for
-one configured target, review the exact SteamID64 from the report, supply a reason, and confirm.
-The subject's ownership is not verified by the incoming report. Completed cases can still have
-explicit server actions without reopening the case.
-
-This is disabled preparation. A Guild Admin target opt-in and separate HAF operator contract
-approval are required; saving a password does not enable enforcement. Acknowledged requests are
-pending until server state is verified. Unknown outcomes show **needs-attention** and block
-contradictory actions. Staff can cancel only undispatched pending work. HAF never blindly repeats a
-command after a lost response, and unsent requests expire after 15 minutes.

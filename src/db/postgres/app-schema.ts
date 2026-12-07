@@ -2497,26 +2497,6 @@ export const oneTimeTokens = pgTable(
   (table) => [index("one_time_tokens_expires_at").on(table.expiresAtMs)],
 );
 
-export const wardogsTargets = pgTable(
-  "wardogs_targets",
-  {
-    id: text("id").primaryKey(),
-    guildId: text("guild_id").notNull(),
-    slot: bigInteger("slot").notNull(),
-    generation: bigInteger("generation").notNull(),
-    data: text("data").notNull(),
-  },
-  (table) => [uniqueIndex("wardogs_targets_guild_slot").on(table.guildId, table.slot)],
-);
-
-export const wardogsBudgets = pgTable("wardogs_budgets", {
-  origin: text("origin").primaryKey(),
-  token: text("token").notNull(),
-  leaseUntilMs: bigInteger("lease_until_ms").notNull(),
-  nextAtMs: bigInteger("next_at_ms").notNull(),
-  data: text("data").notNull(),
-});
-
 export const reactionRolePanels = pgTable(
   "reaction_role_panels",
   {

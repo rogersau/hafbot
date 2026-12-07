@@ -53,11 +53,6 @@ const FEATURE_SECTIONS: Array<{
     description: "Voice channel rename access for live count updates.",
   },
   {
-    feature: "wardogs",
-    label: "WARDOGS",
-    description: "Target credentials, secure connection approval, and read verification.",
-  },
-  {
     feature: "evidence-vault",
     label: "Evidence Vault",
     description: "Audit channel and access role checks.",
@@ -416,7 +411,6 @@ const TROUBLESHOOTING_PATHS: Record<AdminPermissionFeature, string> = {
   marketplace: "/admin/marketplace",
   lfg: "/admin/lfg",
   "player-count": "/admin/playercount",
-  wardogs: "/admin/wardogs",
   "server-levels": "/admin/server-levels",
   "evidence-vault": "/admin/evidence-vault",
   "managed-messages": "/admin/managed-messages",

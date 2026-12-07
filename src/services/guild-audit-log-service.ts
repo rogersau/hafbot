@@ -340,7 +340,6 @@ const EMBED_COLORS: Record<string, number> = {
   "player-count.server-delete": 0xed4245,
   "ban-case.create": 0xed4245,
   "ban-case.status-change": 0x2f855a,
-  "ban-case.server-action": 0xed4245,
   "member-verification.dm-sent": 0x5865f2,
   "member-verification.dm-undeliverable": 0xfee75c,
   "member-verification.dm-blocked": 0xed4245,
@@ -960,9 +959,7 @@ export async function postMemberAuditEvent(
     );
   } catch (error) {
     if (rethrow) throw error;
-    if (eventId === "ban-case.server-action")
-      console.error("Ban Case audit notification failed", { code: "notification_failed" });
-    else console.error("Failed to post Guild Audit Log member event", error);
+    console.error("Failed to post Guild Audit Log member event", error);
   }
 }
 

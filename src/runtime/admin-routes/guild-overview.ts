@@ -41,7 +41,6 @@ import { getGuildOverview } from "../../contracts/admin/cross-cutting";
 import { toIncidentView, type OperationalIncident } from "../../operations/incidents";
 import type { CommerceAdminServices } from "./commerce";
 import type { ConfiguredGameServer, ServerLevelConfig } from "../../server-levels/model";
-import type { WardogsService } from "../../wardogs/service";
 
 export interface GuildOverviewAdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
@@ -51,7 +50,6 @@ export interface GuildOverviewAdminRoutesOptions {
   ) => Promise<import("../../reputation/service").ReputationService>;
   stores: RuntimeStores;
   commerce?: CommerceAdminServices;
-  wardogs?: WardogsService;
 }
 
 export interface GuildOverviewSummaryInput {
@@ -81,10 +79,6 @@ export interface GuildOverviewSummaryInput {
   evidenceVault: EvidenceVaultConfig | null;
   imageRules: ImageRulesConfig | null;
   playerCount: PlayerCountServer[];
-  wardogs?: {
-    networkEnabled: boolean;
-    targets: Awaited<ReturnType<WardogsService["list"]>>;
-  } | null;
   serverLevels?: { config: ServerLevelConfig | null; servers: ConfiguredGameServer[] };
   webhooks: WebhookProxyConfig[];
   whiteLabelBot: WhiteLabelBot | null;
@@ -136,7 +130,6 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "member-verification",
   "player-count",
   "wardogs-community",
-  "wardogs",
   "webhooks",
   "ban-cases",
   "white-label-bot",
@@ -642,34 +635,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
     },
   },
   {
-    id: "wardogs",
-    label: "WARDOGS targets",
-    path: "/admin/wardogs",
-    premiumGated: false,
-    summarize: (input) => {
-      const targets = input.wardogs?.targets ?? [];
-      if (targets.length === 0) {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      const readable =
-        input.wardogs?.networkEnabled === true &&
-        targets.some(
-          (target) =>
-            target.credentialConfigured &&
-            target.enabled &&
-            !target.stale &&
-            target.verifiedGeneration === target.generation,
-        );
-      return {
-        status: "configured",
-        detail: `${pluralize(targets.length, "target", "targets")} ${
-          readable ? "verified" : "prepared; network reads disabled or unverified"
-        }`,
-        readiness: readable ? "enabled" : "ready_disabled",
-      };
-    },
-  },
-  {
     id: "webhooks",
     label: "Webhooks",
     path: "/admin/webhooks",
@@ -914,7 +879,6 @@ export function createGuildOverviewAdminRoutes(
           evidenceVaultConfig,
           imageRulesConfig,
           playerCountServers,
-          wardogs,
           serverLevelConfig,
           serverLevelServers,
           webhookProxyConfigs,
@@ -949,11 +913,6 @@ export function createGuildOverviewAdminRoutes(
           options.stores.evidenceVault.readConfig(guildId),
           options.stores.imageRules.readConfig(guildId),
           options.stores.playerCount.listPlayerCountServers(guildId),
-          options.wardogs
-            ? Promise.all([options.wardogs.setup(), options.wardogs.list(guildId)]).then(
-                ([setup, targets]) => ({ networkEnabled: setup.networkEnabled, targets }),
-              )
-            : Promise.resolve(null),
           options.stores.serverLevels?.readConfig(guildId) ?? Promise.resolve(null),
           options.stores.serverLevels?.listConfiguredGameServers(guildId) ?? Promise.resolve([]),
           options.stores.webhookProxy.listWebhookProxyConfigs(guildId),
@@ -1055,7 +1014,6 @@ export function createGuildOverviewAdminRoutes(
           evidenceVault: evidenceVaultConfig,
           imageRules: imageRulesConfig,
           playerCount: playerCountServers,
-          wardogs,
           serverLevels: { config: serverLevelConfig, servers: serverLevelServers },
           webhooks: webhookProxyConfigs,
           whiteLabelBot,

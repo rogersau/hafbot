@@ -80,11 +80,7 @@ export function composeApplicationServices(
     productAnalytics: input.productAnalytics,
     reportOperationalEvent: input.reportOperationalEvent ?? reportOperationalEvent,
     serverLevelsEnabled: features.serverLevels,
-    wardogs: input.wardogs,
-    banEnforcementStore: input.banEnforcementStore,
-    banIncidentStore: input.banIncidentStore,
     banCasesEnabled: features.banCases,
-    wardogsPlayerCountEnabled: input.wardogsPlayerCountEnabled,
     playerCountEnabled: features.playerCount,
   });
   return { ...services, gatewayService };
