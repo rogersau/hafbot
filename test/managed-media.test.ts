@@ -12,7 +12,7 @@ import {
   parseManagedMediaPath,
 } from "../src/managed-media";
 import { createPublicWebRoutes } from "./helpers/runtime-endpoint-requests";
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { ALL_FEATURES_ENABLED } from "../src/runtime/features";
 import { createSqlitePublicManagedMediaStore } from "./support/sqlite/runtime/sqlite-public-managed-media-store";
 import { createPortablePublicManagedMediaStore } from "../src/runtime/portable-blob-stores";
@@ -166,6 +166,7 @@ test("Managed Media Admin API uploads through the typed Managed Messages contrac
   const { objects, store } = createBlobStore();
   const registeredMedia: Array<{ guildId: string; filename: string }> = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: {} as never,
     discordBotToken: "token",
     services: {

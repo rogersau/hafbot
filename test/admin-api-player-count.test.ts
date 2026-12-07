@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { PlayerCountService } from "../src/services/player-count-service";
 import { createPlayerCountStatusProviderResolver } from "../src/services/player-count-status-provider";
 import { createSteamWebPlayerCountStatusProvider } from "../src/services/steam-web-player-count-status-provider";
@@ -42,6 +42,7 @@ test("POST /admin/api/player-count/test returns a snapshot without workspaceId",
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStoresWithServer(),
       discordBotToken: "token",
       services: createServicesWithServer(),
@@ -80,6 +81,7 @@ test("POST /admin/api/player-count/test returns the error on a failed reachabili
 
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: createStoresWithServer(),
       discordBotToken: "token",
       services: createServicesWithServer(),
@@ -109,6 +111,7 @@ test("POST /admin/api/player-count/test returns the error on a failed reachabili
 
 test("POST /admin/api/player-count/test returns 404 for an unknown server", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStoresWithServer(),
     discordBotToken: "token",
     services: createServicesWithServer(),
@@ -132,6 +135,7 @@ test("POST /admin/api/player-count/test returns 404 for an unknown server", asyn
 
 test("POST /admin/api/player-count/server returns JSON 500 when the store throws", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(),
     guildResources: createPermissiveGuildResourceValidator(),
     discordBotToken: "token",
@@ -234,6 +238,7 @@ test("POST /admin/api/player-count/delete scopes deletion, cleanup, and audit to
     },
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: fixture.stores,
     discordBotToken: "token",
     services: { playerCountService },
@@ -280,6 +285,7 @@ test("POST /admin/api/player-count/delete scopes deletion, cleanup, and audit to
 test("Player Count admin APIs reject Free guilds", async () => {
   const stores = createStoresWithServer("free");
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
     services: createServicesWithServer(),

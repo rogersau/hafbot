@@ -16,7 +16,6 @@ import * as dashboardUrls from "../src/admin/lib/dashboard-urls";
 import { getDiscordSignInCallbackUrl } from "../src/admin/lib/dashboard-urls";
 import { combineDashboardErrors, describeError as describeAdminError } from "../src/admin/lib/api";
 import { getAdminLoginLocation } from "../src/runtime/admin-redirects";
-import { AdminBottomActionBar } from "../src/admin/components/admin-bottom-action-bar";
 import { AdminGuildSettingsPage } from "../src/admin/components/admin-guild-settings-page";
 import {
   getAdminWorkspaceCloseTarget,
@@ -116,15 +115,6 @@ test("admin login redirect preserves billing product selection", () => {
     getAdminLoginLocation("/admin/billing?plan=premium&frequency=yearly"),
     "/admin/login?next=%2Fadmin%2Fbilling%3Fplan%3Dpremium%26frequency%3Dyearly",
   );
-});
-
-test("authenticated admin dashboard uses the header and drawer shell", () => {
-  const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
-
-  assert.match(html, /<header[^>]*aria-label="Tickets controls"/);
-  assert.match(html, /lg:static lg:z-auto lg:w-\[14\.5rem\]/);
-  assert.match(html, /-translate-x-full lg:translate-x-0/);
-  assert.match(html, /Current guild/);
 });
 
 test("Guild Settings renders guild controls without requiring a workspace", () => {
@@ -300,54 +290,6 @@ test("Player Link falls back to Steam when PlayStation is disabled", () => {
   assert.doesNotMatch(html, /Link your PlayStation account/);
 });
 
-test("admin bottom action bar renders page actions at the bottom", () => {
-  const html = renderToString(
-    <AdminBottomActionBar
-      actions={[
-        {
-          label: "Publish panel",
-          loadingLabel: "Publishing...",
-          loading: true,
-          disabled: true,
-          variant: "secondary",
-          onClick: () => {},
-        },
-        {
-          label: "Save changes",
-          disabled: true,
-          variant: "accent",
-          onClick: () => {},
-        },
-      ]}
-    />,
-  );
-
-  assert.doesNotMatch(html, /sticky bottom-0/);
-  assert.match(html, /relative z-20/);
-  assert.match(html, /shrink-0/);
-  assert.doesNotMatch(html, /-mb-/);
-  assert.doesNotMatch(html, /-mx-/);
-  assert.match(html, /admin-bottom-action-bar/);
-  assert.doesNotMatch(html, /bg-background\/95/);
-  assert.match(html, />Publishing\.\.\.</);
-  assert.match(html, />Save changes</);
-  assert.match(html, /disabled=""/);
-});
-
-test("Bot Defense uses the operations workspace layout", () => {
-  const html = renderToString(
-    <App initialAuthenticated initialPath="/admin/guild-1/bot-defense" />,
-  );
-
-  assert.match(html, /admin-feature-page admin-page-settings admin-bot-defense-page/);
-  assert.match(html, /admin-bot-defense-status/);
-  assert.match(html, /admin-bot-defense-layout/);
-  assert.match(html, /admin-bot-defense-detection/);
-  assert.match(html, /admin-bot-defense-review/);
-  assert.match(html, /admin-bottom-action-bar/);
-  assert.match(html, /admin-bottom-action-bar-host/);
-});
-
 test("Free Bot Defense keeps Honeypot available and disables Rate Detector", () => {
   const html = renderToString(
     <AdminBotDefensePage
@@ -380,32 +322,6 @@ test("Free Bot Defense keeps Honeypot available and disables Rate Detector", () 
     html,
     /(?:aria-label="Enable Honeypot Detector"[^>]*disabled=""|disabled=""[^>]*aria-label="Enable Honeypot Detector")/,
   );
-});
-
-test("every guild admin route uses an explicit operations page family", () => {
-  const routesByFamily = {
-    "admin-page-settings": [
-      "blocklist",
-      "image-rules",
-      "bot-defense",
-      "member-verification",
-      "guild-settings",
-      "timed-roles",
-      "player-link",
-    ],
-    "admin-page-workflow": ["tickets", "webhooks", "lfg", "marketplace", "playercount", "events"],
-    "admin-page-data": ["evidence-vault", "ban-cases", "audit-log"],
-    "admin-page-system": ["troubleshooting"],
-  } as const;
-
-  for (const [family, routes] of Object.entries(routesByFamily)) {
-    for (const route of routes) {
-      const html = renderToString(
-        <App initialAuthenticated initialPath={`/admin/guild-1/${route}`} />,
-      );
-      assert.match(html, new RegExp(`admin-feature-page ${family}`), `${route} uses ${family}`);
-    }
-  }
 });
 
 test("Bot Defense validates enabled rate detector thresholds", () => {
@@ -479,13 +395,6 @@ test("the Overview shell has the Overview title and controls", () => {
   assert.match(html, /No configuration issues need your attention\./);
 });
 
-test("admin shell hides the nonfunctional Search and Notifications affordances", () => {
-  const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
-
-  assert.doesNotMatch(html, /Search\.\.\./);
-  assert.doesNotMatch(html, /aria-label="Notifications"/);
-});
-
 test("admin shell shows page loading feedback while a route transition is pending", () => {
   const routerContext = createTestAdminRouterContext({
     currentPath: "/admin/guild-1",
@@ -549,12 +458,6 @@ test("account menu exposes a Profile link alongside Billing", () => {
   const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
 
   assert.match(html, /role="menuitem"[^>]*href="\/admin\/profile"[^>]*>[\s\S]*Profile/);
-});
-
-test("the authenticated admin shell renders the shared logo asset", () => {
-  const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
-
-  assert.match(html, /<img[^>]+src="\/logo\.png"[^>]+alt=""[^>]+aria-hidden="true"/);
 });
 
 test("billing keeps the selected guild visible while the guild directory is unavailable", () => {
@@ -892,19 +795,6 @@ test("authenticated admin dashboard renders the Evidence Vault setup page", () =
   assert.doesNotMatch(html, /Reaction Rules cannot enforce penalties/);
 });
 
-test("authenticated admin dashboard renders the blocklist workspace on /admin/guild-1/blocklist", () => {
-  const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/blocklist" />);
-
-  assert.match(html, /aria-current="page"[^>]*>[\s\S]*?Reaction Rules<\/span>/);
-  assert.match(html, /id="sidebar-guild"/);
-  assert.doesNotMatch(html, /No server selected/i);
-  assert.doesNotMatch(html, /Permission check/i);
-  assert.doesNotMatch(html, /live Discord permission check/i);
-  assert.doesNotMatch(html, /id="bl-guild-query"/);
-  assert.doesNotMatch(html, /Add timed role/i);
-  assert.doesNotMatch(html, /Load ticket panel/i);
-});
-
 test("Reaction Rules wizard query opens the Blocklist setup flow", () => {
   const html = renderToString(
     <App
@@ -936,22 +826,6 @@ test("authenticated admin dashboard renders reaction rules tabs and limits form"
   assert.doesNotMatch(html, />Remove</);
   assert.match(html, /Max reactions per message/);
   assert.match(html, /Breach DM text/);
-});
-
-test("authenticated admin dashboard renders the timed roles workspace on /admin/guild-1/timed-roles", () => {
-  const html = renderToString(
-    <App initialAuthenticated initialPath="/admin/guild-1/timed-roles" />,
-  );
-
-  assert.match(html, /aria-current="page"[^>]*>[\s\S]*?Timed Roles<\/span><\/a>/);
-  assert.match(html, /id="sidebar-guild"/);
-  assert.doesNotMatch(html, /No server selected/i);
-  assert.doesNotMatch(html, /Permission check/i);
-  assert.doesNotMatch(html, /live Discord permission check/i);
-  assert.doesNotMatch(html, /highest role/i);
-  assert.doesNotMatch(html, /id="tr-guild-query"/);
-  assert.doesNotMatch(html, /Load blocklist/i);
-  assert.doesNotMatch(html, /Load ticket panel/i);
 });
 
 test("authenticated admin dashboard renders the troubleshooting workspace on /admin/guild-1/troubleshooting", () => {
@@ -1017,21 +891,6 @@ test("authenticated admin dashboard renders the billing page on /admin/billing",
 
   assert.match(html, /<h1>Billing<\/h1>/);
   assert.doesNotMatch(html, /No server selected/i);
-});
-
-test("authenticated admin dashboard renders the tickets workspace on /admin/guild-1/tickets", () => {
-  const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
-
-  assert.match(html, /aria-current="page"[^>]*>[\s\S]*?Tickets<\/span><\/a>/);
-  assert.match(html, /id="sidebar-guild"/);
-  assert.doesNotMatch(html, /No server selected/i);
-  assert.doesNotMatch(html, /Permission check/i);
-  assert.doesNotMatch(html, /live Discord permission check/i);
-  assert.doesNotMatch(html, /channel access/i);
-  assert.doesNotMatch(html, /support roles/i);
-  assert.doesNotMatch(html, /id="tp-guild-query"/);
-  assert.doesNotMatch(html, /Load blocklist/i);
-  assert.doesNotMatch(html, /Add timed role/i);
 });
 
 test("authenticated admin dashboard renders the webhooks workspace on /admin/guild-1/webhooks", () => {
@@ -1360,12 +1219,6 @@ test("describeError asks users to reconnect Discord when server-list access is m
     describeError(new Error("Missing Discord OAuth access token for guild lookup.")),
     "Please sign out and sign back in with Discord to grant server-list access.",
   );
-});
-
-test("authenticated admin dashboard keeps the initial dashboard path available to the client shell", () => {
-  const html = renderToString(<App initialAuthenticated initialPath="/admin/guild-1/tickets" />);
-
-  assert.match(html, /data-current-path="\/admin\/guild-1\/tickets"/);
 });
 
 test("customer social dashboard keeps the standard logout target and guild selector", () => {

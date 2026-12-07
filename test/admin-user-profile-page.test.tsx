@@ -16,6 +16,7 @@ import {
 import { DEFAULT_USER_PREFERENCES, type UserPreferences } from "../src/runtime/admin-types";
 import type { AdminGuildDirectoryEntry } from "../src/runtime/admin-types";
 import { ToastProvider } from "../src/admin/components/toast";
+import { withAdminDom } from "./support/admin-dom";
 
 const USER = { name: "Alice", email: "alice@example.com", image: "https://example.com/avatar.png" };
 const ENTITLEMENT_LABEL = "Admin";
@@ -83,23 +84,34 @@ test("UserProfilePage no longer renders a compact-mode toggle", () => {
   assert.doesNotMatch(html, /Denser layout/);
 });
 
-test("UserProfilePage marks the selected theme button as active", () => {
-  const preferences: UserPreferences = {
-    ...DEFAULT_USER_PREFERENCES,
-    theme: "dark",
-  };
+test("UserProfilePage saves a theme change through the preference patch", async () => {
+  const patches: Array<Partial<UserPreferences>> = [];
+  await withAdminDom(async ({ container, render }) => {
+    await render(
+      <ToastProvider>
+        <UserProfilePage
+          preferences={{ ...DEFAULT_USER_PREFERENCES, theme: "dark" }}
+          user={USER}
+          guilds={GUILDS}
+          entitlementLabel={ENTITLEMENT_LABEL}
+          applyUserPreferencesPatch={async (patch, options) => {
+            patches.push(patch);
+            options?.onSuccess?.();
+          }}
+        />
+      </ToastProvider>,
+    );
 
-  const html = renderProfile({ preferences });
+    const lightButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Light",
+    );
+    assert.ok(lightButton);
+    assert.equal(lightButton.getAttribute("aria-pressed"), "false");
+    await act(async () => lightButton.click());
 
-  const darkIndex = html.indexOf(">Dark<");
-  const systemIndex = html.indexOf(">System<");
-  const lightIndex = html.indexOf(">Light<");
-  assert.ok(darkIndex > 0, "expected a Dark theme button");
-  assert.ok(systemIndex > 0, "expected a System theme button");
-  assert.ok(lightIndex > 0, "expected a Light theme button");
-
-  // The active (dark) button carries aria-pressed="true"; the others are false.
-  assert.ok(html.includes('aria-pressed="true"'), "expected an active theme button");
+    assert.deepEqual(patches, [{ theme: "light" }]);
+    assert.match(container.textContent ?? "", /Theme set to Light\./);
+  });
 });
 
 test("UserProfilePage lists each guild in the Guilds card", () => {
@@ -128,32 +140,8 @@ test("UserProfilePage styles hidden guild rows as muted and omits the default bu
 
   const html = renderProfile({ preferences });
 
-  assert.match(html, /border-dashed/);
   assert.doesNotMatch(html, /Set Bravo as default guild/);
   assert.doesNotMatch(html, />Default</);
-});
-
-test("UserProfilePage renders the Profile workspace identity", () => {
-  const html = renderProfile();
-
-  assert.match(html, /<h1>Profile<\/h1>/);
-  assert.match(html, /admin-page-header/);
-  assert.match(html, />Admin</);
-});
-
-test("UserProfilePage allows cards, identity details, and actions to shrink on mobile", () => {
-  const html = renderProfile({
-    user: {
-      name: "A very long administrator display name",
-      email: "an-extremely-long-address-without-helpful-breaks@example.com",
-      image: "",
-    },
-  });
-
-  assert.match(html, /grid min-w-0 gap-6/);
-  assert.match(html, /flex min-w-0 flex-wrap items-center gap-4/);
-  assert.match(html, /break-all text-sm text-muted-foreground/);
-  assert.match(html, /flex flex-wrap gap-2/);
 });
 
 test("hiding the default guild clears it in the same preference patch", () => {

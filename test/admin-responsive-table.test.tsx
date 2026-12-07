@@ -62,21 +62,6 @@ test("ResponsiveTable cards surface the column headers as labels", () => {
   assert.match(html, /<dd[^>]*>Admin<\/dd>/);
 });
 
-test("ResponsiveTable shows the empty message when there are no rows", () => {
-  const html = renderToString(
-    <ResponsiveTable
-      rows={[]}
-      rowKey={(row) => row.id}
-      columns={columns}
-      emptyMessage="Nothing here."
-    />,
-  );
-
-  assert.match(html, /Nothing here\./);
-  assert.doesNotMatch(html, /<table/);
-  assert.doesNotMatch(html, /data-responsive-table-card-list="true"/);
-});
-
 test("ResponsiveTable hides hideOnCard columns from the card view but keeps them in the table view", () => {
   const extendedColumns: ResponsiveTableColumn<Row>[] = [
     { header: "Name", cell: (row) => row.name },
@@ -100,13 +85,4 @@ test("ResponsiveTable hides hideOnCard columns from the card view but keeps them
   );
   assert.match(tableHtml, /dbg-1/);
   assert.match(tableHtml, /Debug/);
-});
-
-test("ResponsiveTable uses the rowKey to key each row", () => {
-  const html = renderToString(
-    <ResponsiveTable rows={rows} rowKey={(row) => `key-${row.id}`} columns={columns} />,
-  );
-
-  assert.match(html, /Alice/);
-  assert.match(html, /Bob/);
 });

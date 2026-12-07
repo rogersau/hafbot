@@ -1,5 +1,23 @@
 import { DEFAULT_MARKETPLACE_NOTICE_EMBED } from "../../src/marketplace-config";
 
+// The legacy fake only models stores that existing Gateway and interaction
+// tests exercise. Reads from these tables are deliberately empty because the
+// corresponding services treat "no row" as their default state. Keep this list
+// explicit so a query against any other table fails instead of silently
+// returning an empty result.
+const UNMODELLED_READ_TABLES = new Set([
+  "bot_defense_configs",
+  "guild_audit_log_configs",
+  "guild_service_suspensions",
+  "image_rules_configs",
+  "known_guilds",
+  "product_analytics_preferences",
+  "reaction_limit_configs",
+  "server_level_configs",
+  "suggestions",
+  "white_label_bots",
+]);
+
 type LegacyCommunityStoreFetch = (
   input: Request | string | URL,
   init?: RequestInit,
@@ -484,7 +502,15 @@ export function createLegacyCommunityStoreDatabase(
       } as T;
     }
 
-    return null;
+    if (
+      normalizedSql.includes("from lfg_voice_channels") &&
+      normalizedSql.includes("lfg_voice_channels.guild_id = ?") &&
+      normalizedSql.includes("lfg_voice_channels.post_id = ?")
+    ) {
+      return null;
+    }
+
+    throw unexpectedLegacyQuery("first()", normalizedSql, args);
   }
 
   async function executeAll<T>(sql: string, args: unknown[]): Promise<{ results: T[] }> {
@@ -735,7 +761,18 @@ export function createLegacyCommunityStoreDatabase(
       };
     }
 
-    return { results: [] };
+    if (isUnmodelledRead(normalizedSql)) {
+      return { results: [] };
+    }
+
+    if (
+      normalizedSql.includes("from ticket_instances") &&
+      normalizedSql.includes("ticket_instances.staff_thread_id = ?")
+    ) {
+      return { results: [] };
+    }
+
+    throw unexpectedLegacyQuery("all()", normalizedSql, args);
   }
 
   async function executeRun(sql: string, args: unknown[]): Promise<{ success: true }> {
@@ -1606,7 +1643,17 @@ export function createLegacyCommunityStoreDatabase(
       return { success: true };
     }
 
-    return { success: true };
+    // The legacy fake does not model Guild install history or reaction-limit
+    // cleanup. These writes are intentionally accepted without persistence.
+    if (normalizedSql.includes("insert into known_guilds")) {
+      return { success: true };
+    }
+
+    if (normalizedSql.includes("delete from gateway_reaction_limit_mutations")) {
+      return { success: true };
+    }
+
+    throw unexpectedLegacyQuery("run()", normalizedSql, args);
   }
 
   async function executeRaw(sql: string, args: unknown[]): Promise<Array<Record<string, unknown>>> {
@@ -1760,7 +1807,7 @@ function defaultResponse(input: string, init?: RequestInit): Response {
     return Response.json({ ticketNumber: 1 });
   }
 
-  return Response.json({ ok: true });
+  throw new Error(`Unexpected legacy community store request: ${method} ${url.pathname}`);
 }
 
 function parseJson<T>(value: unknown, fallback: T): T {
@@ -1895,6 +1942,15 @@ function mapSteamLink(link: any) {
   };
 }
 
+function isUnmodelledRead(normalizedSql: string): boolean {
+  return [...UNMODELLED_READ_TABLES].some((table) => normalizedSql.includes(`from ${table}`));
+}
+
+function unexpectedLegacyQuery(operation: string, normalizedSql: string, args: unknown[]): Error {
+  const values = args.length > 0 ? ` args=${JSON.stringify(args)}` : "";
+  return new Error(`Unexpected legacy community store ${operation}: ${normalizedSql}${values}`);
+}
+
 function normalizeSql(sql: string): string {
   return sql.replace(/["`]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -1939,6 +1995,18 @@ function rowToSelectedValues(sql: string, row: Record<string, unknown>): unknown
 
   if (normalizedSql.includes("from lfg_voice_channels")) {
     return [row.guild_id, row.post_id, row.channel_id, row.created_at_ms, row.updated_at_ms];
+  }
+
+  if (normalizedSql.includes("from guild_blocked_emojis")) {
+    return [row.guild_id, row.normalized_emoji];
+  }
+
+  if (normalizedSql.includes("from guild_settings")) {
+    return [row.guild_id, row.moderation_enabled, row.channel_mode, row.channel_ids_json];
+  }
+
+  if (normalizedSql.includes("from app_config")) {
+    return [row.key, row.value];
   }
 
   if (normalizedSql.includes("from guild_notification_channels")) {
@@ -2087,7 +2155,7 @@ function rowToSelectedValues(sql: string, row: Record<string, unknown>): unknown
     return [row.guild_id, row.tier, row.plan, row.updated_at_ms];
   }
 
-  return Object.values(row);
+  throw unexpectedLegacyQuery("raw()", normalizedSql, []);
 }
 
 function selectValues(normalizedSql: string, columns: Record<string, unknown>): unknown[] {

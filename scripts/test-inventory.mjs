@@ -34,6 +34,7 @@ export function getTestInventory(cwd = process.cwd()) {
     ),
     build: files.filter((file) => classifyTest(file) === "build"),
     architecture: files.filter((file) => classifyTest(file) === "architecture"),
+    postgres: files.filter((file) => classifyTest(file) === "postgres"),
     unassigned,
     duplicateAssignments,
   };
@@ -89,6 +90,12 @@ export function listArchitectureTestPaths({
     .sort();
 }
 
+export function listPostgresTestPaths({ cwd = process.cwd(), compiledRoot = "dist-tests" } = {}) {
+  return getTestInventory(cwd)
+    .postgres.map((file) => join(compiledRoot, file.replace(/\.(?:ts|tsx)$/, ".js")))
+    .sort();
+}
+
 function classifyTest(file) {
   if (
     [
@@ -99,6 +106,9 @@ function classifyTest(file) {
     ].includes(file)
   )
     return "build";
+  if (file.startsWith(`test${sep}postgres-`) && file.endsWith(".test.ts")) {
+    return "postgres";
+  }
   if (
     file.startsWith(`test${sep}`) &&
     [
@@ -108,6 +118,8 @@ function classifyTest(file) {
       "tenant-delete-architecture.test.ts",
       "persistence-runtime-ddl-architecture.test.ts",
       "native-runtime-architecture.test.ts",
+      "commerce-architecture.test.ts",
+      "member-verification-architecture.test.ts",
     ].includes(file.slice(`test${sep}`.length))
   ) {
     return "architecture";
@@ -157,7 +169,6 @@ const INTEGRATION_TESTS = new Set([
   "test/cloudflare-timed-role-rbac-store.test.ts",
   "test/cloudflare-user-preferences-store.test.ts",
   "test/cloudflare-webhook-proxy-store.test.ts",
-  "test/gateway-bot-orchestration.test.ts",
   "test/gateway-event-dispatcher.test.ts",
   "test/gateway-protocol.test.ts",
   "test/queue-delivery.test.ts",

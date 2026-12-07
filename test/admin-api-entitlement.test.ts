@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 // @ts-ignore -- The worker typecheck config omits Node built-ins and full node:test types conflict with Workers globals; tsconfig.tests provides the runtime test types.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { getGuildEntitlementLimits } from "../src/types";
 
 test("GET /admin/api/entitlement returns tier, limits, supportInvite, and R2 usage for free guild", async () => {
   const usageCalls: string[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       readGuildEntitlement: async (guildId: string) => ({ guildId, tier: "free", updatedAtMs: 0 }),
       getGuildUsageBytes: async (guildId: string) => {
@@ -44,6 +45,7 @@ test("GET /admin/api/entitlement returns tier, limits, supportInvite, and R2 usa
 
 test("GET /admin/api/entitlement returns tier, limits, and null supportInvite when not configured", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       readGuildEntitlement: async (guildId: string) => ({
         guildId,
@@ -72,6 +74,7 @@ test("GET /admin/api/entitlement returns tier, limits, and null supportInvite wh
 
 test("GET /admin/api/entitlement requires guildId", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(),
     discordBotToken: "token",
   });
@@ -136,6 +139,7 @@ test("GET /admin/api/entitlement returns 403 when authorization is forbidden", a
 
 test("GET /admin/api/entitlement returns free tier when guildEntitlements store returns free", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(),
     discordBotToken: "token",
   });

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Tests compile through tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import type { RuntimeStores } from "../src/runtime/app-types";
 import { createSqliteOneTimeTokenStore } from "./support/sqlite/runtime/sqlite-one-time-token-store";
 import { SqliteD1Database } from "./support/sqlite-d1-database";
@@ -140,6 +140,7 @@ test("channel permission copy keeps consumption final after a lost Discord respo
     readCustomerAdminSession: async () => ({
       user: { id: "session", discordUserId: actorId, name: "Admin" },
     }),
+    adminAccess: allowAllAdminAccess,
   };
   try {
     const handler = createAdminApiHandler(options);
@@ -182,6 +183,7 @@ for (const checkpoint of ["concurrent apply", "lost consumption acknowledgement"
       readCustomerAdminSession: async () => ({
         user: { id: "session", discordUserId: actorId, name: "Admin" },
       }),
+      adminAccess: allowAllAdminAccess,
     };
     try {
       const handler = createAdminApiHandler(options);
@@ -265,6 +267,7 @@ test("channel permission copy rechecks Discord authority without consuming a den
     readCustomerAdminSession: async () => ({
       user: { id: "session", discordUserId: actorId, name: "Admin" },
     }),
+    adminAccess: allowAllAdminAccess,
   };
   try {
     const previewResponse = await request(createAdminApiHandler(options), "preview", {
@@ -296,6 +299,7 @@ test("channel permission copy rejects stale Discord state without mutation", asy
   const originalFetch = globalThis.fetch;
   globalThis.fetch = discordFetch(patches, state);
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: routeStores(),
     discordBotToken: "token",
     discordBotUserId: botId,
@@ -335,6 +339,7 @@ test("channel permission copy lets the central Admin mapper handle Discord rate 
       headers: { "content-type": "application/json", "retry-after": "2" },
     })) as typeof fetch;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: routeStores(),
     discordBotToken: "token",
     discordBotUserId: botId,
@@ -372,6 +377,7 @@ test("preview uses Guild permissions when copied bits are denied on the target",
     sourceOverwrites: [{ id: guildId, type: 0, allow: String(copiedBits), deny: "0" }],
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: routeStores(),
     discordBotToken: "token",
     discordBotUserId: botId,
@@ -405,6 +411,7 @@ test("preview and apply preserve HAF Bot recovery access explicitly", async () =
     sourceOverwrites: [{ id: guildId, type: 0, allow: "0", deny: String(required) }],
   });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: routeStores(),
     discordBotToken: "token",
     discordBotUserId: botId,

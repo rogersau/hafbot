@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import type { ImageRulesConfig } from "../src/types";
 
 test("Image Rules admin API enforces premium entitlement and saves config", async () => {
   const writes: unknown[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ writes, tier: "premium" }),
     discordBotToken: "token",
   });
@@ -76,6 +77,7 @@ test("Image Rules admin API enforces premium entitlement and saves config", asyn
 
 test("Image Rules admin API reads config for premium guilds", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       tier: "premium",
       readConfig: async () => ({
@@ -130,6 +132,7 @@ test("Image Rules admin API reads config for premium guilds", async () => {
 test("Image Rules admin API deletes config for premium guilds", async () => {
   const deletes: string[] = [];
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "premium", deletes }),
     discordBotToken: "token",
   });
@@ -150,6 +153,7 @@ test("Image Rules admin API deletes config for premium guilds", async () => {
 
 test("Image Rules admin API blocks free Guilds", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "free" }),
     discordBotToken: "token",
   });
@@ -169,6 +173,7 @@ test("Image Rules admin API blocks free Guilds", async () => {
 test("Image Rules admin API saves and reloads full config", async () => {
   const stores = createStores({ tier: "premium" });
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "token",
   });
@@ -242,6 +247,7 @@ test("Image Rules admin API saves and reloads full config", async () => {
 
 test("Image Rules admin API rejects invalid thresholds", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "premium" }),
     discordBotToken: "token",
   });
@@ -268,6 +274,7 @@ test("Image Rules admin API rejects invalid thresholds", async () => {
 
 test("Image Rules admin API rejects empty target channels when enabled", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "premium" }),
     discordBotToken: "token",
   });
@@ -292,6 +299,7 @@ test("Image Rules admin API rejects empty target channels when enabled", async (
 
 test("Image Rules admin API rejects unknown target channels", async () => {
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({ tier: "premium" }),
     discordBotToken: "token",
   });

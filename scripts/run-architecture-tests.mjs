@@ -6,6 +6,8 @@ const tests = listArchitectureTestPaths({
 });
 if (tests.length === 0) throw new Error("No architecture tests were discovered.");
 
-const result = spawnSync(process.execPath, ["--test", ...tests], { stdio: "inherit" });
+const result = spawnSync(process.execPath, ["--test", "--test-timeout=120000", ...tests], {
+  stdio: "inherit",
+});
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;

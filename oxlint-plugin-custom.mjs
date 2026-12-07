@@ -184,6 +184,384 @@ const noAdminAdhocTypeAndRadius = {
   },
 };
 
+/* ── Test quality ──────────────────────────────────────────────────────────
+ *
+ * These rules keep test/ focused on observable behaviour: every test asserts
+ * something, tests do not re-read src/ implementation files, and assertions do
+ * not encode Tailwind utility classes or tautologies.
+ */
+
+const TEST_FILE = /(?:^|\/)test\/.*\.test\.(?:ts|tsx|mjs)$/;
+const TEST_TSX_FILE = /(?:^|\/)test\/.*\.test\.tsx$/;
+const ARCHITECTURE_TEST_FILE = /(?:^|\/)test\/.*-architecture\.test\.ts$/;
+const READ_FILE_METHODS = new Set(["readFile", "readFileSync"]);
+
+function pluginFilename(context) {
+  return (context.filename ?? context.physicalFilename ?? "").replaceAll("\\", "/");
+}
+
+function isTestFile(filename) {
+  return TEST_FILE.test(filename);
+}
+
+/** Walks an AST subtree, skipping parent pointers, until visit returns true. */
+function containsNode(node, visit) {
+  if (!node) return false;
+  if (Array.isArray(node)) return node.some((child) => containsNode(child, visit));
+  if (typeof node.type !== "string") return false;
+  if (visit(node)) return true;
+  return Object.entries(node).some(
+    ([key, value]) => key !== "parent" && containsNode(value, visit),
+  );
+}
+
+function isAssertionCall(node) {
+  if (node.type !== "CallExpression") return false;
+  const callee = node.callee;
+  if (callee.type === "Identifier") {
+    return /^(?:assert|expect|verify)/.test(callee.name);
+  }
+  if (callee.type !== "MemberExpression" || callee.computed) return false;
+  return callee.object.type === "Identifier" && callee.object.name === "assert";
+}
+
+function isTestCall(callee) {
+  if (callee.type === "Identifier") {
+    return callee.name === "test" || callee.name === "it";
+  }
+  return (
+    callee.type === "MemberExpression" &&
+    !callee.computed &&
+    callee.object.type === "Identifier" &&
+    (callee.object.name === "test" || callee.object.name === "it") &&
+    callee.property.type === "Identifier" &&
+    callee.property.name === "only"
+  );
+}
+
+function testCallback(node) {
+  const callback = node.arguments.at(-1);
+  if (
+    callback &&
+    (callback.type === "ArrowFunctionExpression" || callback.type === "FunctionExpression")
+  ) {
+    return callback;
+  }
+  return undefined;
+}
+
+/** @type {import("oxlint/plugins-dev").Rule} */
+const noAssertionlessTest = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallows test/it callbacks with no assertion. A test that cannot fail does not protect the behaviour it names.",
+    },
+    messages: {
+      missing:
+        "This test has no assertions. Call assert.*, expect(...), or a clearly named assert*/expect*/verify* helper so the test fails when the behaviour regresses.",
+    },
+  },
+  create(context) {
+    if (!isTestFile(pluginFilename(context))) {
+      return {};
+    }
+
+    return {
+      CallExpression(node) {
+        if (!isTestCall(node.callee)) return;
+        const callback = testCallback(node);
+        if (!callback) return;
+        if (!containsNode(callback.body, isAssertionCall)) {
+          context.report({ node, messageId: "missing" });
+        }
+      },
+    };
+  },
+};
+
+function calleeMethodName(callee) {
+  if (callee.type === "Identifier") return callee.name;
+  if (callee.type === "MemberExpression" && !callee.computed) {
+    return callee.property.type === "Identifier" ? callee.property.name : undefined;
+  }
+  return undefined;
+}
+
+/** Returns the statically known path text of a readFile argument, if any. */
+function staticPathText(node) {
+  if (!node) return undefined;
+  if (node.type === "Literal") {
+    return typeof node.value === "string" ? node.value : undefined;
+  }
+  if (node.type === "TemplateLiteral") {
+    let text = "";
+    for (let index = 0; index < node.quasis.length; index += 1) {
+      text += node.quasis[index].value.raw;
+      if (index < node.expressions.length) text += "\u0000";
+    }
+    return text;
+  }
+  if (node.type === "CallExpression") {
+    const name = calleeMethodName(node.callee);
+    if (name !== "join" && name !== "resolve") return undefined;
+    const parts = node.arguments.map((argument) => staticPathText(argument));
+    const known = parts.filter((part) => part !== undefined);
+    return known.length === 0 ? undefined : known.join("/");
+  }
+  if (node.type === "NewExpression" && node.callee.type === "Identifier") {
+    if (node.callee.name !== "URL") return undefined;
+    return staticPathText(node.arguments[0]);
+  }
+  return undefined;
+}
+
+/** True when a relative path starts at the repository's src directory. */
+function targetsSource(text) {
+  if (!text) return false;
+  const segments = text.split(/[/\\]+/).filter(Boolean);
+  for (const segment of segments) {
+    if (segment === "." || segment === ".." || segment === "\u0000") continue;
+    return segment === "src";
+  }
+  return false;
+}
+
+/** @type {import("oxlint/plugins-dev").Rule} */
+const noSourceReadInTests = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallows tests reading src/ implementation files. Exercise the public behaviour instead; architecture tests are the only exception.",
+    },
+    messages: {
+      sourceRead:
+        "Tests must not read src/ files to assert implementation details. Exercise the exported behaviour instead. Only test/*-architecture.test.ts may inspect source files.",
+    },
+  },
+  create(context) {
+    const filename = pluginFilename(context);
+    if (!isTestFile(filename) || ARCHITECTURE_TEST_FILE.test(filename)) {
+      return {};
+    }
+
+    return {
+      CallExpression(node) {
+        const method = calleeMethodName(node.callee);
+        if (!method || !READ_FILE_METHODS.has(method)) return;
+        if (targetsSource(staticPathText(node.arguments[0]))) {
+          context.report({ node, messageId: "sourceRead" });
+        }
+      },
+    };
+  },
+};
+
+const TAILWIND_VARIANTS =
+  "sm|md|lg|xl|2xl|dark|hover|focus|active|disabled|motion-safe|motion-reduce|print";
+const TAILWIND_PREFIXES =
+  "bg|text|border|ring|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|shadow|rounded|px|py|pt|pr|pb|pl|p|mx|my|mt|mr|mb|ml|m|gap|grid-cols|grid-rows|col-span|row-span|items|justify|font|leading|tracking|opacity|overflow|z|top|bottom|left|right|inset|space-x|space-y|order|basis|grow|shrink|size|w|h|min-w|min-h|max-w|max-h|translate-x|translate-y|scale|rotate|transition|duration|ease|animate";
+const TAILWIND_TOKEN = String.raw`(?:[a-z0-9][a-z0-9/.#%-]*|\[[^\]]*\])`;
+const TAILWIND_UTILITY = new RegExp(
+  String.raw`(?:^|[\s"'\u0060/])((?:(?:${TAILWIND_VARIANTS}):)?(?:${TAILWIND_PREFIXES})-(?:${TAILWIND_TOKEN})(?:\/(?:${TAILWIND_TOKEN}))?)`,
+);
+const TAILWIND_VARIANT = new RegExp(
+  String.raw`(?:^|[\s"'\u0060/])((?:${TAILWIND_VARIANTS}):[a-z][a-z0-9-]*)`,
+);
+
+function assertedText(node) {
+  if (!node) return undefined;
+  if (node.type === "Literal") {
+    if (typeof node.value === "string") return node.value;
+    return node.regex?.pattern;
+  }
+  if (node.type === "TemplateLiteral") {
+    return node.quasis.map((quasi) => quasi.value.raw).join(" ");
+  }
+  if (node.type === "BinaryExpression" && node.operator === "+") {
+    const left = assertedText(node.left);
+    const right = assertedText(node.right);
+    return left === undefined || right === undefined ? undefined : `${left}${right}`;
+  }
+  if (
+    (node.type === "NewExpression" || node.type === "CallExpression") &&
+    node.callee.type === "Identifier" &&
+    node.callee.name === "RegExp"
+  ) {
+    return assertedText(node.arguments[0]);
+  }
+  return undefined;
+}
+
+function tailwindMatch(text) {
+  if (!text) return undefined;
+  return text.match(TAILWIND_UTILITY)?.[1] ?? text.match(TAILWIND_VARIANT)?.[1];
+}
+
+/** @type {import("oxlint/plugins-dev").Rule} */
+const noTailwindClassAssertions = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallows asserting Tailwind utility class strings in .tsx tests. Assert observable structure, text, roles, or state instead of styling.",
+    },
+    messages: {
+      tailwind:
+        "Do not assert the Tailwind utility class `{{match}}`. Assert user-visible structure, text, roles, or state instead of styling.",
+    },
+  },
+  create(context) {
+    if (!TEST_TSX_FILE.test(pluginFilename(context))) {
+      return {};
+    }
+
+    return {
+      CallExpression(node) {
+        const callee = node.callee;
+        if (callee.type !== "MemberExpression" || callee.computed) return;
+        if (callee.property.type !== "Identifier") return;
+
+        let candidate;
+        if (
+          callee.object.type === "Identifier" &&
+          callee.object.name === "assert" &&
+          (callee.property.name === "match" || callee.property.name === "doesNotMatch")
+        ) {
+          candidate = assertedText(node.arguments[1]);
+        } else if (callee.property.name === "includes") {
+          candidate = assertedText(node.arguments[0]);
+        }
+
+        const match = tailwindMatch(candidate);
+        if (match) {
+          context.report({ node, messageId: "tailwind", data: { match } });
+        }
+      },
+    };
+  },
+};
+
+const OK_METHODS = new Set(["ok"]);
+const EQUALITY_METHODS = new Set(["equal", "strictEqual", "deepEqual", "deepStrictEqual"]);
+
+function isAssertMethod(node, methods) {
+  if (node.type !== "CallExpression") return false;
+  const callee = node.callee;
+  if (callee.type !== "MemberExpression" || callee.computed) return false;
+  if (callee.object.type !== "Identifier" || callee.object.name !== "assert") return false;
+  return callee.property.type === "Identifier" && methods.has(callee.property.name);
+}
+
+function isLiteral(node) {
+  return node?.type === "Literal";
+}
+
+function sameLiteral(left, right) {
+  if (!isLiteral(left) || !isLiteral(right)) return false;
+  if (left.regex || right.regex) return false;
+  if (typeof left.value === "number" && Number.isNaN(left.value)) return false;
+  return typeof left.value === typeof right.value && Object.is(left.value, right.value);
+}
+
+function isSameIdentifier(left, right) {
+  return left?.type === "Identifier" && right?.type === "Identifier" && left.name === right.name;
+}
+
+/** @type {import("oxlint/plugins-dev").Rule} */
+const noTautologicalAssert = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallows assertions that cannot fail: typeof checks that TypeScript already guarantees, assert.ok(true), and comparisons of a value with itself.",
+    },
+    messages: {
+      typeofFunction:
+        '`typeof` is already guaranteed by TypeScript. Assert the value or behaviour instead of `typeof {{name}} === "function"`.',
+      truthy: "`assert.ok(true)` cannot fail. Assert a real value instead.",
+      sameOperand: "This assertion compares the same operand with itself and cannot fail.",
+      sameLiteral: "This assertion compares identical literals and cannot fail.",
+    },
+  },
+  create(context) {
+    if (!isTestFile(pluginFilename(context))) {
+      return {};
+    }
+
+    return {
+      CallExpression(node) {
+        if (isAssertMethod(node, OK_METHODS)) {
+          if (node.arguments[0]?.type === "Literal" && node.arguments[0].value === true) {
+            context.report({ node, messageId: "truthy" });
+          }
+          return;
+        }
+        if (!isAssertMethod(node, EQUALITY_METHODS)) return;
+        const left = node.arguments[0];
+        const right = node.arguments[1];
+        if (!left || !right) return;
+
+        if (
+          left.type === "UnaryExpression" &&
+          left.operator === "typeof" &&
+          left.argument.type === "Identifier" &&
+          right.type === "Literal" &&
+          right.value === "function"
+        ) {
+          context.report({ node, messageId: "typeofFunction", data: { name: left.argument.name } });
+          return;
+        }
+        if (isSameIdentifier(left, right)) {
+          context.report({ node, messageId: "sameOperand" });
+          return;
+        }
+        if (sameLiteral(left, right)) {
+          context.report({ node, messageId: "sameLiteral" });
+        }
+      },
+    };
+  },
+};
+
+/** @type {import("oxlint/plugins-dev").Rule} */
+const noConsoleLogInTests = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallows console.log in test files. Use assertions (and assertion messages) instead of log output.",
+    },
+    messages: {
+      consoleLog:
+        "Remove console.log from tests. Assert the value instead; assertion failures already print the actual and expected values.",
+    },
+  },
+  create(context) {
+    if (!isTestFile(pluginFilename(context))) {
+      return {};
+    }
+
+    return {
+      CallExpression(node) {
+        const callee = node.callee;
+        if (
+          callee.type === "MemberExpression" &&
+          !callee.computed &&
+          callee.object.type === "Identifier" &&
+          callee.object.name === "console" &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "log"
+        ) {
+          context.report({ node, messageId: "consoleLog" });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "custom" },
   rules: {
@@ -191,5 +569,10 @@ export default {
     "no-is-record": noIsRecord,
     "no-admin-palette-classes": noAdminPaletteClasses,
     "no-admin-adhoc-type-and-radius": noAdminAdhocTypeAndRadius,
+    "no-assertionless-test": noAssertionlessTest,
+    "no-source-read-in-tests": noSourceReadInTests,
+    "no-tailwind-class-assertions": noTailwindClassAssertions,
+    "no-tautological-assert": noTautologicalAssert,
+    "no-console-log-in-tests": noConsoleLogInTests,
   },
 };

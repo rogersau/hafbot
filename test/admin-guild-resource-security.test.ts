@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { createDefaultMarketplaceConfig } from "../src/marketplace-config";
 import { EventsService } from "../src/services/events-service";
 import { createMemberVerificationService } from "../src/services/member-verification-service";
@@ -325,6 +325,7 @@ test("Suggestions config rejects foreign Guild resources with generic HTTP 400",
   try {
     const service = new SuggestionService(fixture.stores.suggestions!);
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: createValidator(),
@@ -375,6 +376,7 @@ test("Suggestions publish revalidates persisted resources before Discord", async
     await fixture.stores.suggestions!.upsertConfig(config);
     const service = new SuggestionService(fixture.stores.suggestions!);
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: createValidator(),
@@ -404,6 +406,7 @@ test("Member Verification config rejects a foreign role before persistence", asy
   try {
     const guildResources = createValidator();
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources,
@@ -438,6 +441,7 @@ test("Member Verification channel save rejects a foreign channel before Discord 
   try {
     const guildResources = createValidator();
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources,
@@ -482,6 +486,7 @@ test("Timed Role config rejects a foreign role with HTTP 400 before persistence"
     const validator = createValidator();
     const service = new TimedRoleService(fixture.stores.timedRoles, "token", validator);
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: validator,
@@ -522,6 +527,7 @@ test("Timed Role assignment rejects a foreign role before Discord or persistence
       },
     );
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: validator,
@@ -561,6 +567,7 @@ test("Marketplace config and publish reject foreign channels with HTTP 400", asy
   };
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: createValidator(),
@@ -613,6 +620,7 @@ test("LFG config and publish reject foreign channels with HTTP 400", async () =>
   };
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: createValidator(),
@@ -667,6 +675,7 @@ test("Event create rejects a foreign channel with HTTP 400 before persistence", 
       validator,
     );
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: validator,
@@ -772,6 +781,7 @@ test("Event publish rejects a persisted foreign channel with HTTP 400 before Dis
       validator,
     );
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: validator,
@@ -800,6 +810,7 @@ test("Player Count save rejects a foreign voice channel with HTTP 400 before per
   seedPremiumEntitlement(fixture);
   try {
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: createValidator(),
@@ -851,6 +862,7 @@ test("Ticket save rejects a foreign channel with HTTP 400 before persistence or 
       },
     });
     const handler = createAdminApiHandler({
+      adminAccess: allowAllAdminAccess,
       stores: fixture.stores,
       discordBotToken: "token",
       guildResources: validator,

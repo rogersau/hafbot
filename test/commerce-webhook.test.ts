@@ -3,7 +3,7 @@ import type { CommerceReconciliationMessage } from "../src/runtime/commerce/reco
 /// <reference types="node/assert/strict" />
 
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 import {
@@ -81,7 +81,7 @@ test("Commerce webhook stores safe metadata and queues a refresh trigger", async
     objectId: "cs_1",
     connectedAccountId: account,
     providerCreatedAtMs: 1_999_000,
-    payloadHash: store.events[0]?.payloadHash,
+    payloadHash: createHash("sha256").update(body).digest("hex"),
     apiVersion: "2026-06-24.dahlia",
   });
   assert.equal("rawBody" in (store.events[0] ?? {}), false);

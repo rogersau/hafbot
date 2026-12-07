@@ -2,7 +2,10 @@ import { composeTestServices } from "./support/compose-services";
 import { gatewayEnvelope } from "./support/gateway-envelope";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createProductionRuntimeStores } from "./support/production-runtime-stores";
+import {
+  createProductionRuntimeStores,
+  withStoreOverrides,
+} from "./support/production-runtime-stores";
 import { createReactionRolesAdminRoutes } from "../src/runtime/admin-routes/reaction-roles";
 import { dispatchAdminRoute } from "./helpers/admin-route";
 import { ALL_FEATURES_ENABLED } from "../src/runtime/features";
@@ -475,11 +478,26 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
     seedLease,
   );
   await f.stores.reactionRoles!.releaseLease("100", seedLease.token);
+  const leaseClaims: string[] = [];
+  const fetchedMembers: string[] = [];
+  const reactionRoles = withStoreOverrides(f.stores.reactionRoles!, {
+    async claimLease(guildId: string, token: string, nowMs: number) {
+      leaseClaims.push(guildId);
+      return f.stores.reactionRoles!.claimLease(guildId, token, nowMs);
+    },
+  });
   const capabilities = {
     env: { BOT_USER_ID: "900" },
     features: ALL_FEATURES_ENABLED,
-    stores: { reactionRole: f.stores.reactionRoles },
-    discord: { reactionRoles: {} },
+    stores: { reactionRole: reactionRoles },
+    discord: {
+      reactionRoles: {
+        async fetchMember(_guildId: string, userId: string) {
+          fetchedMembers.push(userId);
+          return null;
+        },
+      },
+    },
     operations: {
       run: async (_key: string, run: () => Promise<void>) => {
         await run();
@@ -487,8 +505,8 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
       },
     },
   } as unknown as GatewayEventCapabilities;
-  await reactionRoleGatewayHandler.handle(capabilities, {
-    version: 2,
+  const envelope = {
+    version: 2 as const,
     eventKey: "paused-event",
     receivedAtMs: 2500,
     sessionId: "session",
@@ -502,5 +520,18 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
       message_id: "500",
       emoji: { name: "🟢", id: null },
     },
+  };
+  await reactionRoleGatewayHandler.handle(capabilities, envelope);
+
+  assert.deepEqual(leaseClaims, [], "an event received before activation must not reconcile");
+  assert.deepEqual(fetchedMembers, []);
+
+  await reactionRoleGatewayHandler.handle(capabilities, {
+    ...envelope,
+    eventKey: "resumed-event",
+    receivedAtMs: 3500,
   });
+
+  assert.deepEqual(leaseClaims, ["100"], "an event received after activation reconciles");
+  assert.deepEqual(fetchedMembers, ["800"]);
 });
