@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
-import { getTestInventory } from "./test-inventory.mjs";
+import { listPostgresTestPaths } from "./test-inventory.mjs";
 
 if (!process.env.TEST_POSTGRES_URL?.trim()) {
   throw new Error("TEST_POSTGRES_URL is required; PostgreSQL contracts must not silently skip.");
@@ -18,13 +17,14 @@ if (
 ) {
   throw new Error("PostgreSQL contracts require a local database ending in _test.");
 }
-const tests = getTestInventory()
-  .node.filter((file) => /^test\/postgres-.*\.test\.ts$/.test(file))
-  .map((file) => join(process.env.TEST_DIST_DIR ?? "dist-tests", file.replace(/\.ts$/, ".js")))
-  .sort();
-if (tests.length === 0) throw new Error("No PostgreSQL contract tests were discovered.");
-const result = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...tests], {
-  stdio: "inherit",
+const tests = listPostgresTestPaths({
+  compiledRoot: process.env.TEST_DIST_DIR ?? "dist-tests",
 });
+if (tests.length === 0) throw new Error("No PostgreSQL contract tests were discovered.");
+const result = spawnSync(
+  process.execPath,
+  ["--test", "--test-concurrency=1", "--test-timeout=120000", ...tests],
+  { stdio: "inherit" },
+);
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;

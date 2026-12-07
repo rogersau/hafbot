@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { createTestConfigurationRevisionCoordinator } from "./support/configuration-revision-store";
 import type { RuntimeStores } from "../src/runtime/app-types";
 import type { MentionProtectionConfig } from "../src/types";
@@ -14,6 +14,7 @@ import { createDefaultMentionProtectionConfig } from "../src/services/mention-pr
 test("Mention Protection admin API saves and reads the complete premium Guild configuration", async () => {
   let stored: MentionProtectionConfig | null = null;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       readConfig: async () => stored,
       upsertConfig: async (config) => {
@@ -78,6 +79,7 @@ test("Free saves fresh defaults while retained paid restrictions survive downgra
   let stored: MentionProtectionConfig | null = null;
   let tier: "free" | "premium" = "free";
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(
       {
         readConfig: async () => stored ?? createDefaultMentionProtectionConfig("guild-1", 1_000),
@@ -182,6 +184,7 @@ test("Free saves fresh defaults while retained paid restrictions survive downgra
 test("disabled Mention Protection sections may preserve actionless policies", async () => {
   let stored: MentionProtectionConfig | null = null;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores({
       readConfig: async () => stored,
       upsertConfig: async (config) => {
@@ -254,6 +257,7 @@ test("Free configures Admin Mention Protection while paid controls remain dorman
   };
   let stored = retained;
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: createStores(
       {
         readConfig: async () => stored,

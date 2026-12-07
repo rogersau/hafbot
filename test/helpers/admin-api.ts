@@ -17,7 +17,7 @@ export const allowAllAdminAccess: AdminAccess = {
 };
 
 type TestAdminApiHandlerOptions = Omit<AdminApiHandlerOptions, "adminAccess" | "services"> & {
-  adminAccess?: AdminAccess;
+  adminAccess: AdminAccess;
   services?: Partial<ServiceFactory>;
 };
 
@@ -30,7 +30,7 @@ export function createAdminApiHandler(options: TestAdminApiHandlerOptions) {
     ...options,
     stores: selected.stores,
     services: { ...selected.services, ...options.services },
-    adminAccess: options.adminAccess ?? allowAllAdminAccess,
+    adminAccess: options.adminAccess,
     features: options.features ?? ALL_FEATURES_ENABLED,
   };
   const routes = createAdminRoutes(dependencies);

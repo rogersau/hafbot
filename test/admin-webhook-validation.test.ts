@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { z } from "zod";
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { createProductionRuntimeStores } from "./support/production-runtime-stores";
 import { createWebhookCredentialKeyRing } from "../src/security/webhook-credentials";
 import {
@@ -110,6 +110,7 @@ test("Webhook Proxy save rejects invalid IDs, URLs, regexes, flags and reference
   t.after(close);
   const credentials = createTrackingCredentialService();
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "test-bot-token",
     webhookCredentialService: credentials.service,
@@ -422,6 +423,7 @@ test("Webhook Proxy save applies shared defaults and keeps replace URLs transien
   t.after(close);
   const credentials = createTrackingCredentialService();
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores,
     discordBotToken: "test-bot-token",
     webhookCredentialService: credentials.service,

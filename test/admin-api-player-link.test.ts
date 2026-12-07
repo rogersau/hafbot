@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import { createAdminApiHandler } from "./helpers/admin-api";
+import { createAdminApiHandler, allowAllAdminAccess } from "./helpers/admin-api";
 import { createPermissiveGuildResourceValidator } from "./helpers/guild-resource-validator";
 import { OperationalIncidentService } from "../src/operations/incidents";
 import {
@@ -53,6 +53,7 @@ test("Player Link panel permission failures are audited and shown as an operatio
 
   const incidents = new OperationalIncidentService(fixture.stores.operationalIncidents);
   const handler = createAdminApiHandler({
+    adminAccess: allowAllAdminAccess,
     stores: fixture.stores,
     discordBotToken: "token",
     guildResources: createPermissiveGuildResourceValidator(),

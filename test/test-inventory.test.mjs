@@ -7,6 +7,7 @@ import {
   assertTestInventory,
   getTestInventory,
   listNodeTestPaths,
+  listPostgresTestPaths,
 } from "../scripts/test-inventory.mjs";
 
 const BROWSER_TEST = join("test", "admin-emoji-picker-browser.test.mjs");
@@ -37,8 +38,41 @@ test("every tracked test belongs to exactly one executable suite", () => {
   assert.ok(inventory.build.includes(BUILT_LANDING_TEST));
   assert.ok(!inventory.node.includes(BUILT_LANDING_TEST));
   assert.ok(inventory.architecture.length > 0, "expected architecture tests in the inventory");
+  assert.ok(
+    inventory.architecture.includes(join("test", "commerce-architecture.test.ts")),
+    "commerce architecture test must run in the architecture tier",
+  );
+  assert.ok(
+    inventory.architecture.includes(join("test", "member-verification-architecture.test.ts")),
+    "member verification architecture test must run in the architecture tier",
+  );
+  assert.ok(inventory.postgres.length > 0, "expected PostgreSQL tests in the inventory");
   assert.deepEqual(inventory.unassigned, []);
   assert.deepEqual(inventory.duplicateAssignments, []);
+});
+
+test("PostgreSQL contracts run only in their own tier", () => {
+  const inventory = getTestInventory();
+
+  assert.ok(
+    inventory.postgres.every((file) => /^test[/\\]postgres-.*\.test\.ts$/.test(file)),
+    `unexpected PostgreSQL test path: ${inventory.postgres.join(", ")}`,
+  );
+  for (const file of inventory.postgres) {
+    assert.ok(!inventory.node.includes(file), `${file} must not run as a Node test`);
+    assert.ok(!inventory.unit.includes(file), `${file} must not run as a unit test`);
+    assert.ok(!inventory.integration.includes(file), `${file} must not run as an integration test`);
+    assert.ok(
+      !inventory.architecture.includes(file),
+      `${file} must not run as an architecture test`,
+    );
+  }
+
+  const compiled = listPostgresTestPaths({ compiledRoot: "dist-tests" });
+  assert.deepEqual(
+    compiled,
+    inventory.postgres.map((file) => join("dist-tests", file.replace(/\.ts$/, ".js"))).sort(),
+  );
 });
 
 test("browser tests are discovered from Playwright imports rather than filenames", () => {
