@@ -1,73 +1,94 @@
-# HAF Bot
+<p align="center">
+  <img src="assets/discordbanner.png" alt="HAF Bot" width="100%" />
+</p>
 
-HAF Bot is an MIT-licensed Discord community application with moderation, tickets, player links,
-community automation and an administrator dashboard. Self-hosted installations use their own
-Discord application, PostgreSQL and private object storage. Set `HAF_DEPLOYMENT_MODE=self-hosted`
-to enable core feature capabilities without a hosted HAF subscription. Existing resource, provider,
-Discord and abuse limits still apply.
+<h1 align="center">HAF Bot</h1>
 
-This is the public source repository of [rogersau/hafbot](https://github.com/rogersau/hafbot).
-The hosted service at [hafbot.xyz](https://hafbot.xyz/) is separately operated.
+<p align="center">
+  <strong>Open-source, self-hostable Discord bot &amp; web admin dashboard for gaming communities.</strong><br />
+  Tickets, Steam/Xbox/PlayStation player links, LFG, clans, events, moderation, and game-server integrations. Built with Node.js, TypeScript, and PostgreSQL.
+</p>
 
-The public codebase targets fresh installations. Startup initializes an empty database from
-[`schema/postgres.sql`](schema/postgres.sql); no private migration history is included. Private-service customers, historical price
-cohorts and previously issued Discord controls have no compatibility contract here. Configure
-current provider prices and publish controls using your installation's own signing secret.
+<p align="center">
+  <a href="https://docs.hafbot.xyz">Documentation</a> &middot;
+  <a href="docs-site/self-hosting.md">Self-Host Guide</a> &middot;
+  <a href="https://github.com/rogersau/hafbot/releases">Releases</a> &middot;
+  <a href="https://hafbot.xyz">Hosted Service</a>
+</p>
 
-The source build, PostgreSQL contracts and local container readiness and fresh-initialization path are validated.
-A fresh independent live Discord/OAuth, Tunnel/private-object and end-to-end backup/restore
-rehearsal has not been completed for this release. Verify your own credentials, operator policies
-and integrations before inviting users. Build from source or download the tested Linux amd64
-container archive from an automated [GitHub release](https://github.com/rogersau/hafbot/releases).
-The hosted service's private container images and infrastructure remain separately controlled.
-See [initial release notes](RELEASE_NOTES.md) for the validation scope and live-test limits.
+---
 
-## Run your own installation
+## Features
 
-Follow [Self-host with Docker](docs-site/self-hosting.md). The generic stack is in `infra/self-host`:
+- **Tickets &amp; Moderation:** Multi-panel support tickets with intake forms, staff claiming, transcripts, private Evidence Vault, and Ban Cases for appeals and game-server ban feeds.
+- **Player Identity &amp; Verification:** Link Discord members to Steam, Xbox, or PlayStation accounts, and gate servers with Discord-button, Turnstile, or Steam-link verification.
+- **Community Workflows:** LFG (Looking for Group) posts, persistent Clans, Marketplace listings, scheduled Events, Suggestions, and Reaction Roles.
+- **Anti-Spam &amp; Automation:** Bot Defense (honeypot &amp; rate detection), reaction limits &amp; emoji blocklists, mention protection, image rules, timed roles, managed bot panels, and private guild audit logs.
+- **Game Server Integrations:** Live player counts, DayZ / CFTools server levels, and external webhook routing into Discord.
+- **Web Admin Dashboard:** Configure everything from a browser with save/publish workflows, setup checks, and built-in troubleshooting.
+
+<p align="center">
+  <img src="docs-site/public/images/generated/admin-overview.png" alt="HAF Bot Admin Dashboard" width="100%" />
+</p>
+
+---
+
+## Self-Host with Docker
+
+Set `HAF_DEPLOYMENT_MODE=self-hosted` to enable all core features on your own infrastructure with no hosted subscription required. You only need your own Discord application, PostgreSQL, and S3-compatible object storage (such as Cloudflare R2).
 
 ```sh
-cd infra/self-host
+git clone https://github.com/rogersau/hafbot.git
+cd hafbot/infra/self-host
 cp .env.example .env
 chmod 600 .env
-# Replace the Discord, auth/signing, database and private object-store placeholders.
+# Fill in your Discord, auth/signing, PostgreSQL, and S3/R2 credentials
 docker compose -f compose.yaml -f compose.source.yaml build app
 docker compose -f compose.yaml -f compose.source.yaml up -d --wait
 ```
 
-The guide covers staged activation, Discord command registration, Cloudflare Tunnel, private R2
-storage, updates and backups. [Deploy with Cloudflare](docs-site/deploy-cloudflare.md) explains the
-current Node/PostgreSQL boundary. A fully Cloudflare-hosted release is not currently supplied.
-No maintainer registry, database, Discord token or cloud account is needed to build this project.
-A working installation needs the operator's own credentials for the services it uses.
+Startup automatically initializes an empty PostgreSQL database from [`schema/postgres.sql`](schema/postgres.sql). Pre-built Linux `amd64` container archives are also published on [GitHub Releases](https://github.com/rogersau/hafbot/releases).
 
-## Develop and validate
+- Full walkthrough (Discord command registration, Cloudflare Tunnel, R2 storage, backups, updates): [Self-host with Docker](docs-site/self-hosting.md)
+- Using Cloudflare Tunnel, R2, and Pages: [Deploy with Cloudflare](docs-site/deploy-cloudflare.md)
+- Don't want to run your own server? A separately operated hosted version is available at [hafbot.xyz](https://hafbot.xyz).
 
-Use the Node and pnpm versions pinned in `.node-version`, `package.json` and Docker Compose.
+---
+
+## Tech Stack
+
+- **Runtime:** Node.js 22, TypeScript, Discord Gateway &amp; Interactions
+- **Database &amp; Storage:** PostgreSQL (`schema/postgres.sql`), S3 / Cloudflare R2 / Azure Blob
+- **Admin UI:** React, TanStack Start / Router, Tailwind CSS
+- **Docs:** VitePress ([docs.hafbot.xyz](https://docs.hafbot.xyz))
+
+---
+
+## Local Development
+
+Uses the Node and pnpm versions pinned in [`.node-version`](.node-version) and [`package.json`](package.json).
 
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
+
 pnpm build
 pnpm typecheck
 pnpm test
 pnpm docs:build
 ```
 
-The application tests use fictional fixtures and local boundary fakes. For the PostgreSQL contract
-suite, supply `TEST_POSTGRES_URL` for a disposable local database ending in `_test`, then run
-`pnpm test:postgres`. These tests reset that test schema. The public CI creates its own temporary
-PostgreSQL service and runs on fresh GitHub-hosted runners without deployment credentials.
+To run the PostgreSQL contract suite against a disposable local `*_test` database:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and
-[the public CI design](docs/public-ci.md). Production code uses native PostgreSQL stores.
-SQLite stores and schema fixtures live under `test/support` for isolated service tests; they are not
-an installation path. See the [architecture audit](docs/architecture-audit.md) for the runtime
-boundaries and clean-slate decisions.
+```sh
+TEST_POSTGRES_URL=postgresql://user:pass@127.0.0.1:5432/haf_test pnpm test:postgres
+```
 
-## License and notices
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [docs/architecture-audit.md](docs/architecture-audit.md) for architecture details and contribution guidelines.
 
-[MIT](LICENSE). Dependencies and artwork retain their applicable rights and notices; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The source license grants no hosted API account,
-provider credential or endorsement for an independently operated deployment.
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
