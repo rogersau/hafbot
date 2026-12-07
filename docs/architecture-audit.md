@@ -71,10 +71,7 @@ tests, 19 build/browser checks, 7 architecture checks and 141 native PostgreSQL 
 89 public-suite database skips were covered by the configured native run, which had zero skips.
 Documentation and a production-container fresh install/readiness smoke also passed. Lint has
 no errors and ten existing React Effect advisories; the dependency audit has one low-severity
-transitive Azure XML parser advisory and no moderate/high/critical findings. Exact results,
-accepted source SHAs, the subsequent fresh-review Offering repair-capacity correction and
-remaining advisories are recorded in
-[`clean-slate-progress.md`](clean-slate-progress.md).
+transitive Azure XML parser advisory and no moderate/high/critical findings.
 
 Live Discord, OAuth, provider operations and an independently operated deployment/restore
 rehearsal are outside this source audit.

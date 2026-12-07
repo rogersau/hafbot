@@ -499,6 +499,8 @@ test("VPS fallback has a tracked production-safe database contract", async () =>
   assert.match(example, /@postgres:5432\/haf\?sslmode=disable/);
   assert.match(example, /^PG_ALLOW_INSECURE_DOCKER_NETWORK=true$/m);
   assert.match(readme, /Managed PostgreSQL must use `sslmode=verify-full`/);
+  assert.match(example, /managed PostgreSQL[^\n]*sslmode=verify-full/i);
+  assert.match(example, /PG_ALLOW_INSECURE_DOCKER_NETWORK=false/);
 });
 
 test("public container and Compose retain runtime isolation and an explicit deployment mode", async () => {

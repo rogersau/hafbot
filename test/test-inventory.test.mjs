@@ -54,6 +54,33 @@ test("every tracked test belongs to exactly one executable suite", () => {
   assert.deepEqual(inventory.duplicateAssignments, []);
 });
 
+test("architecture tests are discovered from their filename", () => {
+  const directory = mkdtempSync(join(tmpdir(), "haf-test-inventory-"));
+  try {
+    mkdirSync(join(directory, "test"));
+    writeFileSync(join(directory, "test", "example-architecture.test.ts"), "");
+    writeFileSync(join(directory, "test", "example.test.ts"), "");
+
+    const inventory = getTestInventory(directory);
+
+    assert.ok(
+      inventory.architecture.includes(join("test", "example-architecture.test.ts")),
+      "a new *-architecture.test.ts file must join the architecture tier",
+    );
+    assert.ok(
+      inventory.unit.includes(join("test", "example.test.ts")),
+      "an ordinary test must stay in the unit tier",
+    );
+    assert.ok(
+      !inventory.unit.includes(join("test", "example-architecture.test.ts")),
+      "architecture tests must not also run in the unit tier",
+    );
+    assert.deepEqual(inventory.unassigned, []);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("PostgreSQL contracts run only in their own tier", () => {
   const inventory = getTestInventory();
 

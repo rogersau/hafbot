@@ -194,6 +194,7 @@ const noAdminAdhocTypeAndRadius = {
 const TEST_FILE = /(?:^|\/)test\/.*\.test\.(?:ts|tsx|mjs)$/;
 const TEST_TSX_FILE = /(?:^|\/)test\/.*\.test\.tsx$/;
 const ARCHITECTURE_TEST_FILE = /(?:^|\/)test\/.*-architecture\.test\.ts$/;
+const STATIC_CONTRACT_TEST_FILE = /(?:^|\/)test\/admin-design-system-contract\.test\.ts$/;
 const READ_FILE_METHODS = new Set(["readFile", "readFileSync"]);
 
 function pluginFilename(context) {
@@ -334,16 +335,20 @@ const noSourceReadInTests = {
     type: "problem",
     docs: {
       description:
-        "Disallows tests reading src/ implementation files. Exercise the public behaviour instead; architecture tests are the only exception.",
+        "Disallows tests reading src/ implementation files. Exercise the public behaviour instead; architecture and static design-system contract tests are the only exceptions.",
     },
     messages: {
       sourceRead:
-        "Tests must not read src/ files to assert implementation details. Exercise the exported behaviour instead. Only test/*-architecture.test.ts may inspect source files.",
+        "Tests must not read src/ files to assert implementation details. Exercise the exported behaviour instead. Only test/*-architecture.test.ts and the static design-system contract test may inspect source files.",
     },
   },
   create(context) {
     const filename = pluginFilename(context);
-    if (!isTestFile(filename) || ARCHITECTURE_TEST_FILE.test(filename)) {
+    if (
+      !isTestFile(filename) ||
+      ARCHITECTURE_TEST_FILE.test(filename) ||
+      STATIC_CONTRACT_TEST_FILE.test(filename)
+    ) {
       return {};
     }
 

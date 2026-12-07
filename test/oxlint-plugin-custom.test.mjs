@@ -99,6 +99,10 @@ test("no-source-read-in-tests blocks reading src files outside architecture test
         code: 'readFile("src/web/start.ts", "utf8");',
       },
       {
+        filename: "test/admin-design-system-contract.test.ts",
+        code: 'readFileSync("src/admin/styles.css", "utf8");',
+      },
+      {
         filename: "src/example.ts",
         code: 'readFileSync("src/web/start.ts", "utf8");',
       },
@@ -122,6 +126,11 @@ test("no-source-read-in-tests blocks reading src files outside architecture test
       {
         filename: TEST_FILENAME,
         code: 'fs.readFileSync("./src/unknown-parse.ts", "utf8");',
+        errors: [{ messageId: "sourceRead" }],
+      },
+      {
+        filename: "test/admin-design-system-contract-extra.test.ts",
+        code: 'readFileSync("src/admin/styles.css", "utf8");',
         errors: [{ messageId: "sourceRead" }],
       },
     ],

@@ -8,6 +8,13 @@ components retain their own copyright notices and licenses.
 | `sentry-to-github-issues` derivative | [MIT, copyright caezium](LICENSES/sentry-to-github-issues-MIT.txt)                               | Sentry issue-monitor tooling                              |
 | Oxanium font                         | [SIL Open Font License 1.1, copyright the Oxanium Project Authors](LICENSES/Oxanium-OFL-1.1.txt) | Dashboard font supplied by `@fontsource-variable/oxanium` |
 
+## Data attribution
+
+The Gold Exchange price feed uses the public WARDOGS Server List API. Its
+[API terms](https://wardogserverlist.com/terms) require visible attribution for the collected
+statistics. The dashboard links to WARDOGS Server List and the Discord price chart credits the
+source under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 JavaScript packages carry their notices in their installed package directories. Inspect the locked
 dependency trees separately: the root manifest includes frontend and development tooling, while
 `packages/node-runtime` defines the smaller production container dependency tree.
