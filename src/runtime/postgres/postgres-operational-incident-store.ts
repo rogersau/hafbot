@@ -20,11 +20,7 @@ type IncidentEventRow = typeof operationalIncidentEvents.$inferSelect;
 
 export function createPostgresOperationalIncidentStore(
   database: PostgresDatabaseCapability,
-  scope: "default" | "ban-cases" = "default",
 ): OperationalIncidentStore {
-  const { operationalIncidents, operationalIncidentEvents } = operationalIncidentTables(
-    scope === "ban-cases" ? "ban_case_" : "",
-  );
   const db = database.drizzle;
 
   const store: OperationalIncidentStore = {

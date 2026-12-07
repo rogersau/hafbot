@@ -45,7 +45,7 @@
 
 - [Discord ticket bot](https://docs.hafbot.xyz/guides/discord-ticket-bot): Start a player-support queue.
 - [DayZ community](https://docs.hafbot.xyz/guides/dayz-discord-bot): Choose a Discord workflow for a DayZ community.
-- [WARDOGS Discord community](https://docs.hafbot.xyz/guides/wardogs-discord-community): Set up current Discord workflows and read the dated, non-promissory WARDOGS integration status.
+- [WARDOGS Discord community](https://docs.hafbot.xyz/guides/wardogs-discord-community): Set up current Discord workflows and read the dated game-server integration status.
 - [Billing](https://docs.hafbot.xyz/features/premium-entitlements): Server assignments, cancellation and the shared white-label identity.
 - [Release notes](https://hafbot.xyz/changelog): Historical changes; use current feature docs for availability.
 - [Updates feed](https://hafbot.xyz/changelog.xml): Public Atom subscription feed.

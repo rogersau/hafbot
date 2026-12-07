@@ -27,9 +27,5 @@ export type ApplicationCommandServices = Pick<
 export type InteractionServices = ApplicationCommandServices &
   Pick<
     ServiceFactory,
-    | "banCaseEnforcement"
-    | "banCaseService"
-    | "suggestionService"
-    | "lfgService"
-    | "marketplaceService"
+    "banCaseService" | "suggestionService" | "lfgService" | "marketplaceService"
   >;

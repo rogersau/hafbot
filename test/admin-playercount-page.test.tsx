@@ -146,23 +146,3 @@ test("Player Count renders responsive status, destinations, and stored snapshot 
   assert.match(html, /Current players[\s\S]*12/);
   assert.ok(html.indexOf("Attention Server") < html.indexOf("Recent Server"));
 });
-
-test("WARDOGS snapshots display unavailable queue and safe target readiness", () => {
-  const html = renderPage(
-    buildInitialData([
-      buildServer({
-        provider: "wardogs-rcon",
-        providerServerId: "target-1",
-        steamHost: null,
-        steamPort: null,
-        lastQueueSize: null,
-        readiness: "dormant",
-        readinessMessage: "WARDOGS target requires approved read access.",
-      }),
-    ]),
-  );
-  assert.match(html, /Unavailable/);
-  assert.match(html, /WARDOGS target/);
-  assert.match(html, /approved read access/);
-  assert.equal(getPlayerCountStatus(buildServer({ readiness: "dormant" })), "stale");
-});

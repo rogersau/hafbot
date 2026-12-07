@@ -32,7 +32,6 @@ import type { PlayerCountLoaderData } from "../lib/admin-route-loaders";
 import { playerCountClient } from "../generated/admin-client/player-count";
 
 interface PlayerCountResource {
-  wardogs?: PlayerCountLoaderData["wardogs"];
   guildId: string;
   servers: PlayerCountServer[];
 }
@@ -48,7 +47,6 @@ export function getPlayerCountStatus(
   server: PlayerCountServer,
   nowMs = Date.now(),
 ): PlayerCountStatus {
-  if (server.readiness === "dormant") return "stale";
   if (server.consecutiveFailureCount > 0) return "needs-attention";
   if (server.lastFetchedAtMs === null) return "never-checked";
   return nowMs - server.lastFetchedAtMs > server.refreshIntervalMinutes * 60_000
@@ -190,13 +188,8 @@ function PlayerCountEditor({
     setSaveAttempted(true);
     api.setError(null);
 
-    if (editing.provider === "steam-web" && !editing.steamHost?.trim()) {
+    if (!editing.steamHost?.trim()) {
       api.setError("Steam query host is required.");
-      return false;
-    }
-
-    if (editing.provider === "wardogs-rcon" && !editing.providerServerId) {
-      api.setError("Select a Guild-owned WARDOGS target.");
       return false;
     }
     const replacing =
@@ -387,10 +380,7 @@ function PlayerCountEditor({
       children: (
         <ul className="list-disc space-y-1 pl-5 text-sm">
           <li>
-            Connection:{" "}
-            {server.provider === "wardogs-rcon"
-              ? "WARDOGS RCON (experimental)"
-              : `${server.steamHost ?? "Unavailable"}:${server.steamPort ?? 27015}`}
+            Connection: {server.steamHost ?? "Unavailable"}:{server.steamPort ?? 27015}
           </li>
           <li>Voice channel: {playerCountChannelLabel(server.channelId, voiceChannels)}</li>
           <li>
@@ -523,108 +513,48 @@ function PlayerCountEditor({
               />
             </FormField>
 
-            <FormField label="Provider" htmlFor="pc-provider">
-              <select
-                id="pc-provider"
-                value={editing.provider}
-                onChange={(event) =>
+            <FormField
+              label="Steam query host"
+              htmlFor="pc-steam-host"
+              required
+              hint="IP address or hostname the bot uses to query live player counts."
+              error={
+                saveAttempted && !editing.steamHost?.trim()
+                  ? "Enter the Steam query host for this game server."
+                  : undefined
+              }
+            >
+              <Input
+                id="pc-steam-host"
+                value={editing.steamHost ?? ""}
+                onChange={(e) =>
                   setEditing({
                     ...editing,
-                    provider: event.target.value as PlayerCountServer["provider"],
-                    providerServerId: "",
-                    steamHost: null,
-                    steamPort: null,
+                    steamHost: e.target.value.trim() || null,
                   })
                 }
-              >
-                <option value="steam-web">Steam Web</option>
-                <option value="wardogs-rcon">WARDOGS RCON (experimental)</option>
-              </select>
+                placeholder="123.45.67.89 or rust.example.com"
+              />
             </FormField>
-            {editing.provider === "wardogs-rcon" ? (
-              <FormField
-                label="WARDOGS target"
-                htmlFor="pc-wardogs-target"
-                required
-                hint="Select an existing secure target owned by this Guild. Passwords are managed in WARDOGS targets."
-              >
-                <select
-                  id="pc-wardogs-target"
-                  value={editing.providerServerId}
-                  onChange={(event) =>
-                    setEditing({ ...editing, providerServerId: event.target.value })
-                  }
-                >
-                  <option value="">Select a target</option>
-                  {resource?.wardogs?.targets.map((target) => (
-                    <option key={target.id} value={target.id}>
-                      {target.name}
-                      {target.ready ? "" : " — read setup required"}
-                    </option>
-                  ))}
-                </select>
-                <p>
-                  {!resource?.wardogs?.enabled
-                    ? "WARDOGS Player Count is disabled by the HAF operator."
-                    : resource.wardogs.targets.find(
-                        (target) => target.id === editing.providerServerId,
-                      )?.reason}
-                </p>
-                <p>
-                  <a
-                    href={`/admin/${encodeURIComponent(selectedGuildId)}/wardogs?workspaceId=${encodeURIComponent(selectedWorkspaceId)}`}
-                  >
-                    Configure WARDOGS targets
-                  </a>
-                  . Status tests read aggregate population only.
-                </p>
-              </FormField>
-            ) : (
-              <>
-                <FormField
-                  label="Steam query host"
-                  htmlFor="pc-steam-host"
-                  required
-                  hint="IP address or hostname the bot uses to query live player counts."
-                  error={
-                    saveAttempted && !editing.steamHost?.trim()
-                      ? "Enter the Steam query host for this game server."
-                      : undefined
-                  }
-                >
-                  <Input
-                    id="pc-steam-host"
-                    value={editing.steamHost ?? ""}
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        steamHost: e.target.value.trim() || null,
-                      })
-                    }
-                    placeholder="123.45.67.89 or rust.example.com"
-                  />
-                </FormField>
-                <FormField
-                  label="Steam query port"
-                  htmlFor="pc-steam-port"
-                  hint="Query port for the game server. Common default is 27015."
-                >
-                  <Input
-                    id="pc-steam-port"
-                    type="number"
-                    value={editing.steamPort ?? ""}
-                    onChange={(e) => {
-                      const port = e.target.value ? Number.parseInt(e.target.value, 10) : null;
-                      setEditing({
-                        ...editing,
-                        steamPort: port && Number.isFinite(port) ? port : null,
-                      });
-                    }}
-                    placeholder="27015"
-                  />
-                </FormField>
-              </>
-            )}
+            <FormField
+              label="Steam query port"
+              htmlFor="pc-steam-port"
+              hint="Query port for the game server. Common default is 27015."
+            >
+              <Input
+                id="pc-steam-port"
+                type="number"
+                value={editing.steamPort ?? ""}
+                onChange={(e) => {
+                  const port = e.target.value ? Number.parseInt(e.target.value, 10) : null;
+                  setEditing({
+                    ...editing,
+                    steamPort: port && Number.isFinite(port) ? port : null,
+                  });
+                }}
+                placeholder="27015"
+              />
+            </FormField>
             <FormField
               label="Voice channel"
               htmlFor="pc-channel"
@@ -750,7 +680,6 @@ function PlayerCountEditor({
           <p className="text-xs text-muted-foreground">
             Placeholders: {"{count}"}, {"{max}"}, {"{queue}"}, {"{name}"}. Use {"{queue?text}"} to
             show text only when queued. Unknown queue is shown as ?; a confirmed empty queue is 0.
-            WARDOGS queue is unavailable.
           </p>
         </SettingsBlock>
       ) : null}
@@ -910,9 +839,7 @@ function ServersTable({
         <div>
           <div className="font-medium">{server.name}</div>
           <div className="font-mono text-xs text-muted-foreground">
-            {server.provider === "wardogs-rcon"
-              ? "WARDOGS RCON (experimental)"
-              : `${server.steamHost ?? "Unavailable"}:${server.steamPort ?? 27015}`}
+            {server.steamHost ?? "Unavailable"}:{server.steamPort ?? 27015}
           </div>
         </div>
       ),
@@ -922,7 +849,6 @@ function ServersTable({
       cell: (server) => (
         <>
           <ServerStatus server={server} />
-          {server.readinessMessage && <p className="text-xs">{server.readinessMessage}</p>}
         </>
       ),
     },

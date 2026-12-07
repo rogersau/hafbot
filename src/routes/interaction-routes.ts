@@ -34,7 +34,6 @@ export interface InteractionRouteOptions {
   ticketTranscriptBlobs?: TicketTranscriptBlobStore;
   ticketTranscriptCapabilities?: TicketTranscriptCapabilityAccess;
   evidenceVaultBlobs?: EvidenceVaultBlobStore;
-  attendanceObservations?: RuntimeAppOptions["attendanceObservations"];
   wardogsCommunity?: RuntimeAppOptions["wardogsCommunity"];
   services: InteractionRouteServices;
   features?: FeatureFlags;

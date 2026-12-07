@@ -7,10 +7,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const COMMERCE_TABLES = [
-  "commerce_game_fulfillments",
-  "commerce_game_selections",
-  "commerce_game_assignments",
-  "commerce_game_audit",
   "commerce_store_branding",
   "commerce_connected_accounts",
   "commerce_sales_panels",
@@ -49,9 +45,7 @@ const COMMERCE_TABLES = [
 ] as const;
 
 test("commerce persistence has its own complete table namespace", () => {
-  const schema =
-    readFileSync("src/db/postgres/commerce-schema.ts", "utf8") +
-    readFileSync("src/db/postgres/commerce-game-access-schema.ts", "utf8");
+  const schema = readFileSync("src/db/postgres/commerce-schema.ts", "utf8");
   const schemaSql = readFileSync("schema/postgres.sql", "utf8");
   for (const table of COMMERCE_TABLES) {
     assert.match(schema, new RegExp(`"${table}"`), `${table} must have a Drizzle schema`);

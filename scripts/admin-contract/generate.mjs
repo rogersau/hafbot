@@ -309,19 +309,16 @@ const runtimeRoutes = createAdminRoutes({
     suggestions: configuredDependency,
   },
   services: {
-    banCaseEnforcement: configuredDependency,
     managedMessageService: configuredDependency,
     managedMediaService: configuredDependency,
     messageTemplateService: configuredDependency,
     operationalIncidentService: configuredDependency,
   },
   adminRouteServices: configuredDependency,
-  attendanceObservations: configuredDependency,
   banAppealServiceForGuild: configuredDependency,
   communityTools: configuredDependency,
   readCustomerAdminSession: configuredDependency,
   reputationServiceForGuild: configuredDependency,
-  wardogs: configuredDependency,
 });
 checkRouteCollisions(runtimeRoutes);
 await syncAdminStartRoutes({

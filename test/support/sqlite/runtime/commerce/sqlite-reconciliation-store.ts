@@ -223,20 +223,6 @@ export class SqliteCommerceReconciliationStore implements CommerceReconciliation
             guard.leaseToken,
           ),
       ),
-      this.database
-        .prepare(`UPDATE commerce_game_assignments SET revision=revision+1,generation=generation+1,next_at_ms=?
-        WHERE id IN (SELECT gs.assignment_id FROM commerce_game_selections gs
-          JOIN commerce_offerings o ON o.id=gs.offering_id WHERE o.connected_account_id=?)
-        AND EXISTS(SELECT 1 FROM commerce_sync_state WHERE connected_account_id=? AND resource_type=? AND resource_id=? AND generation=? AND lease_token=?)`)
-        .bind(
-          input.nowMs,
-          guard.connectedAccountId,
-          guard.connectedAccountId,
-          guard.resourceType,
-          guard.resourceId,
-          guard.generation,
-          guard.leaseToken,
-        ),
       guardedUpsert(
         this.database,
         "commerce_connected_accounts",

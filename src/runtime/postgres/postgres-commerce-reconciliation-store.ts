@@ -216,21 +216,6 @@ export class PostgresCommerceReconciliationStore implements CommerceReconciliati
           guard.leaseToken,
         ],
       })),
-      {
-        statement: `UPDATE commerce_game_assignments SET revision=revision+1,generation=generation+1,next_at_ms=$1
-        WHERE id IN (SELECT gs.assignment_id FROM commerce_game_selections gs
-          JOIN commerce_offerings o ON o.id=gs.offering_id WHERE o.connected_account_id=$2)
-        AND EXISTS(SELECT 1 FROM commerce_sync_state WHERE connected_account_id=$3 AND resource_type=$4 AND resource_id=$5 AND generation=$6 AND lease_token=$7)`,
-        values: [
-          input.nowMs,
-          guard.connectedAccountId,
-          guard.connectedAccountId,
-          guard.resourceType,
-          guard.resourceId,
-          guard.generation,
-          guard.leaseToken,
-        ],
-      },
       guardedUpsert(
         "commerce_connected_accounts",
         [

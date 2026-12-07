@@ -1,16 +1,10 @@
 import type { z } from "zod";
 
-export type OperationalFeature =
-  | "ban-cases"
-  | "managed-messages"
-  | "webhooks"
-  | "player-count"
-  | "platform-link";
+export type OperationalFeature = "managed-messages" | "webhooks" | "player-count" | "platform-link";
 export type OperationalSeverity = "warning" | "error" | "critical";
 export type OperationalIncidentStatus = "open" | "resolved";
 
 export type OperationalSummaryCode =
-  | "ban_case_enforcement_uncertain"
   | "managed_message_scheduled_publish_failed"
   | "managed_message_canonical_missing"
   | "webhook_destination_delivery_failing"

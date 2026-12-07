@@ -18,19 +18,11 @@ import { createD1DrizzleDatabase } from "./drizzle-db";
 type IncidentRow = typeof operationalIncidents.$inferSelect;
 type IncidentEventRow = typeof operationalIncidentEvents.$inferSelect;
 
-const storeCaches = {
-  default: new WeakMap<D1Database, OperationalIncidentStore>(),
-  "ban-cases": new WeakMap<D1Database, OperationalIncidentStore>(),
-};
+const storeCache = new WeakMap<D1Database, OperationalIncidentStore>();
 
 export function createSqliteOperationalIncidentStore(
   database: D1Database,
-  scope: "default" | "ban-cases" = "default",
 ): OperationalIncidentStore {
-  const storeCache = storeCaches[scope];
-  const { operationalIncidents, operationalIncidentEvents } = operationalIncidentTables(
-    scope === "ban-cases" ? "ban_case_" : "",
-  );
   const cached = storeCache.get(database);
   if (cached) return cached;
   const db = createD1DrizzleDatabase(database);

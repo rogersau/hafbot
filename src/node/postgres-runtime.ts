@@ -30,12 +30,6 @@ import { createPostgresTimedRoleStore } from "../runtime/postgres/postgres-timed
 import { createPostgresBotDefenseStore } from "../runtime/postgres/postgres-bot-defense-store";
 import { createPostgresImageRulesStore } from "../runtime/postgres/postgres-image-rules-store";
 import type { QueueProducer } from "../runtime/queue-types";
-import { deliverCommerceGameAccess } from "../runtime/postgres/postgres-commerce-game-access-runtime";
-
-import {
-  createPostgresObservationStore,
-  createAttendanceObservationRuntime,
-} from "../runtime/attendance-observation-runtime";
 
 import type { Env } from "../env";
 import {
@@ -400,7 +394,6 @@ function createQueueBindings(
     "billing-delivery",
     "commerce-sync",
     "commerce-roles",
-    "commerce-game-access",
     "ticket-recovery",
     "server-levels",
   ];
@@ -436,7 +429,6 @@ function createNodeEnvironment(
     BILLING_DELIVERY_QUEUE: queues["billing-delivery"],
     COMMERCE_SYNC_QUEUE: queues["commerce-sync"],
     COMMERCE_ROLE_QUEUE: queues["commerce-roles"],
-    COMMERCE_GAME_QUEUE: queues["commerce-game-access"],
     TICKET_RECOVERY_QUEUE: queues["ticket-recovery"],
     SERVER_LEVELS_QUEUE: queues["server-levels"],
     discordCache: createMemoryJsonCache<string>(),
@@ -561,19 +553,6 @@ function createNodeContext(input: {
     app.sweepReputationRewards = reputation.processRewards;
   }
 
-  app.attendanceObservations = createAttendanceObservationRuntime({
-    store: createPostgresObservationStore(input.database),
-    wardogs: app.wardogs,
-    stores: app.stores,
-    enabled: app.features.serverLevels !== false,
-    steamEnabled: app.features.steamLink,
-    processingAvailable:
-      Boolean(baseEnv.SERVER_LEVELS_QUEUE) &&
-      readBoolean(input.environment, "HAF_JOBS_ENABLED", false) &&
-      readBoolean(input.environment, "HAF_SCHEDULER_ENABLED", false),
-    botToken: baseEnv.DISCORD_BOT_TOKEN,
-    botUserId: baseEnv.BOT_USER_ID,
-  });
   if (input.objects) {
     const blobOptions = { objects: input.objects, guildEntitlements, guildObjects };
     app.ticketTranscriptBlobs = createPortableTicketTranscriptBlobStore(blobOptions);
@@ -673,10 +652,6 @@ function createJobHandlers(input: {
     "commerce-roles": commerceRoles
       ? (payload, metadata) => deliverCommerceRole(payload, metadata, commerceRoles)
       : missingRuntimeHandler("Commerce role Queue is not fully configured."),
-    "commerce-game-access": input.context.commerceGameAccess
-      ? (payload, metadata) =>
-          deliverCommerceGameAccess(payload, metadata, input.context.commerceGameAccess!)
-      : missingRuntimeHandler("Commerce game delivery is unavailable."),
     "ticket-recovery": (payload, metadata) =>
       deliverTicketRecovery(
         payload,
@@ -876,7 +851,6 @@ function createGatewayDependencies(input: {
     whiteLabel: context.stores.whiteLabelBots,
     suggestion: context.stores.suggestions,
     serverLevel: context.stores.serverLevels!,
-    observations: createPostgresObservationStore(input.database),
     webhookCredential: createPostgresWebhookCredentialStore(input.database),
   };
   // The Gateway Commerce lifecycle uses the SAME selected Paid Role store and

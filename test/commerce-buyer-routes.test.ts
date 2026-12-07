@@ -171,7 +171,6 @@ test("buyer status shows dated cancellation and payment recovery without implyin
     currentPeriodEndMs: Date.UTC(2030, 2, 4, 18, 30),
     graceEndsAtMs: Date.UTC(2030, 2, 6, 18, 30),
     roleDeliveryStatus: "pending",
-    gameAccess: { state: "needs-attention", reason: "provider_unavailable" },
   });
   const response = await routes(
     fake,
@@ -187,8 +186,6 @@ test("buyer status shows dated cancellation and payment recovery without implyin
   );
   assert.match(html, /Access eligibility:/);
   assert.match(html, /Discord role delivery: <strong>pending<\/strong>/);
-  assert.match(html, /Reserved access: <strong>needs-attention<\/strong>\. provider unavailable/);
-  assert.match(html, /Server list membership does not guarantee admission/);
   assert.doesNotMatch(html, /role has been (added|delivered)/);
 });
 
@@ -318,24 +315,3 @@ function storefront(guildId: string): any {
     },
   };
 }
-
-test("reserved checkout presents a linking route for zero identities and requires a choice for several", async () => {
-  const fake = fakeService();
-  fake.storefront = async () => {
-    const sf = storefront("111111111111111111");
-    return {
-      ...sf,
-      reservedAccess: { acceptingSales: true },
-      price: { ...sf.price, status: "active", priceType: "recurring" },
-    };
-  };
-  fake.gameIdentityChoices = async () => [];
-  const handler = routes(fake, "123456789012345678");
-  const empty = await handler(new Request(`https://hafbot.xyz/commerce/offers/${OFFERING_ID}`));
-  const emptyHtml = await empty!.text();
-  assert.match(emptyHtml, /Link and authenticate Steam/);
-  assert.doesNotMatch(emptyHtml, /action="\/commerce\/checkout"/);
-  fake.gameIdentityChoices = async () => ["76561198000000001", "76561198000000002"];
-  const many = await handler(new Request(`https://hafbot.xyz/commerce/offers/${OFFERING_ID}`));
-  assert.match(await many!.text(), /name="steamId" required><option value="">Choose an account/);
-});

@@ -19,8 +19,6 @@ const TICKET_CLOSE_CONFIRMATION_TTL_MS = 24 * 60 * 60 * 1000;
 test("Ban Case and LFG controls retain distinct signed purposes", async () => {
   const signer = createComponentIdSigner({ currentSecret: CURRENT_SECRET });
   const controls = [
-    { customId: "ban-case:actions:guild:case", purpose: "ban-case-actions", code: "E" },
-    { customId: "bce:confirm:request", purpose: "ban-case-enforcement", code: "F" },
     { customId: "lfg:close-confirm:post", purpose: "lfg-close-confirm", code: "G" },
     { customId: "lfg:close-cancel:post", purpose: "lfg-close-cancel", code: "H" },
   ] as const;
@@ -313,48 +311,4 @@ test("LFG application review IDs remain within Discord's limit", async () => {
       customId: raw,
     },
   );
-});
-
-test("Ban Case server action confirmations bind actor, Guild and expiry within Discord's ID limit", async () => {
-  const now = Date.now();
-  const signer = createComponentIdSigner({ currentSecret: CURRENT_SECRET }, { now: () => now });
-  const raw = `bce:confirm:${crypto.randomUUID()}`;
-  const signed = await signSensitiveComponentId(raw, signer, {
-    guildId: "1234567890123456789",
-    actorUserId: "staff",
-    expiresAtMs: now + 300000,
-  });
-  assert.ok(signed.length <= 100);
-  assert.equal(
-    (
-      await verifySensitiveComponentId(signed, signer, {
-        interactionGuildId: "1234567890123456789",
-        actorUserId: "staff",
-      })
-    ).kind,
-    "valid",
-  );
-  assert.equal(
-    (
-      await verifySensitiveComponentId(signed, signer, {
-        interactionGuildId: "other",
-        actorUserId: "staff",
-      })
-    ).kind,
-    "invalid",
-  );
-  assert.equal(
-    (
-      await verifySensitiveComponentId(signed, signer, {
-        interactionGuildId: "1234567890123456789",
-        actorUserId: "other",
-      })
-    ).kind,
-    "invalid",
-  );
-  const start = await signSensitiveComponentId(
-    `ban-case:actions:1234567890123456789:${crypto.randomUUID()}`,
-    signer,
-  );
-  assert.ok(start.length <= 100);
 });

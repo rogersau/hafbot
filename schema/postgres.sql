@@ -420,117 +420,12 @@ CREATE TABLE public.app_config (
     value text NOT NULL
 );
 
-CREATE TABLE public.attendance_observation_reports (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.attendance_observation_runs (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    target_id text NOT NULL,
-    generation integer NOT NULL,
-    active_target text,
-    revision integer NOT NULL,
-    lease text,
-    next_at_ms bigint NOT NULL,
-    expires_at_ms bigint NOT NULL,
-    delete_at_ms bigint NOT NULL,
-    duplicates integer DEFAULT 0 NOT NULL,
-    late integer DEFAULT 0 NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.attendance_observation_samples (
-    id text NOT NULL,
-    run_id text NOT NULL,
-    guild_id text NOT NULL,
-    target_id text NOT NULL,
-    generation integer NOT NULL,
-    slot bigint NOT NULL,
-    claim_token text NOT NULL,
-    next_allowed_at_ms bigint NOT NULL,
-    delete_at_ms bigint NOT NULL,
-    data text NOT NULL
-);
-
 CREATE TABLE public.ban_case_configs (
     guild_id text NOT NULL,
     enabled bigint DEFAULT 0 NOT NULL,
     forum_channel_id text,
     mod_role_ids_json text DEFAULT '[]'::text NOT NULL,
     updated_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.ban_case_confirmations (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    actor_id text NOT NULL,
-    expires_at_ms bigint NOT NULL,
-    operation_id text,
-    data text NOT NULL
-);
-
-CREATE TABLE public.ban_case_operation_projections (
-    id text NOT NULL,
-    token text NOT NULL,
-    next_at_ms bigint NOT NULL,
-    delivered_revision integer NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.ban_case_operational_incident_events (
-    id text NOT NULL,
-    incident_id text NOT NULL,
-    guild_id text NOT NULL,
-    event_type text NOT NULL,
-    observation_id text,
-    reason_code text,
-    safe_args_json text NOT NULL,
-    correlation_id text,
-    actor_user_id text,
-    created_at_ms bigint NOT NULL,
-    CONSTRAINT ban_case_operational_incident_events_event_type_check CHECK ((event_type = ANY (ARRAY['opened'::text, 'observed'::text, 'severity_changed'::text, 'remediation_started'::text, 'remediation_succeeded'::text, 'remediation_failed'::text, 'resolved'::text, 'reopened'::text])))
-);
-
-CREATE TABLE public.ban_case_operational_incidents (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    incident_key text NOT NULL,
-    feature text NOT NULL,
-    resource_kind text NOT NULL,
-    resource_id text NOT NULL,
-    condition text NOT NULL,
-    severity text NOT NULL,
-    status text NOT NULL,
-    summary_code text NOT NULL,
-    safe_args_json text NOT NULL,
-    remediation_code text NOT NULL,
-    first_seen_at_ms bigint NOT NULL,
-    open_since_ms bigint NOT NULL,
-    last_seen_at_ms bigint NOT NULL,
-    resolved_at_ms bigint,
-    occurrence_count bigint DEFAULT 1 NOT NULL,
-    last_correlation_id text,
-    version bigint DEFAULT 1 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    CONSTRAINT ban_case_operational_incidents_feature_check CHECK ((feature = 'ban-cases'::text)),
-    CONSTRAINT ban_case_operational_incidents_severity_check CHECK ((severity = ANY (ARRAY['warning'::text, 'error'::text, 'critical'::text]))),
-    CONSTRAINT ban_case_operational_incidents_status_check CHECK ((status = ANY (ARRAY['open'::text, 'resolved'::text])))
-);
-
-CREATE TABLE public.ban_case_operations (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    physical_target text NOT NULL,
-    subject text NOT NULL,
-    action text NOT NULL,
-    active integer NOT NULL,
-    revision integer NOT NULL,
-    next_at_ms bigint NOT NULL,
-    data text NOT NULL
 );
 
 CREATE TABLE public.ban_case_sources (
@@ -1170,43 +1065,6 @@ CREATE TABLE public.commerce_financial_provider_actions (
     CONSTRAINT commerce_financial_provider_actions_attempt_count_check CHECK ((attempt_count >= 0)),
     CONSTRAINT commerce_financial_provider_actions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'processing'::text, 'completed'::text, 'failed'::text, 'quarantined'::text]))),
     CONSTRAINT commerce_financial_provider_actions_workflow_type_check CHECK ((workflow_type = ANY (ARRAY['offering_retirement'::text, 'seller_offboarding'::text, 'renewal_shutdown'::text, 'refund_followup'::text])))
-);
-
-CREATE TABLE public.commerce_game_assignments (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    physical_target text NOT NULL,
-    subject text NOT NULL,
-    slot integer,
-    generation integer NOT NULL,
-    revision integer NOT NULL,
-    next_at_ms bigint NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.commerce_game_audit (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.commerce_game_fulfillments (
-    offering_id text NOT NULL,
-    guild_id text NOT NULL,
-    target_id text NOT NULL,
-    physical_target text NOT NULL,
-    origin text NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.commerce_game_selections (
-    checkout_id text NOT NULL,
-    offering_id text NOT NULL,
-    buyer_id text NOT NULL,
-    assignment_id text NOT NULL,
-    data text NOT NULL
 );
 
 CREATE TABLE public.commerce_guild_deletion_refund_reviews (
@@ -3575,24 +3433,6 @@ CREATE TABLE public.user_preferences (
     CONSTRAINT user_preferences_theme_check CHECK ((theme = ANY (ARRAY['system'::text, 'light'::text, 'dark'::text])))
 );
 
-CREATE TABLE public.wardogs_budgets (
-    origin text NOT NULL,
-    token text NOT NULL,
-    lease_until_ms bigint NOT NULL,
-    next_at_ms bigint NOT NULL,
-    data text NOT NULL
-);
-
-CREATE TABLE public.wardogs_targets (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    slot integer NOT NULL,
-    generation integer NOT NULL,
-    data text NOT NULL,
-    CONSTRAINT wardogs_targets_generation_check CHECK ((generation > 0)),
-    CONSTRAINT wardogs_targets_slot_check CHECK (((slot >= 0) AND (slot < 5)))
-);
-
 CREATE TABLE public.webhook_credentials (
     credential_id text NOT NULL,
     guild_id text NOT NULL,
@@ -3720,44 +3560,8 @@ ALTER TABLE ONLY public.admin_feedback
 ALTER TABLE ONLY public.app_config
     ADD CONSTRAINT app_config_pkey PRIMARY KEY (key);
 
-ALTER TABLE ONLY public.attendance_observation_reports
-    ADD CONSTRAINT attendance_observation_reports_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.attendance_observation_runs
-    ADD CONSTRAINT attendance_observation_runs_active_target_key UNIQUE (active_target);
-
-ALTER TABLE ONLY public.attendance_observation_runs
-    ADD CONSTRAINT attendance_observation_runs_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.attendance_observation_samples
-    ADD CONSTRAINT attendance_observation_samples_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.attendance_observation_samples
-    ADD CONSTRAINT attendance_observation_samples_target_id_generation_slot_key UNIQUE (target_id, generation, slot);
-
 ALTER TABLE ONLY public.ban_case_configs
     ADD CONSTRAINT ban_case_configs_pkey PRIMARY KEY (guild_id);
-
-ALTER TABLE ONLY public.ban_case_confirmations
-    ADD CONSTRAINT ban_case_confirmations_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.ban_case_operation_projections
-    ADD CONSTRAINT ban_case_operation_projections_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.ban_case_operational_incident_events
-    ADD CONSTRAINT ban_case_operational_incident_ev_incident_id_observation_id_key UNIQUE (incident_id, observation_id);
-
-ALTER TABLE ONLY public.ban_case_operational_incident_events
-    ADD CONSTRAINT ban_case_operational_incident_events_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.ban_case_operational_incidents
-    ADD CONSTRAINT ban_case_operational_incidents_guild_id_incident_key_key UNIQUE (guild_id, incident_key);
-
-ALTER TABLE ONLY public.ban_case_operational_incidents
-    ADD CONSTRAINT ban_case_operational_incidents_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.ban_case_operations
-    ADD CONSTRAINT ban_case_operations_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.ban_case_sources
     ADD CONSTRAINT ban_case_sources_pkey PRIMARY KEY (guild_id, source_id);
@@ -3914,24 +3718,6 @@ ALTER TABLE ONLY public.commerce_financial_provider_actions
 
 ALTER TABLE ONLY public.commerce_financial_provider_actions
     ADD CONSTRAINT commerce_financial_provider_actions_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.commerce_game_assignments
-    ADD CONSTRAINT commerce_game_assignments_physical_target_slot_key UNIQUE (physical_target, slot);
-
-ALTER TABLE ONLY public.commerce_game_assignments
-    ADD CONSTRAINT commerce_game_assignments_physical_target_subject_key UNIQUE (physical_target, subject);
-
-ALTER TABLE ONLY public.commerce_game_assignments
-    ADD CONSTRAINT commerce_game_assignments_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.commerce_game_audit
-    ADD CONSTRAINT commerce_game_audit_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.commerce_game_fulfillments
-    ADD CONSTRAINT commerce_game_fulfillments_pkey PRIMARY KEY (offering_id);
-
-ALTER TABLE ONLY public.commerce_game_selections
-    ADD CONSTRAINT commerce_game_selections_pkey PRIMARY KEY (checkout_id);
 
 ALTER TABLE ONLY public.commerce_guild_deletion_refund_reviews
     ADD CONSTRAINT commerce_guild_deletion_refun_connected_account_id_subscrip_key UNIQUE (connected_account_id, subscription_id);
@@ -4572,15 +4358,6 @@ ALTER TABLE ONLY public.timed_roles
 ALTER TABLE ONLY public.user_preferences
     ADD CONSTRAINT user_preferences_pkey PRIMARY KEY (user_id);
 
-ALTER TABLE ONLY public.wardogs_budgets
-    ADD CONSTRAINT wardogs_budgets_pkey PRIMARY KEY (origin);
-
-ALTER TABLE ONLY public.wardogs_targets
-    ADD CONSTRAINT wardogs_targets_guild_id_slot_key UNIQUE (guild_id, slot);
-
-ALTER TABLE ONLY public.wardogs_targets
-    ADD CONSTRAINT wardogs_targets_pkey PRIMARY KEY (id);
-
 ALTER TABLE ONLY public.webhook_credentials
     ADD CONSTRAINT webhook_credentials_pkey PRIMARY KEY (credential_id);
 
@@ -4628,35 +4405,6 @@ CREATE INDEX admin_feedback_notification_state ON public.admin_feedback USING bt
 
 CREATE INDEX admin_feedback_reporter_created ON public.admin_feedback USING btree (reporter_user_id, created_at_ms);
 
-CREATE INDEX attendance_observation_due ON public.attendance_observation_runs USING btree (active_target, next_at_ms);
-
-CREATE INDEX attendance_observation_guild ON public.attendance_observation_runs USING btree (guild_id);
-
-CREATE INDEX attendance_observation_reports_guild ON public.attendance_observation_reports USING btree (guild_id);
-
-CREATE INDEX attendance_observation_samples_expiry ON public.attendance_observation_samples USING btree (delete_at_ms);
-
-CREATE INDEX attendance_observation_samples_guild ON public.attendance_observation_samples USING btree (guild_id);
-
-CREATE INDEX attendance_observation_samples_run ON public.attendance_observation_samples USING btree (run_id, slot);
-
-CREATE UNIQUE INDEX ban_case_operation_active ON public.ban_case_operations USING btree (physical_target, subject) WHERE (active = 1);
-
-CREATE INDEX ban_case_operation_due ON public.ban_case_operations USING btree (active, next_at_ms);
-
-CREATE INDEX ban_case_operation_guild ON public.ban_case_operations USING btree (guild_id);
-
-CREATE INDEX ban_case_operational_incident_events_incident_created ON public.ban_case_operational_incident_events USING btree (incident_id, created_at_ms DESC);
-
-CREATE INDEX ban_case_operational_incident_events_retention ON public.ban_case_operational_incident_events USING btree (created_at_ms);
-
-CREATE INDEX ban_case_operational_incidents_guild_feature_status ON public.ban_case_operational_incidents USING btree (guild_id, feature, status);
-
-CREATE INDEX ban_case_operational_incidents_guild_status_severity ON public.ban_case_operational_incidents USING btree (guild_id, status, severity, last_seen_at_ms DESC);
-
-CREATE INDEX ban_case_operational_incidents_retention ON public.ban_case_operational_incidents USING btree (status, resolved_at_ms);
-
-CREATE INDEX ban_case_projection_due ON public.ban_case_operation_projections USING btree (next_at_ms);
 
 CREATE INDEX ban_case_sources_by_guild ON public.ban_case_sources USING btree (guild_id, updated_at_ms DESC);
 
@@ -4755,14 +4503,6 @@ CREATE INDEX commerce_financial_actions_seller_time ON public.commerce_financial
 CREATE INDEX commerce_financial_provider_actions_due ON public.commerce_financial_provider_actions USING btree (status, available_at_ms, lease_expires_at_ms);
 
 CREATE INDEX commerce_financial_provider_actions_workflow ON public.commerce_financial_provider_actions USING btree (workflow_type, workflow_id, status);
-
-CREATE INDEX commerce_game_audit_guild ON public.commerce_game_audit USING btree (guild_id, created_at_ms);
-
-CREATE INDEX commerce_game_due ON public.commerce_game_assignments USING btree (next_at_ms);
-
-CREATE INDEX commerce_game_guild ON public.commerce_game_assignments USING btree (guild_id);
-
-CREATE INDEX commerce_game_selection_assignment ON public.commerce_game_selections USING btree (assignment_id);
 
 CREATE INDEX commerce_guild_deletion_refund_reviews_pending ON public.commerce_guild_deletion_refund_reviews USING btree (status, created_at_ms);
 
@@ -5187,9 +4927,6 @@ ALTER TABLE ONLY public."WorkspaceGuildAuditEvent"
 
 ALTER TABLE ONLY public."WorkspaceGuild"
     ADD CONSTRAINT "WorkspaceGuild_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES public."Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.ban_case_operation_projections
-    ADD CONSTRAINT ban_case_operation_projections_id_fkey FOREIGN KEY (id) REFERENCES public.ban_case_operations(id);
 
 ALTER TABLE ONLY public.billing_delivery_attempts
     ADD CONSTRAINT billing_delivery_attempts_operation_id_fkey FOREIGN KEY (operation_id) REFERENCES public.billing_operations_ledger(id);

@@ -64,7 +64,6 @@ export interface Env {
   BILLING_DELIVERY_QUEUE?: QueueProducer<unknown>;
   COMMERCE_SYNC_QUEUE?: QueueProducer<unknown>;
   COMMERCE_ROLE_QUEUE?: QueueProducer<unknown>;
-  COMMERCE_GAME_QUEUE?: QueueProducer<import("./commerce/game-access/model").GameAccessMessage>;
   // Explicit Commerce production switch.
   COMMERCE_ENABLED?: string;
   COMMERCE_SUPPORT_PAYMENTS_ENABLED?: string;
@@ -97,10 +96,6 @@ export interface Env {
   TICKET_RECOVERY_QUEUE?: QueueProducer<
     import("./services/tickets/ticket-lifecycle").TicketRecoveryEnvelope
   >;
-  WARDOGS_PLAYER_COUNT_ENABLED?: string;
-  WARDOGS_MUTATIONS_ENABLED?: string;
-  WARDOGS_NETWORK_ENABLED?: string;
-  WARDOGS_NETWORK_POLICY?: string;
   WARDOGS_SERVER_LIST_API_KEY?: string;
   WARDOGS_TRACKER_CONNECT_CLIENT_ID?: string;
   WARDOGS_TRACKER_CONNECT_KEY?: string;

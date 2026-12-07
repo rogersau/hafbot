@@ -174,10 +174,6 @@ export interface EventsLoaderData {
 }
 
 export interface PlayerCountLoaderData {
-  wardogs?: {
-    enabled: boolean;
-    targets: { id: string; name: string; ready: boolean; reason?: string }[];
-  };
   guildId: string;
   servers: PlayerCountServer[];
 }
@@ -820,13 +816,6 @@ function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" | 
   const searchPlatform = new URLSearchParams(ctx.location?.searchStr ?? "").get("platform");
   return searchPlatform === "xbox" || searchPlatform === "playstation" ? searchPlatform : "steam";
 }
-
-export const loadWardogsRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute<import("../components/admin-wardogs-page").WardogsLoaderData>(
-    { path: "/admin/api/wardogs" },
-    ctx,
-    loadOptionalEntitlement,
-  );
 
 export const loadWardogsCommunityRoute = (ctx: AdminLoaderContext) =>
   client(ctx).loadRoute<

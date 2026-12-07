@@ -1,4 +1,3 @@
-import { BanCaseServerActions } from "./ban-case-server-actions";
 import { useMemo, useState } from "react";
 
 import type { BanCaseConfig, BanCaseSource } from "../../types";
@@ -159,11 +158,6 @@ export function AdminBanCasesPage({
             selectedGuildId={trimmedGuildId}
             initialData={initialData}
             onRouteDataRefresh={onRouteDataRefresh}
-          />
-          <BanCaseServerActions
-            key={trimmedGuildId}
-            guildId={trimmedGuildId}
-            workspaceId={selectedWorkspaceId}
           />
         </>
       )}

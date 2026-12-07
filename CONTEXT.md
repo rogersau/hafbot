@@ -588,12 +588,6 @@ _Avoid:_ "playtime", since progression and elapsed time are distinct quantities.
 **Server Level:**
 A member's progression level derived from their Guild-scoped Server XP total.
 
-**Attendance Observation:**
-A point-in-time observation of player presence used for attendance diagnostics.
-
-**Attendance Observation Run:**
-A bounded collection of attendance observations for validation.
-
 **Earning Session:**
 An interval of eligible attendance used to calculate Server XP.
 
@@ -622,12 +616,8 @@ The Discord Forum channel hosting a Guild's Ban Cases.
 **Ban Case Status:**
 A Ban Case's review stage: **NEW** or **COMPLETED**.
 
-**Ban Case Server Action:**
-A staff-requested ban or unban of a Ban Case's reported subject on a game-server target.
-_Avoid:_ conflating enforcement with case review completion.
-
 **Ban Case Mod Role(s):**
-Guild roles authorized to review Ban Cases and request Ban Case Server Actions.
+Guild roles authorized to review Ban Cases.
 
 **Ban Case Source:**
 A Guild-configured webhook intake source for game-server ban reports.

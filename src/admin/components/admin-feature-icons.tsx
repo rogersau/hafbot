@@ -49,7 +49,6 @@ export const ADMIN_FEATURE_ICONS: Record<string, FeatureIcon> = {
   "/admin/clans": (props) => <UsersRoundIcon {...props} />,
   "/admin/suggestions": (props) => <MessagesSquareIcon {...props} />,
   "/admin/events": (props) => <CalendarClockIcon {...props} />,
-  "/admin/wardogs": (props) => <RadioIcon {...props} />,
   "/admin/playercount": (props) => <UsersRoundIcon {...props} />,
   "/admin/player-link": (props) => <Link2Icon {...props} />,
   "/admin/evidence-vault": (props) => <VaultIcon {...props} />,

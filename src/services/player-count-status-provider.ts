@@ -13,12 +13,6 @@ export type PlayerCountStatusResult =
   | { ok: false; error: string; dormant?: boolean };
 
 export interface PlayerCountStatusProvider {
-  readiness?(server: PlayerCountServer): Promise<{
-    ready: boolean;
-    error?: string;
-    sourceUpdatedAtMs?: number;
-    targetExists?: boolean;
-  }>;
   query(server: PlayerCountServer): Promise<PlayerCountStatusResult>;
 }
 

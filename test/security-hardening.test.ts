@@ -6,11 +6,8 @@ import { createEvidenceMediaCapability } from "../src/security/evidence-media-ca
 import {
   createWebhookCredentialKeyRing,
   decryptWebhookCredential,
-  decryptWardogsRconCredential,
   encryptWebhookCredential,
-  encryptWardogsRconCredential,
   parseDiscordWebhookCredential,
-  type PlaintextWardogsRconSecret,
   redactWebhookSecrets,
 } from "../src/security/webhook-credentials";
 import { readBoundedUtf8Body } from "../src/runtime/bounded-request-body";
@@ -75,31 +72,6 @@ test("Discord webhook credentials parse, canonicalize, mask, encrypt, and bind o
       envelope,
       credentialId: "c",
       owner: { ...owner, destinationId: "other" },
-      keyRing,
-    }),
-  );
-
-  const rconOwner = { kind: "wardogs_rcon" as const, guildId: "g", publicId: "target" };
-  const rconEnvelope = await encryptWardogsRconCredential({
-    plaintext: "rcon-password" as PlaintextWardogsRconSecret,
-    credentialId: "rcon-c",
-    owner: rconOwner,
-    keyRing,
-  });
-  assert.equal(
-    await decryptWardogsRconCredential({
-      envelope: rconEnvelope,
-      credentialId: "rcon-c",
-      owner: rconOwner,
-      keyRing,
-    }),
-    "rcon-password",
-  );
-  await assert.rejects(() =>
-    decryptWebhookCredential({
-      envelope: rconEnvelope,
-      credentialId: "rcon-c",
-      owner: rconOwner,
       keyRing,
     }),
   );

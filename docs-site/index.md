@@ -52,7 +52,7 @@ features:
 - [Live Player Counts](/features/player-count) shows how to post server status and player counts in Discord.
 - [Server Levels (Beta)](/features/server-levels) connects DayZ attendance to Discord through CFTools.
 - [Webhooks](/features/webhook-proxy) routes updates from external services to a Discord channel.
-- [WARDOGS community setup](/guides/wardogs-discord-community) covers current support and experimental integrations.
+- [WARDOGS community setup](/guides/wardogs-discord-community) covers current Discord workflows and the game-server integration boundary.
 
 ## Explore the Documentation
 

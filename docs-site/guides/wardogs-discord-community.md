@@ -5,13 +5,13 @@ description: "Start a WARDOGS Discord community with HAF Bot's current player-li
 
 # Set up a WARDOGS Discord community with HAF Bot
 
-HAF Bot can make the Discord side of a WARDOGS community useful before every game-server
-integration is ready. Start with one member workflow, test it with a real non-admin account, and
-add another feature only when the community has a reason for it.
+HAF Bot can make the Discord side of a WARDOGS community useful without a game-server
+integration. Start with one member workflow, test it with a real non-admin account, and add
+another feature only when the community has a reason for it.
 
 This is a HAF Bot community guide, not an official WARDOGS or host announcement. HAF does not
-host game servers. The page does not claim live WARDOGS RCON, ban control, reserved access, queue
-priority, guaranteed entry, or Server XP.
+host game servers. HAF does not currently provide WARDOGS RCON reads, ban control, reserved
+access, queue priority, guaranteed entry, or Server XP.
 
 ## A Discord Guild is not a game server
 
@@ -20,8 +20,7 @@ staff their workflows. A **Configured Game Server** is a separate external targe
 features below do not require a WARDOGS RCON connection or game-server credentials.
 
 The Steam-directory provider in [Player Count](/features/player-count) requires a compatible
-listed server. WARDOGS integration preparation requires separately approved, validated reads. Generic Steam
-status does not establish WARDOGS support. See the dated
+listed server. Generic Steam status does not establish WARDOGS support. See the dated
 [integration-status matrix](#wardogs-integration-status) before planning a game-server workflow.
 
 ## Before you start
@@ -150,21 +149,17 @@ archiving of every Ticket.
 ## WARDOGS integration status
 
 The following status was checked against public HAF pages and current implementation on
-**2026-09-09**. Discord workflows are documented publicly; game-integration preparation in code
-is not evidence of production activation. No live WARDOGS target was contacted or tested. HAF maintainers update a row only after actual deployment and recorded
-activation evidence; an issue closing, a pull request merging, or a provider advertising a panel
-capability is not enough.
+**2026-12-07**. Discord workflows are documented publicly. HAF does not currently offer a
+WARDOGS game-server connection. HAF maintainers update a row only after actual deployment and
+recorded activation evidence; an issue closing, a pull request merging, or a provider advertising
+a panel capability is not enough.
 
-| Area                                 | Truthful status                                                                                                                                                                                                                                                                                                                                 | Last verified | Public evidence and owner                                                                                                                                                                               |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Discord community workflows          | **Available.** Player Link, LFG, Tickets, and Evidence Vault follow their current feature pages. Events is a paid feature.                                                                                                                                                                                                                      | 2026-09-09    | HAF maintainers — [Player Link](/features/player-link), [LFG](/features/lfg), [Tickets](/features/tickets), [Evidence Vault](/features/evidence-vault), [Events](/features/events), and [Plans](/plans) |
-| WARDOGS Player Count                 | **Not enabled; in preparation.** Experimental target setup is being prepared; production availability requires deployment and actual target read validation. Steam-directory compatibility is not WARDOGS validation.                                                                                                                           | 2026-09-09    | HAF maintainers — [Player Count](/features/player-count)                                                                                                                                                |
-| WARDOGS ban and unban                | **Not enabled.** Ban Cases supports staff report review. Separate WARDOGS action preparation is gated on a live supported contract and explicit mutation approval.                                                                                                                                                                              | 2026-09-09    | HAF maintainers — [Ban Cases](/features/ban-cases)                                                                                                                                                      |
-| WARDOGS reserved-access Commerce     | **Not enabled.** Commerce remains a restricted pilot, and no public page confirms WARDOGS reservation semantics. Reserved slots must not be described as queue priority, guaranteed entry, or VIP support.                                                                                                                                      | 2026-09-09    | HAF maintainers — [Commerce](/features/commerce) and [Plans](/plans)                                                                                                                                    |
-| WARDOGS Server Levels and attendance | **No WARDOGS XP promise.** Current Server Levels documentation is for paid DayZ attendance through CFTools. Any WARDOGS attendance test is observation-only: it awards no XP and does not backfill retroactive rewards. Observations can never be converted into later awards; earning would require a separate supported contract and release. | 2026-09-09    | HAF maintainers — [Server Levels](/features/server-levels) and [the DayZ community guide](/guides/dayz-discord-bot)                                                                                     |
+| Area                            | Truthful status                                                                                                            | Last verified | Public evidence and owner                                                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Discord community workflows     | **Available.** Player Link, LFG, Tickets, and Evidence Vault follow their current feature pages. Events is a paid feature. | 2026-09-09    | HAF maintainers — [Player Link](/features/player-link), [LFG](/features/lfg), [Tickets](/features/tickets), [Evidence Vault](/features/evidence-vault), [Events](/features/events), and [Plans](/plans) |
+| WARDOGS game-server integration | **Not offered.** HAF does not connect to a WARDOGS server for player counts, bans, reserved slots, or attendance XP.       | 2026-12-07    | HAF maintainers — [Player Count](/features/player-count), [Ban Cases](/features/ban-cases), [Commerce](/features/commerce), and [Server Levels](/features/server-levels)                                |
 
-Do not configure paid access, RCON writes, or an XP-earning feature from this page. Maintainers
-keep the validation and pilot runbook separate from this public setup path.
+Do not configure paid access, RCON writes, or an XP-earning feature from this page.
 
 ## What to do next
 
@@ -177,4 +172,5 @@ For product help, use the [HAF support Discord](https://discord.gg/HpRPkdm6dv). 
 credentials, private endpoints, or player identifiers in a public support channel.
 
 For game-server integration questions, use the public status above rather than assuming that a
-WARDOGS name, a Steam listing, or a provider panel implies HAF support.
+WARDOGS name, a Steam listing, or a provider panel implies HAF support. The Steam-directory
+Player Count provider is separate from any WARDOGS game-server integration.

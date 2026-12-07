@@ -164,7 +164,6 @@ const INTEGRATION_TESTS = new Set([
   "test/runtime-app.test.ts",
   "test/self-hosted-site.test.ts",
   "test/worker-webhook-ingress.test.ts",
-  "test/attendance-observations.test.ts",
   "test/runtime-service-composition.test.ts",
   "test/evidence-vault-image-route.test.ts",
   "test/global-admin-guild-suspensions.test.ts",

@@ -4,7 +4,6 @@ import type { CreateChannelMessageInput } from "../discord/messages";
 import type { ComponentIdPurpose, ComponentIdSigner } from "./component-id-signer";
 
 const ACTOR_BOUND_PURPOSES = new Set<ComponentIdPurpose>([
-  "ban-case-enforcement",
   "member-verification-dm",
   "lfg-renew",
   "lfg-application-accept",
@@ -23,8 +22,6 @@ export interface SensitiveComponentIdContext {
 }
 
 export function sensitiveComponentPurpose(customId: string): ComponentIdPurpose | null {
-  if (customId.startsWith("bce:")) return "ban-case-enforcement";
-  if (customId.startsWith("ban-case:actions:")) return "ban-case-actions";
   if (customId.startsWith("ban-case:complete:")) return "ban-case-complete";
   if (customId.startsWith("bot-defense:confirm:")) return "bot-defense-confirm";
   if (customId.startsWith("bot-defense:dismiss:")) return "bot-defense-dismiss";
@@ -176,7 +173,6 @@ export async function verifySensitiveComponentId(
 
 function guildIdFromComponentId(customId: string): string | undefined {
   if (
-    customId.startsWith("ban-case:actions:") ||
     customId.startsWith("ban-case:complete:") ||
     customId.startsWith("bot-defense:") ||
     customId.startsWith("lfg:renew:") ||

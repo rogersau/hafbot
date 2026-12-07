@@ -373,14 +373,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     aiTranscriptSummarizerEnv: options.aiTranscriptSummarizerEnv,
     webhookCredentialService: options.webhookCredentialService,
     webhookIngressGuard: options.webhookIngressGuard,
-    authorizeAttendanceObservationAdmin: resolveCustomerGuildAdminAuthorization
-      ? async (request, guildId) =>
-          (await resolveCustomerGuildAdminAuthorization(request, { mode: "write", guildId })) !==
-          null
-      : undefined,
-    attendanceObservations: options.attendanceObservations,
-    wardogs: options.wardogs,
-    wardogsPlayerCountEnabled: options.wardogsPlayerCountEnabled,
     serverLevelCredentialService: options.serverLevelCredentialService,
     serverLevelProcessingAvailable: options.serverLevelProcessingAvailable,
     banAppealServiceForGuild: options.banAppealServiceForGuild,
@@ -482,14 +474,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       return gatewayService.bootstrap();
     },
     async refreshPlayerCount() {
-      if (options.attendanceObservations)
-        await runTask("Attendance observation", () =>
-          options.attendanceObservations!.service.processDue(),
-        );
-      if (options.commerceGameAccess)
-        await runTask("Commerce game access outbox", options.commerceGameAccess.sweepOutbox);
-      if (services.banCaseEnforcement)
-        await runTask("Ban Case server actions", () => services.banCaseEnforcement!.processDue());
       if (options.sweepBillingSyncOutbox) {
         await runTask("Billing sync outbox sweep", options.sweepBillingSyncOutbox);
       }

@@ -1,5 +1,4 @@
 import type { GatewayEventDependencies } from "../../src/runtime/gateway-events/capabilities";
-import { createSqliteObservationStore } from "./sqlite/observation-store";
 import { createGatewayCommerceLifecycle } from "../../src/runtime/gateway-commerce-lifecycle";
 import { SqlitePaidRoleStore } from "./sqlite/runtime/commerce/sqlite-paid-role-store";
 import { createSqlitePaidRoleRuntime } from "./sqlite/runtime/commerce/sqlite-paid-role-runtime";
@@ -66,7 +65,6 @@ export function sqliteGatewayDependencies(env: Env): GatewayEventDependencies {
       whiteLabel: whiteLabelStore!,
       suggestion: createSqliteSuggestionStore(hafDb),
       serverLevel: createSqliteServerLevelStore(hafDb),
-      observations: createSqliteObservationStore(hafDb),
       webhookCredential: createSqliteWebhookCredentialStore(hafDb),
     },
     operationStore: createGatewayEventOperationStore(hafDb),

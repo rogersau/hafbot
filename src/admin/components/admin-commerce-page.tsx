@@ -78,7 +78,6 @@ const EMPTY_DRAFT: DraftForm = {
 
 const AdminCommerceBrandingSettings = lazy(() => import("./admin-commerce-branding-settings"));
 const AdminCommerceSalesPanelSettings = lazy(() => import("./admin-commerce-sales-panel-settings"));
-const AdminCommerceGameAccess = lazy(() => import("./admin-commerce-game-access"));
 const AdminCommerceSafetySettings = lazy(() => import("./admin-commerce-safety-settings"));
 const AdminCommerceSupportSettings = lazy(() => import("./admin-commerce-support-settings"));
 
@@ -1060,13 +1059,6 @@ function CommerceDashboard({
           <Suspense
             fallback={<p className="text-sm text-muted-foreground">Loading safety controls…</p>}
           >
-            <AdminCommerceGameAccess
-              guildId={selectedGuildId}
-              workspaceId={selectedWorkspaceId}
-              offerings={rows
-                .filter((row) => row.offering.purchaseType === "subscription")
-                .map((row) => ({ id: row.offering.id, name: row.offering.name }))}
-            />
             <AdminCommerceSafetySettings
               safeguards={data.safeguards}
               busyAction={busyAction}

@@ -11,7 +11,7 @@ const playerCountServerBodySchema = z.object({
   guildId: z.string().min(1),
   workspaceId: z.string().optional(),
   name: z.string().min(1),
-  provider: z.enum(["steam-web", "wardogs-rcon"]),
+  provider: z.literal("steam-web"),
   providerServerId: z.string(),
   confirmReplacement: z.boolean().optional(),
   channelId: z.string().nullable().optional(),
@@ -38,12 +38,10 @@ const playerCountTestBodySchema = z.object({
 
 const playerCountServerSchema = z.object({
   enabled: z.boolean().optional(),
-  readiness: z.enum(["ready", "dormant"]).optional(),
-  readinessMessage: z.string().optional(),
   id: z.string(),
   guildId: z.string(),
   name: z.string(),
-  provider: z.enum(["steam-web", "wardogs-rcon"]),
+  provider: z.literal("steam-web"),
   providerServerId: z.string(),
   channelId: z.string().nullable(),
   alertChannelId: z.string().nullable(),
@@ -97,19 +95,6 @@ export const getPlayerCount = defineAdminOperation({
     schema: z.object({
       guildId: z.string(),
       servers: z.array(playerCountServerSchema),
-      wardogs: z
-        .object({
-          enabled: z.boolean(),
-          targets: z.array(
-            z.object({
-              id: z.string(),
-              name: z.string(),
-              ready: z.boolean(),
-              reason: z.string().optional(),
-            }),
-          ),
-        })
-        .optional(),
     }),
     description: "Configured Player Count servers for the Guild",
   },

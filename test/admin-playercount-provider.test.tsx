@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { act } from "react";
 import { withAdminDom } from "./support/admin-dom";
 
-test("Player Count provider selection uses Guild targets and explains experimental readiness", async () => {
+test("Player Count exposes the Steam query fields for a new server", async () => {
   await withAdminDom(async ({ render, click, container }) => {
     globalThis.fetch = async () =>
       Response.json({
@@ -18,41 +17,13 @@ test("Player Count provider selection uses Guild targets and explains experiment
       <AdminPlayerCountPage
         selectedGuildId="guild-1"
         selectedWorkspaceId="workspace-1"
-        initialData={{
-          guildId: "guild-1",
-          servers: [],
-          wardogs: {
-            enabled: false,
-            targets: [
-              {
-                id: "target-1",
-                name: "Prepared target",
-                ready: false,
-                reason: "Read setup required",
-              },
-            ],
-          },
-        }}
+        initialData={{ guildId: "guild-1", servers: [] }}
       />,
     );
     await click("Add server");
-    const provider = document.getElementById("pc-provider");
-    assert.ok(provider instanceof window.HTMLSelectElement);
-    await act(async () => {
-      provider.value = "wardogs-rcon";
-      provider.dispatchEvent(new window.Event("change", { bubbles: true }));
-    });
-    assert.equal(container.querySelector("#pc-steam-host"), null);
-    assert.match(container.textContent ?? "", /Prepared target/);
-    assert.match(container.textContent ?? "", /disabled by the HAF operator/);
-    assert.match(container.textContent ?? "", /Unknown queue is shown as \?/);
-    assert.equal(container.querySelector('input[type="password"]'), null);
-    const target = document.getElementById("pc-wardogs-target");
-    assert.ok(target instanceof window.HTMLSelectElement);
-    await act(async () => {
-      target.value = "target-1";
-      target.dispatchEvent(new window.Event("change", { bubbles: true }));
-    });
-    assert.equal(target.value, "target-1");
+    assert.ok(container.querySelector("#pc-steam-host"));
+    assert.ok(container.querySelector("#pc-steam-port"));
+    assert.equal(container.querySelector("#pc-wardogs-target"), null);
+    assert.equal(container.querySelector("#pc-provider"), null);
   });
 });

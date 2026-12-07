@@ -16,7 +16,6 @@ export const PORTABLE_QUEUE_NAMES = [
   "billing-delivery",
   "commerce-sync",
   "commerce-roles",
-  "commerce-game-access",
   "ticket-recovery",
   "server-levels",
 ] as const;

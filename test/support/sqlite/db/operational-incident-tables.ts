@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
-export function operationalIncidentTables(prefix = "") {
+export function operationalIncidentTables() {
   const operationalIncidents = sqliteTable(
-    `${prefix}operational_incidents`,
+    "operational_incidents",
     {
       id: text("id").primaryKey().notNull(),
       guildId: text("guild_id").notNull(),
@@ -27,24 +27,24 @@ export function operationalIncidentTables(prefix = "") {
       updatedAtMs: integer("updated_at_ms").notNull(),
     },
     (table) => [
-      uniqueIndex(`${prefix}operational_incidents_guild_key`).on(table.guildId, table.incidentKey),
-      index(`${prefix}operational_incidents_guild_status_severity`).on(
+      uniqueIndex(`operational_incidents_guild_key`).on(table.guildId, table.incidentKey),
+      index(`operational_incidents_guild_status_severity`).on(
         table.guildId,
         table.status,
         table.severity,
         sql`${table.lastSeenAtMs} DESC`,
       ),
-      index(`${prefix}operational_incidents_guild_feature_status`).on(
+      index(`operational_incidents_guild_feature_status`).on(
         table.guildId,
         table.feature,
         table.status,
       ),
-      index(`${prefix}operational_incidents_retention`).on(table.status, table.resolvedAtMs),
+      index(`operational_incidents_retention`).on(table.status, table.resolvedAtMs),
     ],
   );
 
   const operationalIncidentEvents = sqliteTable(
-    `${prefix}operational_incident_events`,
+    "operational_incident_events",
     {
       id: text("id").primaryKey().notNull(),
       incidentId: text("incident_id").notNull(),
@@ -58,15 +58,15 @@ export function operationalIncidentTables(prefix = "") {
       createdAtMs: integer("created_at_ms").notNull(),
     },
     (table) => [
-      uniqueIndex(`${prefix}operational_incident_events_observation`).on(
+      uniqueIndex(`operational_incident_events_observation`).on(
         table.incidentId,
         table.observationId,
       ),
-      index(`${prefix}operational_incident_events_incident_created`).on(
+      index(`operational_incident_events_incident_created`).on(
         table.incidentId,
         sql`${table.createdAtMs} DESC`,
       ),
-      index(`${prefix}operational_incident_events_retention`).on(table.createdAtMs),
+      index(`operational_incident_events_retention`).on(table.createdAtMs),
     ],
   );
 

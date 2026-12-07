@@ -1,5 +1,3 @@
-export * from "./commerce-game-access-schema";
-export * from "./attendance-observation-schema";
 import { operationalIncidentTables } from "./operational-incident-tables";
 import { sql } from "drizzle-orm";
 import {
@@ -2506,25 +2504,6 @@ export const serverLevelDailySummaries = sqliteTable(
 );
 
 export * from "./commerce-schema";
-
-export const wardogsTargets = sqliteTable(
-  "wardogs_targets",
-  {
-    id: text("id").primaryKey(),
-    guildId: text("guild_id").notNull(),
-    slot: integer("slot").notNull(),
-    generation: integer("generation").notNull(),
-    data: text("data").notNull(),
-  },
-  (table) => [uniqueIndex("wardogs_targets_guild_slot").on(table.guildId, table.slot)],
-);
-export const wardogsBudgets = sqliteTable("wardogs_budgets", {
-  origin: text("origin").primaryKey(),
-  token: text("token").notNull(),
-  leaseUntilMs: integer("lease_until_ms").notNull(),
-  nextAtMs: integer("next_at_ms").notNull(),
-  data: text("data").notNull(),
-});
 
 export const reactionRolePanels = sqliteTable(
   "reaction_role_panels",

@@ -1,16 +1,7 @@
-import { createPostgresGameAccessStore } from "../runtime/postgres/postgres-game-access-store";
 import type { RuntimeAppContext } from "../runtime/app-context";
 import type { PostgresDatabaseCapability } from "../runtime/postgres/postgres-capability";
 import { createPostgresCustomerAuth } from "../runtime/postgres/postgres-customer-auth";
 
-import { createGameAccessRuntime } from "../runtime/postgres/postgres-commerce-game-access-runtime";
-
-import {
-  createPostgresWardogsStore,
-  createPostgresBanEnforcementStore,
-} from "../runtime/postgres/postgres-wardogs-store";
-import { wardogsNetworkPolicy } from "../wardogs/config";
-import { WardogsService } from "../wardogs/service";
 import { createWardogsCommunityData } from "../wardogs/community-data";
 import { createWardogsTrackerConnect } from "../wardogs/tracker-connect";
 import { createPlatformLinkIdentityReader } from "../services/platform-link-identity-reader";
@@ -24,8 +15,6 @@ import { createPostgresTicketTranscriptCapabilityStore } from "../runtime/postgr
 import { createPostgresPlayerCountStreakReportedStore } from "../runtime/postgres/postgres-player-count-streak-store";
 
 import { repairStrandedBotFlagQueueMessages } from "../services/bot-defense/queue-repair";
-
-import { createPostgresOperationalIncidentStore } from "../runtime/postgres/postgres-operational-incident-store";
 
 import { createPostgresServerLevelCredentialStore } from "../runtime/postgres/postgres-server-level-credential-store";
 import { ServerLevelCredentialService } from "../server-levels/credentials";
@@ -136,34 +125,6 @@ export function createNodeApplicationContext(
       return getGuildEntitlementLimits(entitlement.tier).paidFeatures;
     },
   };
-  const gameAccessStore = createPostgresGameAccessStore(database);
-  const wardogs = new WardogsService({
-    reservedAccessEnabled: false,
-    mutationsEnabled: env.WARDOGS_MUTATIONS_ENABLED === "true",
-    commerceGrantsEnabled: false,
-    canChangeOrigin: (guildId, targetId) => gameAccessStore.canChangeOrigin(guildId, targetId),
-    store: createPostgresWardogsStore(database),
-    policy: wardogsNetworkPolicy(env),
-    keyRing: env.WEBHOOK_CREDENTIAL_KEY_V1
-      ? () =>
-          createWebhookCredentialKeyRing({
-            keyV1: env.WEBHOOK_CREDENTIAL_KEY_V1!,
-            keyV2: env.WEBHOOK_CREDENTIAL_KEY_V2,
-          })
-      : undefined,
-  });
-  const commerceGameAccess = createGameAccessRuntime({
-    database: database,
-    store: gameAccessStore,
-    wardogs,
-    platformLink: stores.platformLink,
-    botUserId: env.BOT_USER_ID,
-    botToken: env.DISCORD_BOT_TOKEN,
-    queue: env.COMMERCE_GAME_QUEUE,
-    premium: commercePremium,
-    enabled: false,
-    steamEnabled: features.steamLink,
-  });
   const commerceSupportService = createPostgresCommerceSupportRuntime(
     env,
     database,
@@ -197,9 +158,7 @@ export function createNodeApplicationContext(
     env,
     database,
     commercePremium,
-    commerceGameAccess.hooks,
   );
-  if (commerceAdmin) commerceAdmin.gameAccess = commerceGameAccess;
   const guildR2ObjectStore = stores.guildR2Objects;
   const effectiveGuildPlanStore = stores.effectiveGuildPlans;
   const reactionLimitStore = stores.reactionLimits;
@@ -434,12 +393,7 @@ export function createNodeApplicationContext(
     evidenceMediaCapability,
     webhookCredentialService,
     serverLevelIngressHandler,
-    wardogsPlayerCountEnabled: env.WARDOGS_PLAYER_COUNT_ENABLED === "true",
-    wardogs,
     wardogsCommunity,
-    commerceGameAccess,
-    banIncidentStore: createPostgresOperationalIncidentStore(database, "ban-cases"),
-    banEnforcementStore: createPostgresBanEnforcementStore(database),
     serverLevelCredentialService,
     serverLevelProcessingAvailable:
       Boolean(env.SERVER_LEVELS_QUEUE) &&
@@ -541,10 +495,6 @@ function createCommerceAdminServices(
             await salesPanel.refreshForGuild(guildId);
           }
         : undefined,
-      async (offeringId) => {
-        if (await createPostgresGameAccessStore(database).config(offeringId))
-          throw new Error("commerce_reserved_access_unavailable");
-      },
     ),
     sellerLifecycle,
     sellerReviews,

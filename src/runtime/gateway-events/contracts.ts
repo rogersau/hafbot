@@ -1,4 +1,3 @@
-import type { ObservationStore } from "../../server-levels/observations/store";
 import type { GatewayCommerceLifecycle } from "../gateway-commerce-lifecycle";
 import type { GatewayReactionStore } from "../contracts/gateway-reaction-store";
 import type {
@@ -102,6 +101,5 @@ export interface GatewayEventStores {
   whiteLabel: WhiteLabelBotStore;
   suggestion: SuggestionStore;
   serverLevel: ServerLevelStore;
-  observations: Pick<ObservationStore, "eraseGuild">;
   webhookCredential: WebhookCredentialStore;
 }

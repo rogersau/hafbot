@@ -83,7 +83,6 @@ export interface ApplicationCommandHandlerOptions {
   ) => Promise<import("../reputation/service").ReputationService>;
   hafAdminGuildId?: string;
   hafAdminRoleId?: string;
-  eraseAttendanceObservationMember?: (guildId: string, userId: string) => Promise<void>;
   services: ApplicationCommandServices;
   waitUntil?: (promise: Promise<unknown>) => void;
   requestOrigin?: string;
@@ -1151,11 +1150,7 @@ async function handleHafAdminCommand(
   discordBotToken: string,
   options: Pick<
     ApplicationCommandHandlerOptions,
-    | "reputationServiceForGuild"
-    | "hafAdminGuildId"
-    | "hafAdminRoleId"
-    | "eraseAttendanceObservationMember"
-    | "services"
+    "reputationServiceForGuild" | "hafAdminGuildId" | "hafAdminRoleId" | "services"
   >,
 ): Promise<Response> {
   if (!options.hafAdminGuildId || interaction.guild_id !== options.hafAdminGuildId) {
@@ -1290,7 +1285,6 @@ async function handleHafAdminCommand(
     if (!actorUserId) {
       return Response.json(buildEphemeralMessage("The support actor could not be identified."));
     }
-    await options.eraseAttendanceObservationMember?.(invocation.guildId, invocation.userId);
     await stores.serverLevels.eraseMemberProgression(invocation.guildId, invocation.userId);
     await postMemberAuditEvent(
       "server-level.personal-erasure",

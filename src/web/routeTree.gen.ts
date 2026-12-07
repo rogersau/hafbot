@@ -73,7 +73,6 @@ import { Route as AdminApiServerLevelsRouteImport } from './routes/admin/api/ser
 import { Route as AdminApiSuggestionsRouteImport } from './routes/admin/api/suggestions'
 import { Route as AdminApiTimedRoleChannelRouteImport } from './routes/admin/api/timed-role-channel'
 import { Route as AdminApiTimedRolesRouteImport } from './routes/admin/api/timed-roles'
-import { Route as AdminApiWardogsRouteImport } from './routes/admin/api/wardogs'
 import { Route as AdminApiWebhookProxyRouteImport } from './routes/admin/api/webhook-proxy'
 import { Route as AdminApiWorkspaceGuildsRouteImport } from './routes/admin/api/workspace-guilds'
 import { Route as AdminApiWorkspacesRouteImport } from './routes/admin/api/workspaces'
@@ -122,7 +121,6 @@ import { Route as AdminDashboardGuildIdSuggestionsRouteImport } from './routes/a
 import { Route as AdminDashboardGuildIdTicketsRouteImport } from './routes/admin/_dashboard/$guildId/tickets'
 import { Route as AdminDashboardGuildIdTimedRolesRouteImport } from './routes/admin/_dashboard/$guildId/timed-roles'
 import { Route as AdminDashboardGuildIdTroubleshootingRouteImport } from './routes/admin/_dashboard/$guildId/troubleshooting'
-import { Route as AdminDashboardGuildIdWardogsRouteImport } from './routes/admin/_dashboard/$guildId/wardogs'
 import { Route as AdminDashboardGuildIdWardogsCommunityRouteImport } from './routes/admin/_dashboard/$guildId/wardogs-community'
 import { Route as AdminDashboardGuildIdWebhooksRouteImport } from './routes/admin/_dashboard/$guildId/webhooks'
 import { Route as AdminApiBanAppealsConfigRouteImport } from './routes/admin/api/ban-appeals/config'
@@ -131,7 +129,6 @@ import { Route as AdminApiBanAppealsReviewRouteImport } from './routes/admin/api
 import { Route as AdminApiBanCasesConfigRouteImport } from './routes/admin/api/ban-cases/config'
 import { Route as AdminApiBanCasesDeleteRouteImport } from './routes/admin/api/ban-cases/delete'
 import { Route as AdminApiBanCasesIngressHealthRouteImport } from './routes/admin/api/ban-cases/ingress-health'
-import { Route as AdminApiBanCasesServerActionsRouteImport } from './routes/admin/api/ban-cases/server-actions'
 import { Route as AdminApiBillingSupportCaseRouteImport } from './routes/admin/api/billing-support/case'
 import { Route as AdminApiBillingSupportCasesRouteImport } from './routes/admin/api/billing-support/cases'
 import { Route as AdminApiBillingSupportOperationRouteImport } from './routes/admin/api/billing-support/operation'
@@ -150,7 +147,6 @@ import { Route as AdminApiClansConfigRouteImport } from './routes/admin/api/clan
 import { Route as AdminApiClansSetupRouteImport } from './routes/admin/api/clans/setup'
 import { Route as AdminApiCommerceAuthorityRouteImport } from './routes/admin/api/commerce/authority'
 import { Route as AdminApiCommerceBrandingRouteImport } from './routes/admin/api/commerce/branding'
-import { Route as AdminApiCommerceGameAccessRouteImport } from './routes/admin/api/commerce/game-access'
 import { Route as AdminApiCommerceOfferingsRouteImport } from './routes/admin/api/commerce/offerings'
 import { Route as AdminApiCommerceSupportRouteImport } from './routes/admin/api/commerce/support'
 import { Route as AdminApiCommunityModerationHistoryRouteImport } from './routes/admin/api/community-moderation/history'
@@ -222,12 +218,7 @@ import { Route as AdminApiTicketsTestActionRouteImport } from './routes/admin/ap
 import { Route as AdminApiTimedRolesManualAssignmentConfigRouteImport } from './routes/admin/api/timed-roles/manual-assignment-config'
 import { Route as AdminApiTimedRolesNewMemberConfigRouteImport } from './routes/admin/api/timed-roles/new-member-config'
 import { Route as AdminApiTimedRolesResourcesRouteImport } from './routes/admin/api/timed-roles/resources'
-import { Route as AdminApiWardogsChangeRouteImport } from './routes/admin/api/wardogs/change'
 import { Route as AdminApiWardogsCommunityRouteImport } from './routes/admin/api/wardogs/community'
-import { Route as AdminApiWardogsObservationsRouteImport } from './routes/admin/api/wardogs/observations'
-import { Route as AdminApiWardogsTargetsRouteImport } from './routes/admin/api/wardogs/targets'
-import { Route as AdminApiWardogsTestRouteImport } from './routes/admin/api/wardogs/test'
-import { Route as AdminApiWardogsValidateContractRouteImport } from './routes/admin/api/wardogs/validate-contract'
 import { Route as AdminApiWebhookProxyConfigRouteImport } from './routes/admin/api/webhook-proxy/config'
 import { Route as AdminApiWebhookProxyDeleteRouteImport } from './routes/admin/api/webhook-proxy/delete'
 import { Route as AdminApiWebhookProxyIngressHealthRouteImport } from './routes/admin/api/webhook-proxy/ingress-health'
@@ -238,9 +229,6 @@ import { Route as TranscriptsGuildIdChannelIdTokenRouteImport } from './routes/t
 import { Route as WebhooksServerLevelsCftoolsSplatRouteImport } from './routes/webhooks.server-levels.cftools.$'
 import { Route as AdminApiBanCasesConfigForumChannelRouteImport } from './routes/admin/api/ban-cases/config/forum-channel'
 import { Route as AdminApiBanCasesConfigModRolesRouteImport } from './routes/admin/api/ban-cases/config/mod-roles'
-import { Route as AdminApiBanCasesServerActionsCancelRouteImport } from './routes/admin/api/ban-cases/server-actions/cancel'
-import { Route as AdminApiBanCasesServerActionsConfirmRouteImport } from './routes/admin/api/ban-cases/server-actions/confirm'
-import { Route as AdminApiBanCasesServerActionsPrepareRouteImport } from './routes/admin/api/ban-cases/server-actions/prepare'
 import { Route as AdminApiClansClanIdHistoryRouteImport } from './routes/admin/api/clans/$clanId/history'
 import { Route as AdminApiClansPanelPublishRouteImport } from './routes/admin/api/clans/panel/publish'
 import { Route as AdminApiClansRequestsReviewRouteImport } from './routes/admin/api/clans/requests/review'
@@ -250,8 +238,6 @@ import { Route as AdminApiCommerceBrandingResetRouteImport } from './routes/admi
 import { Route as AdminApiCommerceFinancialActionRouteImport } from './routes/admin/api/commerce/financial/action'
 import { Route as AdminApiCommerceFinancialCancelRouteImport } from './routes/admin/api/commerce/financial/cancel'
 import { Route as AdminApiCommerceFinancialRefundRouteImport } from './routes/admin/api/commerce/financial/refund'
-import { Route as AdminApiCommerceGameAccessConfigureRouteImport } from './routes/admin/api/commerce/game-access/configure'
-import { Route as AdminApiCommerceGameAccessRepairRouteImport } from './routes/admin/api/commerce/game-access/repair'
 import { Route as AdminApiCommerceOffboardingCompleteRouteImport } from './routes/admin/api/commerce/offboarding/complete'
 import { Route as AdminApiCommerceOffboardingStartRouteImport } from './routes/admin/api/commerce/offboarding/start'
 import { Route as AdminApiCommerceOfferingsArchiveRouteImport } from './routes/admin/api/commerce/offerings/archive'
@@ -294,9 +280,6 @@ import { Route as AdminApiTicketsPanelUnpublishRouteImport } from './routes/admi
 import { Route as AdminApiTicketsTranscriptRevokeRouteImport } from './routes/admin/api/tickets/transcript/revoke'
 import { Route as AdminApiTicketsTranscriptRotateRouteImport } from './routes/admin/api/tickets/transcript/rotate'
 import { Route as AdminApiWardogsCommunityPlayerRouteImport } from './routes/admin/api/wardogs/community/player'
-import { Route as AdminApiWardogsObservationsReadinessRouteImport } from './routes/admin/api/wardogs/observations/readiness'
-import { Route as AdminApiWardogsObservationsStartRouteImport } from './routes/admin/api/wardogs/observations/start'
-import { Route as AdminApiWardogsObservationsStopRouteImport } from './routes/admin/api/wardogs/observations/stop'
 import { Route as AdminApiWebhookProxyBanNotificationCredentialRevealRouteImport } from './routes/admin/api/webhook-proxy/ban-notification-credential/reveal'
 import { Route as AdminApiWebhookProxyCredentialRevealRouteImport } from './routes/admin/api/webhook-proxy/credential/reveal'
 import { Route as AdminApiGuildsGuildIdChannelPermissionCopyApplyRouteImport } from './routes/admin/api/guilds/$guildId/channel-permission-copy/apply'
@@ -672,11 +655,6 @@ const AdminApiTimedRolesRoute = AdminApiTimedRolesRouteImport.update({
   path: '/api/timed-roles',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminApiWardogsRoute = AdminApiWardogsRouteImport.update({
-  id: '/api/wardogs',
-  path: '/api/wardogs',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminApiWebhookProxyRoute = AdminApiWebhookProxyRouteImport.update({
   id: '/api/webhook-proxy',
   path: '/api/webhook-proxy',
@@ -949,12 +927,6 @@ const AdminDashboardGuildIdTroubleshootingRoute =
     path: '/troubleshooting',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
-const AdminDashboardGuildIdWardogsRoute =
-  AdminDashboardGuildIdWardogsRouteImport.update({
-    id: '/wardogs',
-    path: '/wardogs',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
 const AdminDashboardGuildIdWardogsCommunityRoute =
   AdminDashboardGuildIdWardogsCommunityRouteImport.update({
     id: '/wardogs-community',
@@ -999,12 +971,6 @@ const AdminApiBanCasesIngressHealthRoute =
   AdminApiBanCasesIngressHealthRouteImport.update({
     id: '/ingress-health',
     path: '/ingress-health',
-    getParentRoute: () => AdminApiBanCasesRoute,
-  } as any)
-const AdminApiBanCasesServerActionsRoute =
-  AdminApiBanCasesServerActionsRouteImport.update({
-    id: '/server-actions',
-    path: '/server-actions',
     getParentRoute: () => AdminApiBanCasesRoute,
   } as any)
 const AdminApiBillingSupportCaseRoute =
@@ -1107,12 +1073,6 @@ const AdminApiCommerceBrandingRoute =
   AdminApiCommerceBrandingRouteImport.update({
     id: '/branding',
     path: '/branding',
-    getParentRoute: () => AdminApiCommerceRoute,
-  } as any)
-const AdminApiCommerceGameAccessRoute =
-  AdminApiCommerceGameAccessRouteImport.update({
-    id: '/game-access',
-    path: '/game-access',
     getParentRoute: () => AdminApiCommerceRoute,
   } as any)
 const AdminApiCommerceOfferingsRoute =
@@ -1528,38 +1488,11 @@ const AdminApiTimedRolesResourcesRoute =
     path: '/resources',
     getParentRoute: () => AdminApiTimedRolesRoute,
   } as any)
-const AdminApiWardogsChangeRoute = AdminApiWardogsChangeRouteImport.update({
-  id: '/change',
-  path: '/change',
-  getParentRoute: () => AdminApiWardogsRoute,
-} as any)
 const AdminApiWardogsCommunityRoute =
   AdminApiWardogsCommunityRouteImport.update({
-    id: '/community',
-    path: '/community',
-    getParentRoute: () => AdminApiWardogsRoute,
-  } as any)
-const AdminApiWardogsObservationsRoute =
-  AdminApiWardogsObservationsRouteImport.update({
-    id: '/observations',
-    path: '/observations',
-    getParentRoute: () => AdminApiWardogsRoute,
-  } as any)
-const AdminApiWardogsTargetsRoute = AdminApiWardogsTargetsRouteImport.update({
-  id: '/targets',
-  path: '/targets',
-  getParentRoute: () => AdminApiWardogsRoute,
-} as any)
-const AdminApiWardogsTestRoute = AdminApiWardogsTestRouteImport.update({
-  id: '/test',
-  path: '/test',
-  getParentRoute: () => AdminApiWardogsRoute,
-} as any)
-const AdminApiWardogsValidateContractRoute =
-  AdminApiWardogsValidateContractRouteImport.update({
-    id: '/validate-contract',
-    path: '/validate-contract',
-    getParentRoute: () => AdminApiWardogsRoute,
+    id: '/api/wardogs/community',
+    path: '/api/wardogs/community',
+    getParentRoute: () => AdminRoute,
   } as any)
 const AdminApiWebhookProxyConfigRoute =
   AdminApiWebhookProxyConfigRouteImport.update({
@@ -1621,24 +1554,6 @@ const AdminApiBanCasesConfigModRolesRoute =
     path: '/mod-roles',
     getParentRoute: () => AdminApiBanCasesConfigRoute,
   } as any)
-const AdminApiBanCasesServerActionsCancelRoute =
-  AdminApiBanCasesServerActionsCancelRouteImport.update({
-    id: '/cancel',
-    path: '/cancel',
-    getParentRoute: () => AdminApiBanCasesServerActionsRoute,
-  } as any)
-const AdminApiBanCasesServerActionsConfirmRoute =
-  AdminApiBanCasesServerActionsConfirmRouteImport.update({
-    id: '/confirm',
-    path: '/confirm',
-    getParentRoute: () => AdminApiBanCasesServerActionsRoute,
-  } as any)
-const AdminApiBanCasesServerActionsPrepareRoute =
-  AdminApiBanCasesServerActionsPrepareRouteImport.update({
-    id: '/prepare',
-    path: '/prepare',
-    getParentRoute: () => AdminApiBanCasesServerActionsRoute,
-  } as any)
 const AdminApiClansClanIdHistoryRoute =
   AdminApiClansClanIdHistoryRouteImport.update({
     id: '/$clanId/history',
@@ -1692,18 +1607,6 @@ const AdminApiCommerceFinancialRefundRoute =
     id: '/financial/refund',
     path: '/financial/refund',
     getParentRoute: () => AdminApiCommerceRoute,
-  } as any)
-const AdminApiCommerceGameAccessConfigureRoute =
-  AdminApiCommerceGameAccessConfigureRouteImport.update({
-    id: '/configure',
-    path: '/configure',
-    getParentRoute: () => AdminApiCommerceGameAccessRoute,
-  } as any)
-const AdminApiCommerceGameAccessRepairRoute =
-  AdminApiCommerceGameAccessRepairRouteImport.update({
-    id: '/repair',
-    path: '/repair',
-    getParentRoute: () => AdminApiCommerceGameAccessRoute,
   } as any)
 const AdminApiCommerceOffboardingCompleteRoute =
   AdminApiCommerceOffboardingCompleteRouteImport.update({
@@ -1956,24 +1859,6 @@ const AdminApiWardogsCommunityPlayerRoute =
     path: '/player',
     getParentRoute: () => AdminApiWardogsCommunityRoute,
   } as any)
-const AdminApiWardogsObservationsReadinessRoute =
-  AdminApiWardogsObservationsReadinessRouteImport.update({
-    id: '/readiness',
-    path: '/readiness',
-    getParentRoute: () => AdminApiWardogsObservationsRoute,
-  } as any)
-const AdminApiWardogsObservationsStartRoute =
-  AdminApiWardogsObservationsStartRouteImport.update({
-    id: '/start',
-    path: '/start',
-    getParentRoute: () => AdminApiWardogsObservationsRoute,
-  } as any)
-const AdminApiWardogsObservationsStopRoute =
-  AdminApiWardogsObservationsStopRouteImport.update({
-    id: '/stop',
-    path: '/stop',
-    getParentRoute: () => AdminApiWardogsObservationsRoute,
-  } as any)
 const AdminApiWebhookProxyBanNotificationCredentialRevealRoute =
   AdminApiWebhookProxyBanNotificationCredentialRevealRouteImport.update({
     id: '/ban-notification-credential/reveal',
@@ -2133,7 +2018,6 @@ export interface FileRoutesByFullPath {
   '/admin/api/suggestions': typeof AdminApiSuggestionsRouteWithChildren
   '/admin/api/timed-role-channel': typeof AdminApiTimedRoleChannelRoute
   '/admin/api/timed-roles': typeof AdminApiTimedRolesRouteWithChildren
-  '/admin/api/wardogs': typeof AdminApiWardogsRouteWithChildren
   '/admin/api/webhook-proxy': typeof AdminApiWebhookProxyRouteWithChildren
   '/admin/api/workspace-guilds': typeof AdminApiWorkspaceGuildsRouteWithChildren
   '/admin/api/workspaces': typeof AdminApiWorkspacesRoute
@@ -2183,7 +2067,6 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
-  '/admin/$guildId/wardogs': typeof AdminDashboardGuildIdWardogsRoute
   '/admin/$guildId/wardogs-community': typeof AdminDashboardGuildIdWardogsCommunityRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/admin/api/ban-appeals/config': typeof AdminApiBanAppealsConfigRoute
@@ -2192,7 +2075,6 @@ export interface FileRoutesByFullPath {
   '/admin/api/ban-cases/config': typeof AdminApiBanCasesConfigRouteWithChildren
   '/admin/api/ban-cases/delete': typeof AdminApiBanCasesDeleteRoute
   '/admin/api/ban-cases/ingress-health': typeof AdminApiBanCasesIngressHealthRoute
-  '/admin/api/ban-cases/server-actions': typeof AdminApiBanCasesServerActionsRouteWithChildren
   '/admin/api/billing-support/case': typeof AdminApiBillingSupportCaseRoute
   '/admin/api/billing-support/cases': typeof AdminApiBillingSupportCasesRoute
   '/admin/api/billing-support/operation': typeof AdminApiBillingSupportOperationRoute
@@ -2211,7 +2093,6 @@ export interface FileRoutesByFullPath {
   '/admin/api/clans/setup': typeof AdminApiClansSetupRouteWithChildren
   '/admin/api/commerce/authority': typeof AdminApiCommerceAuthorityRoute
   '/admin/api/commerce/branding': typeof AdminApiCommerceBrandingRouteWithChildren
-  '/admin/api/commerce/game-access': typeof AdminApiCommerceGameAccessRouteWithChildren
   '/admin/api/commerce/offerings': typeof AdminApiCommerceOfferingsRouteWithChildren
   '/admin/api/commerce/support': typeof AdminApiCommerceSupportRouteWithChildren
   '/admin/api/community-moderation/history': typeof AdminApiCommunityModerationHistoryRoute
@@ -2283,12 +2164,7 @@ export interface FileRoutesByFullPath {
   '/admin/api/timed-roles/manual-assignment-config': typeof AdminApiTimedRolesManualAssignmentConfigRoute
   '/admin/api/timed-roles/new-member-config': typeof AdminApiTimedRolesNewMemberConfigRoute
   '/admin/api/timed-roles/resources': typeof AdminApiTimedRolesResourcesRoute
-  '/admin/api/wardogs/change': typeof AdminApiWardogsChangeRoute
   '/admin/api/wardogs/community': typeof AdminApiWardogsCommunityRouteWithChildren
-  '/admin/api/wardogs/observations': typeof AdminApiWardogsObservationsRouteWithChildren
-  '/admin/api/wardogs/targets': typeof AdminApiWardogsTargetsRoute
-  '/admin/api/wardogs/test': typeof AdminApiWardogsTestRoute
-  '/admin/api/wardogs/validate-contract': typeof AdminApiWardogsValidateContractRoute
   '/admin/api/webhook-proxy/config': typeof AdminApiWebhookProxyConfigRoute
   '/admin/api/webhook-proxy/delete': typeof AdminApiWebhookProxyDeleteRoute
   '/admin/api/webhook-proxy/ingress-health': typeof AdminApiWebhookProxyIngressHealthRoute
@@ -2300,9 +2176,6 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/': typeof AdminDashboardGuildIdIndexRoute
   '/admin/api/ban-cases/config/forum-channel': typeof AdminApiBanCasesConfigForumChannelRoute
   '/admin/api/ban-cases/config/mod-roles': typeof AdminApiBanCasesConfigModRolesRoute
-  '/admin/api/ban-cases/server-actions/cancel': typeof AdminApiBanCasesServerActionsCancelRoute
-  '/admin/api/ban-cases/server-actions/confirm': typeof AdminApiBanCasesServerActionsConfirmRoute
-  '/admin/api/ban-cases/server-actions/prepare': typeof AdminApiBanCasesServerActionsPrepareRoute
   '/admin/api/clans/$clanId/history': typeof AdminApiClansClanIdHistoryRoute
   '/admin/api/clans/panel/publish': typeof AdminApiClansPanelPublishRoute
   '/admin/api/clans/requests/review': typeof AdminApiClansRequestsReviewRoute
@@ -2312,8 +2185,6 @@ export interface FileRoutesByFullPath {
   '/admin/api/commerce/financial/action': typeof AdminApiCommerceFinancialActionRoute
   '/admin/api/commerce/financial/cancel': typeof AdminApiCommerceFinancialCancelRoute
   '/admin/api/commerce/financial/refund': typeof AdminApiCommerceFinancialRefundRoute
-  '/admin/api/commerce/game-access/configure': typeof AdminApiCommerceGameAccessConfigureRoute
-  '/admin/api/commerce/game-access/repair': typeof AdminApiCommerceGameAccessRepairRoute
   '/admin/api/commerce/offboarding/complete': typeof AdminApiCommerceOffboardingCompleteRoute
   '/admin/api/commerce/offboarding/start': typeof AdminApiCommerceOffboardingStartRoute
   '/admin/api/commerce/offerings/archive': typeof AdminApiCommerceOfferingsArchiveRoute
@@ -2356,9 +2227,6 @@ export interface FileRoutesByFullPath {
   '/admin/api/tickets/transcript/revoke': typeof AdminApiTicketsTranscriptRevokeRoute
   '/admin/api/tickets/transcript/rotate': typeof AdminApiTicketsTranscriptRotateRoute
   '/admin/api/wardogs/community/player': typeof AdminApiWardogsCommunityPlayerRoute
-  '/admin/api/wardogs/observations/readiness': typeof AdminApiWardogsObservationsReadinessRoute
-  '/admin/api/wardogs/observations/start': typeof AdminApiWardogsObservationsStartRoute
-  '/admin/api/wardogs/observations/stop': typeof AdminApiWardogsObservationsStopRoute
   '/admin/api/webhook-proxy/ban-notification-credential/reveal': typeof AdminApiWebhookProxyBanNotificationCredentialRevealRoute
   '/admin/api/webhook-proxy/credential/reveal': typeof AdminApiWebhookProxyCredentialRevealRoute
   '/admin/api/guilds/$guildId/channel-permission-copy/apply': typeof AdminApiGuildsGuildIdChannelPermissionCopyApplyRoute
@@ -2442,7 +2310,6 @@ export interface FileRoutesByTo {
   '/admin/api/suggestions': typeof AdminApiSuggestionsRouteWithChildren
   '/admin/api/timed-role-channel': typeof AdminApiTimedRoleChannelRoute
   '/admin/api/timed-roles': typeof AdminApiTimedRolesRouteWithChildren
-  '/admin/api/wardogs': typeof AdminApiWardogsRouteWithChildren
   '/admin/api/webhook-proxy': typeof AdminApiWebhookProxyRouteWithChildren
   '/admin/api/workspace-guilds': typeof AdminApiWorkspaceGuildsRouteWithChildren
   '/admin/api/workspaces': typeof AdminApiWorkspacesRoute
@@ -2491,7 +2358,6 @@ export interface FileRoutesByTo {
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
-  '/admin/$guildId/wardogs': typeof AdminDashboardGuildIdWardogsRoute
   '/admin/$guildId/wardogs-community': typeof AdminDashboardGuildIdWardogsCommunityRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/admin/api/ban-appeals/config': typeof AdminApiBanAppealsConfigRoute
@@ -2500,7 +2366,6 @@ export interface FileRoutesByTo {
   '/admin/api/ban-cases/config': typeof AdminApiBanCasesConfigRouteWithChildren
   '/admin/api/ban-cases/delete': typeof AdminApiBanCasesDeleteRoute
   '/admin/api/ban-cases/ingress-health': typeof AdminApiBanCasesIngressHealthRoute
-  '/admin/api/ban-cases/server-actions': typeof AdminApiBanCasesServerActionsRouteWithChildren
   '/admin/api/billing-support/case': typeof AdminApiBillingSupportCaseRoute
   '/admin/api/billing-support/cases': typeof AdminApiBillingSupportCasesRoute
   '/admin/api/billing-support/operation': typeof AdminApiBillingSupportOperationRoute
@@ -2519,7 +2384,6 @@ export interface FileRoutesByTo {
   '/admin/api/clans/setup': typeof AdminApiClansSetupRouteWithChildren
   '/admin/api/commerce/authority': typeof AdminApiCommerceAuthorityRoute
   '/admin/api/commerce/branding': typeof AdminApiCommerceBrandingRouteWithChildren
-  '/admin/api/commerce/game-access': typeof AdminApiCommerceGameAccessRouteWithChildren
   '/admin/api/commerce/offerings': typeof AdminApiCommerceOfferingsRouteWithChildren
   '/admin/api/commerce/support': typeof AdminApiCommerceSupportRouteWithChildren
   '/admin/api/community-moderation/history': typeof AdminApiCommunityModerationHistoryRoute
@@ -2591,12 +2455,7 @@ export interface FileRoutesByTo {
   '/admin/api/timed-roles/manual-assignment-config': typeof AdminApiTimedRolesManualAssignmentConfigRoute
   '/admin/api/timed-roles/new-member-config': typeof AdminApiTimedRolesNewMemberConfigRoute
   '/admin/api/timed-roles/resources': typeof AdminApiTimedRolesResourcesRoute
-  '/admin/api/wardogs/change': typeof AdminApiWardogsChangeRoute
   '/admin/api/wardogs/community': typeof AdminApiWardogsCommunityRouteWithChildren
-  '/admin/api/wardogs/observations': typeof AdminApiWardogsObservationsRouteWithChildren
-  '/admin/api/wardogs/targets': typeof AdminApiWardogsTargetsRoute
-  '/admin/api/wardogs/test': typeof AdminApiWardogsTestRoute
-  '/admin/api/wardogs/validate-contract': typeof AdminApiWardogsValidateContractRoute
   '/admin/api/webhook-proxy/config': typeof AdminApiWebhookProxyConfigRoute
   '/admin/api/webhook-proxy/delete': typeof AdminApiWebhookProxyDeleteRoute
   '/admin/api/webhook-proxy/ingress-health': typeof AdminApiWebhookProxyIngressHealthRoute
@@ -2608,9 +2467,6 @@ export interface FileRoutesByTo {
   '/admin/$guildId': typeof AdminDashboardGuildIdIndexRoute
   '/admin/api/ban-cases/config/forum-channel': typeof AdminApiBanCasesConfigForumChannelRoute
   '/admin/api/ban-cases/config/mod-roles': typeof AdminApiBanCasesConfigModRolesRoute
-  '/admin/api/ban-cases/server-actions/cancel': typeof AdminApiBanCasesServerActionsCancelRoute
-  '/admin/api/ban-cases/server-actions/confirm': typeof AdminApiBanCasesServerActionsConfirmRoute
-  '/admin/api/ban-cases/server-actions/prepare': typeof AdminApiBanCasesServerActionsPrepareRoute
   '/admin/api/clans/$clanId/history': typeof AdminApiClansClanIdHistoryRoute
   '/admin/api/clans/panel/publish': typeof AdminApiClansPanelPublishRoute
   '/admin/api/clans/requests/review': typeof AdminApiClansRequestsReviewRoute
@@ -2620,8 +2476,6 @@ export interface FileRoutesByTo {
   '/admin/api/commerce/financial/action': typeof AdminApiCommerceFinancialActionRoute
   '/admin/api/commerce/financial/cancel': typeof AdminApiCommerceFinancialCancelRoute
   '/admin/api/commerce/financial/refund': typeof AdminApiCommerceFinancialRefundRoute
-  '/admin/api/commerce/game-access/configure': typeof AdminApiCommerceGameAccessConfigureRoute
-  '/admin/api/commerce/game-access/repair': typeof AdminApiCommerceGameAccessRepairRoute
   '/admin/api/commerce/offboarding/complete': typeof AdminApiCommerceOffboardingCompleteRoute
   '/admin/api/commerce/offboarding/start': typeof AdminApiCommerceOffboardingStartRoute
   '/admin/api/commerce/offerings/archive': typeof AdminApiCommerceOfferingsArchiveRoute
@@ -2664,9 +2518,6 @@ export interface FileRoutesByTo {
   '/admin/api/tickets/transcript/revoke': typeof AdminApiTicketsTranscriptRevokeRoute
   '/admin/api/tickets/transcript/rotate': typeof AdminApiTicketsTranscriptRotateRoute
   '/admin/api/wardogs/community/player': typeof AdminApiWardogsCommunityPlayerRoute
-  '/admin/api/wardogs/observations/readiness': typeof AdminApiWardogsObservationsReadinessRoute
-  '/admin/api/wardogs/observations/start': typeof AdminApiWardogsObservationsStartRoute
-  '/admin/api/wardogs/observations/stop': typeof AdminApiWardogsObservationsStopRoute
   '/admin/api/webhook-proxy/ban-notification-credential/reveal': typeof AdminApiWebhookProxyBanNotificationCredentialRevealRoute
   '/admin/api/webhook-proxy/credential/reveal': typeof AdminApiWebhookProxyCredentialRevealRoute
   '/admin/api/guilds/$guildId/channel-permission-copy/apply': typeof AdminApiGuildsGuildIdChannelPermissionCopyApplyRoute
@@ -2753,7 +2604,6 @@ export interface FileRoutesById {
   '/admin/api/suggestions': typeof AdminApiSuggestionsRouteWithChildren
   '/admin/api/timed-role-channel': typeof AdminApiTimedRoleChannelRoute
   '/admin/api/timed-roles': typeof AdminApiTimedRolesRouteWithChildren
-  '/admin/api/wardogs': typeof AdminApiWardogsRouteWithChildren
   '/admin/api/webhook-proxy': typeof AdminApiWebhookProxyRouteWithChildren
   '/admin/api/workspace-guilds': typeof AdminApiWorkspaceGuildsRouteWithChildren
   '/admin/api/workspaces': typeof AdminApiWorkspacesRoute
@@ -2803,7 +2653,6 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/_dashboard/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/_dashboard/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
-  '/admin/_dashboard/$guildId/wardogs': typeof AdminDashboardGuildIdWardogsRoute
   '/admin/_dashboard/$guildId/wardogs-community': typeof AdminDashboardGuildIdWardogsCommunityRoute
   '/admin/_dashboard/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/admin/api/ban-appeals/config': typeof AdminApiBanAppealsConfigRoute
@@ -2812,7 +2661,6 @@ export interface FileRoutesById {
   '/admin/api/ban-cases/config': typeof AdminApiBanCasesConfigRouteWithChildren
   '/admin/api/ban-cases/delete': typeof AdminApiBanCasesDeleteRoute
   '/admin/api/ban-cases/ingress-health': typeof AdminApiBanCasesIngressHealthRoute
-  '/admin/api/ban-cases/server-actions': typeof AdminApiBanCasesServerActionsRouteWithChildren
   '/admin/api/billing-support/case': typeof AdminApiBillingSupportCaseRoute
   '/admin/api/billing-support/cases': typeof AdminApiBillingSupportCasesRoute
   '/admin/api/billing-support/operation': typeof AdminApiBillingSupportOperationRoute
@@ -2831,7 +2679,6 @@ export interface FileRoutesById {
   '/admin/api/clans/setup': typeof AdminApiClansSetupRouteWithChildren
   '/admin/api/commerce/authority': typeof AdminApiCommerceAuthorityRoute
   '/admin/api/commerce/branding': typeof AdminApiCommerceBrandingRouteWithChildren
-  '/admin/api/commerce/game-access': typeof AdminApiCommerceGameAccessRouteWithChildren
   '/admin/api/commerce/offerings': typeof AdminApiCommerceOfferingsRouteWithChildren
   '/admin/api/commerce/support': typeof AdminApiCommerceSupportRouteWithChildren
   '/admin/api/community-moderation/history': typeof AdminApiCommunityModerationHistoryRoute
@@ -2903,12 +2750,7 @@ export interface FileRoutesById {
   '/admin/api/timed-roles/manual-assignment-config': typeof AdminApiTimedRolesManualAssignmentConfigRoute
   '/admin/api/timed-roles/new-member-config': typeof AdminApiTimedRolesNewMemberConfigRoute
   '/admin/api/timed-roles/resources': typeof AdminApiTimedRolesResourcesRoute
-  '/admin/api/wardogs/change': typeof AdminApiWardogsChangeRoute
   '/admin/api/wardogs/community': typeof AdminApiWardogsCommunityRouteWithChildren
-  '/admin/api/wardogs/observations': typeof AdminApiWardogsObservationsRouteWithChildren
-  '/admin/api/wardogs/targets': typeof AdminApiWardogsTargetsRoute
-  '/admin/api/wardogs/test': typeof AdminApiWardogsTestRoute
-  '/admin/api/wardogs/validate-contract': typeof AdminApiWardogsValidateContractRoute
   '/admin/api/webhook-proxy/config': typeof AdminApiWebhookProxyConfigRoute
   '/admin/api/webhook-proxy/delete': typeof AdminApiWebhookProxyDeleteRoute
   '/admin/api/webhook-proxy/ingress-health': typeof AdminApiWebhookProxyIngressHealthRoute
@@ -2920,9 +2762,6 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/': typeof AdminDashboardGuildIdIndexRoute
   '/admin/api/ban-cases/config/forum-channel': typeof AdminApiBanCasesConfigForumChannelRoute
   '/admin/api/ban-cases/config/mod-roles': typeof AdminApiBanCasesConfigModRolesRoute
-  '/admin/api/ban-cases/server-actions/cancel': typeof AdminApiBanCasesServerActionsCancelRoute
-  '/admin/api/ban-cases/server-actions/confirm': typeof AdminApiBanCasesServerActionsConfirmRoute
-  '/admin/api/ban-cases/server-actions/prepare': typeof AdminApiBanCasesServerActionsPrepareRoute
   '/admin/api/clans/$clanId/history': typeof AdminApiClansClanIdHistoryRoute
   '/admin/api/clans/panel/publish': typeof AdminApiClansPanelPublishRoute
   '/admin/api/clans/requests/review': typeof AdminApiClansRequestsReviewRoute
@@ -2932,8 +2771,6 @@ export interface FileRoutesById {
   '/admin/api/commerce/financial/action': typeof AdminApiCommerceFinancialActionRoute
   '/admin/api/commerce/financial/cancel': typeof AdminApiCommerceFinancialCancelRoute
   '/admin/api/commerce/financial/refund': typeof AdminApiCommerceFinancialRefundRoute
-  '/admin/api/commerce/game-access/configure': typeof AdminApiCommerceGameAccessConfigureRoute
-  '/admin/api/commerce/game-access/repair': typeof AdminApiCommerceGameAccessRepairRoute
   '/admin/api/commerce/offboarding/complete': typeof AdminApiCommerceOffboardingCompleteRoute
   '/admin/api/commerce/offboarding/start': typeof AdminApiCommerceOffboardingStartRoute
   '/admin/api/commerce/offerings/archive': typeof AdminApiCommerceOfferingsArchiveRoute
@@ -2976,9 +2813,6 @@ export interface FileRoutesById {
   '/admin/api/tickets/transcript/revoke': typeof AdminApiTicketsTranscriptRevokeRoute
   '/admin/api/tickets/transcript/rotate': typeof AdminApiTicketsTranscriptRotateRoute
   '/admin/api/wardogs/community/player': typeof AdminApiWardogsCommunityPlayerRoute
-  '/admin/api/wardogs/observations/readiness': typeof AdminApiWardogsObservationsReadinessRoute
-  '/admin/api/wardogs/observations/start': typeof AdminApiWardogsObservationsStartRoute
-  '/admin/api/wardogs/observations/stop': typeof AdminApiWardogsObservationsStopRoute
   '/admin/api/webhook-proxy/ban-notification-credential/reveal': typeof AdminApiWebhookProxyBanNotificationCredentialRevealRoute
   '/admin/api/webhook-proxy/credential/reveal': typeof AdminApiWebhookProxyCredentialRevealRoute
   '/admin/api/guilds/$guildId/channel-permission-copy/apply': typeof AdminApiGuildsGuildIdChannelPermissionCopyApplyRoute
@@ -3065,7 +2899,6 @@ export interface FileRouteTypes {
     | '/admin/api/suggestions'
     | '/admin/api/timed-role-channel'
     | '/admin/api/timed-roles'
-    | '/admin/api/wardogs'
     | '/admin/api/webhook-proxy'
     | '/admin/api/workspace-guilds'
     | '/admin/api/workspaces'
@@ -3115,7 +2948,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
-    | '/admin/$guildId/wardogs'
     | '/admin/$guildId/wardogs-community'
     | '/admin/$guildId/webhooks'
     | '/admin/api/ban-appeals/config'
@@ -3124,7 +2956,6 @@ export interface FileRouteTypes {
     | '/admin/api/ban-cases/config'
     | '/admin/api/ban-cases/delete'
     | '/admin/api/ban-cases/ingress-health'
-    | '/admin/api/ban-cases/server-actions'
     | '/admin/api/billing-support/case'
     | '/admin/api/billing-support/cases'
     | '/admin/api/billing-support/operation'
@@ -3143,7 +2974,6 @@ export interface FileRouteTypes {
     | '/admin/api/clans/setup'
     | '/admin/api/commerce/authority'
     | '/admin/api/commerce/branding'
-    | '/admin/api/commerce/game-access'
     | '/admin/api/commerce/offerings'
     | '/admin/api/commerce/support'
     | '/admin/api/community-moderation/history'
@@ -3215,12 +3045,7 @@ export interface FileRouteTypes {
     | '/admin/api/timed-roles/manual-assignment-config'
     | '/admin/api/timed-roles/new-member-config'
     | '/admin/api/timed-roles/resources'
-    | '/admin/api/wardogs/change'
     | '/admin/api/wardogs/community'
-    | '/admin/api/wardogs/observations'
-    | '/admin/api/wardogs/targets'
-    | '/admin/api/wardogs/test'
-    | '/admin/api/wardogs/validate-contract'
     | '/admin/api/webhook-proxy/config'
     | '/admin/api/webhook-proxy/delete'
     | '/admin/api/webhook-proxy/ingress-health'
@@ -3232,9 +3057,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/'
     | '/admin/api/ban-cases/config/forum-channel'
     | '/admin/api/ban-cases/config/mod-roles'
-    | '/admin/api/ban-cases/server-actions/cancel'
-    | '/admin/api/ban-cases/server-actions/confirm'
-    | '/admin/api/ban-cases/server-actions/prepare'
     | '/admin/api/clans/$clanId/history'
     | '/admin/api/clans/panel/publish'
     | '/admin/api/clans/requests/review'
@@ -3244,8 +3066,6 @@ export interface FileRouteTypes {
     | '/admin/api/commerce/financial/action'
     | '/admin/api/commerce/financial/cancel'
     | '/admin/api/commerce/financial/refund'
-    | '/admin/api/commerce/game-access/configure'
-    | '/admin/api/commerce/game-access/repair'
     | '/admin/api/commerce/offboarding/complete'
     | '/admin/api/commerce/offboarding/start'
     | '/admin/api/commerce/offerings/archive'
@@ -3288,9 +3108,6 @@ export interface FileRouteTypes {
     | '/admin/api/tickets/transcript/revoke'
     | '/admin/api/tickets/transcript/rotate'
     | '/admin/api/wardogs/community/player'
-    | '/admin/api/wardogs/observations/readiness'
-    | '/admin/api/wardogs/observations/start'
-    | '/admin/api/wardogs/observations/stop'
     | '/admin/api/webhook-proxy/ban-notification-credential/reveal'
     | '/admin/api/webhook-proxy/credential/reveal'
     | '/admin/api/guilds/$guildId/channel-permission-copy/apply'
@@ -3374,7 +3191,6 @@ export interface FileRouteTypes {
     | '/admin/api/suggestions'
     | '/admin/api/timed-role-channel'
     | '/admin/api/timed-roles'
-    | '/admin/api/wardogs'
     | '/admin/api/webhook-proxy'
     | '/admin/api/workspace-guilds'
     | '/admin/api/workspaces'
@@ -3423,7 +3239,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
-    | '/admin/$guildId/wardogs'
     | '/admin/$guildId/wardogs-community'
     | '/admin/$guildId/webhooks'
     | '/admin/api/ban-appeals/config'
@@ -3432,7 +3247,6 @@ export interface FileRouteTypes {
     | '/admin/api/ban-cases/config'
     | '/admin/api/ban-cases/delete'
     | '/admin/api/ban-cases/ingress-health'
-    | '/admin/api/ban-cases/server-actions'
     | '/admin/api/billing-support/case'
     | '/admin/api/billing-support/cases'
     | '/admin/api/billing-support/operation'
@@ -3451,7 +3265,6 @@ export interface FileRouteTypes {
     | '/admin/api/clans/setup'
     | '/admin/api/commerce/authority'
     | '/admin/api/commerce/branding'
-    | '/admin/api/commerce/game-access'
     | '/admin/api/commerce/offerings'
     | '/admin/api/commerce/support'
     | '/admin/api/community-moderation/history'
@@ -3523,12 +3336,7 @@ export interface FileRouteTypes {
     | '/admin/api/timed-roles/manual-assignment-config'
     | '/admin/api/timed-roles/new-member-config'
     | '/admin/api/timed-roles/resources'
-    | '/admin/api/wardogs/change'
     | '/admin/api/wardogs/community'
-    | '/admin/api/wardogs/observations'
-    | '/admin/api/wardogs/targets'
-    | '/admin/api/wardogs/test'
-    | '/admin/api/wardogs/validate-contract'
     | '/admin/api/webhook-proxy/config'
     | '/admin/api/webhook-proxy/delete'
     | '/admin/api/webhook-proxy/ingress-health'
@@ -3540,9 +3348,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId'
     | '/admin/api/ban-cases/config/forum-channel'
     | '/admin/api/ban-cases/config/mod-roles'
-    | '/admin/api/ban-cases/server-actions/cancel'
-    | '/admin/api/ban-cases/server-actions/confirm'
-    | '/admin/api/ban-cases/server-actions/prepare'
     | '/admin/api/clans/$clanId/history'
     | '/admin/api/clans/panel/publish'
     | '/admin/api/clans/requests/review'
@@ -3552,8 +3357,6 @@ export interface FileRouteTypes {
     | '/admin/api/commerce/financial/action'
     | '/admin/api/commerce/financial/cancel'
     | '/admin/api/commerce/financial/refund'
-    | '/admin/api/commerce/game-access/configure'
-    | '/admin/api/commerce/game-access/repair'
     | '/admin/api/commerce/offboarding/complete'
     | '/admin/api/commerce/offboarding/start'
     | '/admin/api/commerce/offerings/archive'
@@ -3596,9 +3399,6 @@ export interface FileRouteTypes {
     | '/admin/api/tickets/transcript/revoke'
     | '/admin/api/tickets/transcript/rotate'
     | '/admin/api/wardogs/community/player'
-    | '/admin/api/wardogs/observations/readiness'
-    | '/admin/api/wardogs/observations/start'
-    | '/admin/api/wardogs/observations/stop'
     | '/admin/api/webhook-proxy/ban-notification-credential/reveal'
     | '/admin/api/webhook-proxy/credential/reveal'
     | '/admin/api/guilds/$guildId/channel-permission-copy/apply'
@@ -3684,7 +3484,6 @@ export interface FileRouteTypes {
     | '/admin/api/suggestions'
     | '/admin/api/timed-role-channel'
     | '/admin/api/timed-roles'
-    | '/admin/api/wardogs'
     | '/admin/api/webhook-proxy'
     | '/admin/api/workspace-guilds'
     | '/admin/api/workspaces'
@@ -3734,7 +3533,6 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/tickets'
     | '/admin/_dashboard/$guildId/timed-roles'
     | '/admin/_dashboard/$guildId/troubleshooting'
-    | '/admin/_dashboard/$guildId/wardogs'
     | '/admin/_dashboard/$guildId/wardogs-community'
     | '/admin/_dashboard/$guildId/webhooks'
     | '/admin/api/ban-appeals/config'
@@ -3743,7 +3541,6 @@ export interface FileRouteTypes {
     | '/admin/api/ban-cases/config'
     | '/admin/api/ban-cases/delete'
     | '/admin/api/ban-cases/ingress-health'
-    | '/admin/api/ban-cases/server-actions'
     | '/admin/api/billing-support/case'
     | '/admin/api/billing-support/cases'
     | '/admin/api/billing-support/operation'
@@ -3762,7 +3559,6 @@ export interface FileRouteTypes {
     | '/admin/api/clans/setup'
     | '/admin/api/commerce/authority'
     | '/admin/api/commerce/branding'
-    | '/admin/api/commerce/game-access'
     | '/admin/api/commerce/offerings'
     | '/admin/api/commerce/support'
     | '/admin/api/community-moderation/history'
@@ -3834,12 +3630,7 @@ export interface FileRouteTypes {
     | '/admin/api/timed-roles/manual-assignment-config'
     | '/admin/api/timed-roles/new-member-config'
     | '/admin/api/timed-roles/resources'
-    | '/admin/api/wardogs/change'
     | '/admin/api/wardogs/community'
-    | '/admin/api/wardogs/observations'
-    | '/admin/api/wardogs/targets'
-    | '/admin/api/wardogs/test'
-    | '/admin/api/wardogs/validate-contract'
     | '/admin/api/webhook-proxy/config'
     | '/admin/api/webhook-proxy/delete'
     | '/admin/api/webhook-proxy/ingress-health'
@@ -3851,9 +3642,6 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/'
     | '/admin/api/ban-cases/config/forum-channel'
     | '/admin/api/ban-cases/config/mod-roles'
-    | '/admin/api/ban-cases/server-actions/cancel'
-    | '/admin/api/ban-cases/server-actions/confirm'
-    | '/admin/api/ban-cases/server-actions/prepare'
     | '/admin/api/clans/$clanId/history'
     | '/admin/api/clans/panel/publish'
     | '/admin/api/clans/requests/review'
@@ -3863,8 +3651,6 @@ export interface FileRouteTypes {
     | '/admin/api/commerce/financial/action'
     | '/admin/api/commerce/financial/cancel'
     | '/admin/api/commerce/financial/refund'
-    | '/admin/api/commerce/game-access/configure'
-    | '/admin/api/commerce/game-access/repair'
     | '/admin/api/commerce/offboarding/complete'
     | '/admin/api/commerce/offboarding/start'
     | '/admin/api/commerce/offerings/archive'
@@ -3907,9 +3693,6 @@ export interface FileRouteTypes {
     | '/admin/api/tickets/transcript/revoke'
     | '/admin/api/tickets/transcript/rotate'
     | '/admin/api/wardogs/community/player'
-    | '/admin/api/wardogs/observations/readiness'
-    | '/admin/api/wardogs/observations/start'
-    | '/admin/api/wardogs/observations/stop'
     | '/admin/api/webhook-proxy/ban-notification-credential/reveal'
     | '/admin/api/webhook-proxy/credential/reveal'
     | '/admin/api/guilds/$guildId/channel-permission-copy/apply'
@@ -4464,13 +4247,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminApiTimedRolesRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/api/wardogs': {
-      id: '/admin/api/wardogs'
-      path: '/api/wardogs'
-      fullPath: '/admin/api/wardogs'
-      preLoaderRoute: typeof AdminApiWardogsRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/api/webhook-proxy': {
       id: '/admin/api/webhook-proxy'
       path: '/api/webhook-proxy'
@@ -4807,13 +4583,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdTroubleshootingRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
-    '/admin/_dashboard/$guildId/wardogs': {
-      id: '/admin/_dashboard/$guildId/wardogs'
-      path: '/wardogs'
-      fullPath: '/admin/$guildId/wardogs'
-      preLoaderRoute: typeof AdminDashboardGuildIdWardogsRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
     '/admin/_dashboard/$guildId/wardogs-community': {
       id: '/admin/_dashboard/$guildId/wardogs-community'
       path: '/wardogs-community'
@@ -4868,13 +4637,6 @@ declare module '@tanstack/react-router' {
       path: '/ingress-health'
       fullPath: '/admin/api/ban-cases/ingress-health'
       preLoaderRoute: typeof AdminApiBanCasesIngressHealthRouteImport
-      parentRoute: typeof AdminApiBanCasesRoute
-    }
-    '/admin/api/ban-cases/server-actions': {
-      id: '/admin/api/ban-cases/server-actions'
-      path: '/server-actions'
-      fullPath: '/admin/api/ban-cases/server-actions'
-      preLoaderRoute: typeof AdminApiBanCasesServerActionsRouteImport
       parentRoute: typeof AdminApiBanCasesRoute
     }
     '/admin/api/billing-support/case': {
@@ -5001,13 +4763,6 @@ declare module '@tanstack/react-router' {
       path: '/branding'
       fullPath: '/admin/api/commerce/branding'
       preLoaderRoute: typeof AdminApiCommerceBrandingRouteImport
-      parentRoute: typeof AdminApiCommerceRoute
-    }
-    '/admin/api/commerce/game-access': {
-      id: '/admin/api/commerce/game-access'
-      path: '/game-access'
-      fullPath: '/admin/api/commerce/game-access'
-      preLoaderRoute: typeof AdminApiCommerceGameAccessRouteImport
       parentRoute: typeof AdminApiCommerceRoute
     }
     '/admin/api/commerce/offerings': {
@@ -5507,47 +5262,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminApiTimedRolesResourcesRouteImport
       parentRoute: typeof AdminApiTimedRolesRoute
     }
-    '/admin/api/wardogs/change': {
-      id: '/admin/api/wardogs/change'
-      path: '/change'
-      fullPath: '/admin/api/wardogs/change'
-      preLoaderRoute: typeof AdminApiWardogsChangeRouteImport
-      parentRoute: typeof AdminApiWardogsRoute
-    }
     '/admin/api/wardogs/community': {
       id: '/admin/api/wardogs/community'
-      path: '/community'
+      path: '/api/wardogs/community'
       fullPath: '/admin/api/wardogs/community'
       preLoaderRoute: typeof AdminApiWardogsCommunityRouteImport
-      parentRoute: typeof AdminApiWardogsRoute
-    }
-    '/admin/api/wardogs/observations': {
-      id: '/admin/api/wardogs/observations'
-      path: '/observations'
-      fullPath: '/admin/api/wardogs/observations'
-      preLoaderRoute: typeof AdminApiWardogsObservationsRouteImport
-      parentRoute: typeof AdminApiWardogsRoute
-    }
-    '/admin/api/wardogs/targets': {
-      id: '/admin/api/wardogs/targets'
-      path: '/targets'
-      fullPath: '/admin/api/wardogs/targets'
-      preLoaderRoute: typeof AdminApiWardogsTargetsRouteImport
-      parentRoute: typeof AdminApiWardogsRoute
-    }
-    '/admin/api/wardogs/test': {
-      id: '/admin/api/wardogs/test'
-      path: '/test'
-      fullPath: '/admin/api/wardogs/test'
-      preLoaderRoute: typeof AdminApiWardogsTestRouteImport
-      parentRoute: typeof AdminApiWardogsRoute
-    }
-    '/admin/api/wardogs/validate-contract': {
-      id: '/admin/api/wardogs/validate-contract'
-      path: '/validate-contract'
-      fullPath: '/admin/api/wardogs/validate-contract'
-      preLoaderRoute: typeof AdminApiWardogsValidateContractRouteImport
-      parentRoute: typeof AdminApiWardogsRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/api/webhook-proxy/config': {
       id: '/admin/api/webhook-proxy/config'
@@ -5619,27 +5339,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminApiBanCasesConfigModRolesRouteImport
       parentRoute: typeof AdminApiBanCasesConfigRoute
     }
-    '/admin/api/ban-cases/server-actions/cancel': {
-      id: '/admin/api/ban-cases/server-actions/cancel'
-      path: '/cancel'
-      fullPath: '/admin/api/ban-cases/server-actions/cancel'
-      preLoaderRoute: typeof AdminApiBanCasesServerActionsCancelRouteImport
-      parentRoute: typeof AdminApiBanCasesServerActionsRoute
-    }
-    '/admin/api/ban-cases/server-actions/confirm': {
-      id: '/admin/api/ban-cases/server-actions/confirm'
-      path: '/confirm'
-      fullPath: '/admin/api/ban-cases/server-actions/confirm'
-      preLoaderRoute: typeof AdminApiBanCasesServerActionsConfirmRouteImport
-      parentRoute: typeof AdminApiBanCasesServerActionsRoute
-    }
-    '/admin/api/ban-cases/server-actions/prepare': {
-      id: '/admin/api/ban-cases/server-actions/prepare'
-      path: '/prepare'
-      fullPath: '/admin/api/ban-cases/server-actions/prepare'
-      preLoaderRoute: typeof AdminApiBanCasesServerActionsPrepareRouteImport
-      parentRoute: typeof AdminApiBanCasesServerActionsRoute
-    }
     '/admin/api/clans/$clanId/history': {
       id: '/admin/api/clans/$clanId/history'
       path: '/$clanId/history'
@@ -5702,20 +5401,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/api/commerce/financial/refund'
       preLoaderRoute: typeof AdminApiCommerceFinancialRefundRouteImport
       parentRoute: typeof AdminApiCommerceRoute
-    }
-    '/admin/api/commerce/game-access/configure': {
-      id: '/admin/api/commerce/game-access/configure'
-      path: '/configure'
-      fullPath: '/admin/api/commerce/game-access/configure'
-      preLoaderRoute: typeof AdminApiCommerceGameAccessConfigureRouteImport
-      parentRoute: typeof AdminApiCommerceGameAccessRoute
-    }
-    '/admin/api/commerce/game-access/repair': {
-      id: '/admin/api/commerce/game-access/repair'
-      path: '/repair'
-      fullPath: '/admin/api/commerce/game-access/repair'
-      preLoaderRoute: typeof AdminApiCommerceGameAccessRepairRouteImport
-      parentRoute: typeof AdminApiCommerceGameAccessRoute
     }
     '/admin/api/commerce/offboarding/complete': {
       id: '/admin/api/commerce/offboarding/complete'
@@ -6011,27 +5696,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminApiWardogsCommunityPlayerRouteImport
       parentRoute: typeof AdminApiWardogsCommunityRoute
     }
-    '/admin/api/wardogs/observations/readiness': {
-      id: '/admin/api/wardogs/observations/readiness'
-      path: '/readiness'
-      fullPath: '/admin/api/wardogs/observations/readiness'
-      preLoaderRoute: typeof AdminApiWardogsObservationsReadinessRouteImport
-      parentRoute: typeof AdminApiWardogsObservationsRoute
-    }
-    '/admin/api/wardogs/observations/start': {
-      id: '/admin/api/wardogs/observations/start'
-      path: '/start'
-      fullPath: '/admin/api/wardogs/observations/start'
-      preLoaderRoute: typeof AdminApiWardogsObservationsStartRouteImport
-      parentRoute: typeof AdminApiWardogsObservationsRoute
-    }
-    '/admin/api/wardogs/observations/stop': {
-      id: '/admin/api/wardogs/observations/stop'
-      path: '/stop'
-      fullPath: '/admin/api/wardogs/observations/stop'
-      preLoaderRoute: typeof AdminApiWardogsObservationsStopRouteImport
-      parentRoute: typeof AdminApiWardogsObservationsRoute
-    }
     '/admin/api/webhook-proxy/ban-notification-credential/reveal': {
       id: '/admin/api/webhook-proxy/ban-notification-credential/reveal'
       path: '/ban-notification-credential/reveal'
@@ -6169,7 +5833,6 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdTicketsRoute: typeof AdminDashboardGuildIdTicketsRoute
   AdminDashboardGuildIdTimedRolesRoute: typeof AdminDashboardGuildIdTimedRolesRoute
   AdminDashboardGuildIdTroubleshootingRoute: typeof AdminDashboardGuildIdTroubleshootingRoute
-  AdminDashboardGuildIdWardogsRoute: typeof AdminDashboardGuildIdWardogsRoute
   AdminDashboardGuildIdWardogsCommunityRoute: typeof AdminDashboardGuildIdWardogsCommunityRoute
   AdminDashboardGuildIdWebhooksRoute: typeof AdminDashboardGuildIdWebhooksRoute
   AdminDashboardGuildIdIndexRoute: typeof AdminDashboardGuildIdIndexRoute
@@ -6215,7 +5878,6 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdTimedRolesRoute: AdminDashboardGuildIdTimedRolesRoute,
   AdminDashboardGuildIdTroubleshootingRoute:
     AdminDashboardGuildIdTroubleshootingRoute,
-  AdminDashboardGuildIdWardogsRoute: AdminDashboardGuildIdWardogsRoute,
   AdminDashboardGuildIdWardogsCommunityRoute:
     AdminDashboardGuildIdWardogsCommunityRoute,
   AdminDashboardGuildIdWebhooksRoute: AdminDashboardGuildIdWebhooksRoute,
@@ -6277,40 +5939,16 @@ const AdminApiBanCasesConfigRouteWithChildren =
     AdminApiBanCasesConfigRouteChildren,
   )
 
-interface AdminApiBanCasesServerActionsRouteChildren {
-  AdminApiBanCasesServerActionsCancelRoute: typeof AdminApiBanCasesServerActionsCancelRoute
-  AdminApiBanCasesServerActionsConfirmRoute: typeof AdminApiBanCasesServerActionsConfirmRoute
-  AdminApiBanCasesServerActionsPrepareRoute: typeof AdminApiBanCasesServerActionsPrepareRoute
-}
-
-const AdminApiBanCasesServerActionsRouteChildren: AdminApiBanCasesServerActionsRouteChildren =
-  {
-    AdminApiBanCasesServerActionsCancelRoute:
-      AdminApiBanCasesServerActionsCancelRoute,
-    AdminApiBanCasesServerActionsConfirmRoute:
-      AdminApiBanCasesServerActionsConfirmRoute,
-    AdminApiBanCasesServerActionsPrepareRoute:
-      AdminApiBanCasesServerActionsPrepareRoute,
-  }
-
-const AdminApiBanCasesServerActionsRouteWithChildren =
-  AdminApiBanCasesServerActionsRoute._addFileChildren(
-    AdminApiBanCasesServerActionsRouteChildren,
-  )
-
 interface AdminApiBanCasesRouteChildren {
   AdminApiBanCasesConfigRoute: typeof AdminApiBanCasesConfigRouteWithChildren
   AdminApiBanCasesDeleteRoute: typeof AdminApiBanCasesDeleteRoute
   AdminApiBanCasesIngressHealthRoute: typeof AdminApiBanCasesIngressHealthRoute
-  AdminApiBanCasesServerActionsRoute: typeof AdminApiBanCasesServerActionsRouteWithChildren
 }
 
 const AdminApiBanCasesRouteChildren: AdminApiBanCasesRouteChildren = {
   AdminApiBanCasesConfigRoute: AdminApiBanCasesConfigRouteWithChildren,
   AdminApiBanCasesDeleteRoute: AdminApiBanCasesDeleteRoute,
   AdminApiBanCasesIngressHealthRoute: AdminApiBanCasesIngressHealthRoute,
-  AdminApiBanCasesServerActionsRoute:
-    AdminApiBanCasesServerActionsRouteWithChildren,
 }
 
 const AdminApiBanCasesRouteWithChildren =
@@ -6414,24 +6052,6 @@ const AdminApiCommerceBrandingRouteWithChildren =
     AdminApiCommerceBrandingRouteChildren,
   )
 
-interface AdminApiCommerceGameAccessRouteChildren {
-  AdminApiCommerceGameAccessConfigureRoute: typeof AdminApiCommerceGameAccessConfigureRoute
-  AdminApiCommerceGameAccessRepairRoute: typeof AdminApiCommerceGameAccessRepairRoute
-}
-
-const AdminApiCommerceGameAccessRouteChildren: AdminApiCommerceGameAccessRouteChildren =
-  {
-    AdminApiCommerceGameAccessConfigureRoute:
-      AdminApiCommerceGameAccessConfigureRoute,
-    AdminApiCommerceGameAccessRepairRoute:
-      AdminApiCommerceGameAccessRepairRoute,
-  }
-
-const AdminApiCommerceGameAccessRouteWithChildren =
-  AdminApiCommerceGameAccessRoute._addFileChildren(
-    AdminApiCommerceGameAccessRouteChildren,
-  )
-
 interface AdminApiCommerceOfferingsRouteChildren {
   AdminApiCommerceOfferingsArchiveRoute: typeof AdminApiCommerceOfferingsArchiveRoute
   AdminApiCommerceOfferingsEditRoute: typeof AdminApiCommerceOfferingsEditRoute
@@ -6480,7 +6100,6 @@ const AdminApiCommerceSupportRouteWithChildren =
 interface AdminApiCommerceRouteChildren {
   AdminApiCommerceAuthorityRoute: typeof AdminApiCommerceAuthorityRoute
   AdminApiCommerceBrandingRoute: typeof AdminApiCommerceBrandingRouteWithChildren
-  AdminApiCommerceGameAccessRoute: typeof AdminApiCommerceGameAccessRouteWithChildren
   AdminApiCommerceOfferingsRoute: typeof AdminApiCommerceOfferingsRouteWithChildren
   AdminApiCommerceSupportRoute: typeof AdminApiCommerceSupportRouteWithChildren
   AdminApiCommerceFinancialActionRoute: typeof AdminApiCommerceFinancialActionRoute
@@ -6501,7 +6120,6 @@ interface AdminApiCommerceRouteChildren {
 const AdminApiCommerceRouteChildren: AdminApiCommerceRouteChildren = {
   AdminApiCommerceAuthorityRoute: AdminApiCommerceAuthorityRoute,
   AdminApiCommerceBrandingRoute: AdminApiCommerceBrandingRouteWithChildren,
-  AdminApiCommerceGameAccessRoute: AdminApiCommerceGameAccessRouteWithChildren,
   AdminApiCommerceOfferingsRoute: AdminApiCommerceOfferingsRouteWithChildren,
   AdminApiCommerceSupportRoute: AdminApiCommerceSupportRouteWithChildren,
   AdminApiCommerceFinancialActionRoute: AdminApiCommerceFinancialActionRoute,
@@ -6958,63 +6576,6 @@ const AdminApiTimedRolesRouteChildren: AdminApiTimedRolesRouteChildren = {
 const AdminApiTimedRolesRouteWithChildren =
   AdminApiTimedRolesRoute._addFileChildren(AdminApiTimedRolesRouteChildren)
 
-interface AdminApiWardogsCommunityRouteChildren {
-  AdminApiWardogsCommunityPlayerRoute: typeof AdminApiWardogsCommunityPlayerRoute
-}
-
-const AdminApiWardogsCommunityRouteChildren: AdminApiWardogsCommunityRouteChildren =
-  {
-    AdminApiWardogsCommunityPlayerRoute: AdminApiWardogsCommunityPlayerRoute,
-  }
-
-const AdminApiWardogsCommunityRouteWithChildren =
-  AdminApiWardogsCommunityRoute._addFileChildren(
-    AdminApiWardogsCommunityRouteChildren,
-  )
-
-interface AdminApiWardogsObservationsRouteChildren {
-  AdminApiWardogsObservationsReadinessRoute: typeof AdminApiWardogsObservationsReadinessRoute
-  AdminApiWardogsObservationsStartRoute: typeof AdminApiWardogsObservationsStartRoute
-  AdminApiWardogsObservationsStopRoute: typeof AdminApiWardogsObservationsStopRoute
-}
-
-const AdminApiWardogsObservationsRouteChildren: AdminApiWardogsObservationsRouteChildren =
-  {
-    AdminApiWardogsObservationsReadinessRoute:
-      AdminApiWardogsObservationsReadinessRoute,
-    AdminApiWardogsObservationsStartRoute:
-      AdminApiWardogsObservationsStartRoute,
-    AdminApiWardogsObservationsStopRoute: AdminApiWardogsObservationsStopRoute,
-  }
-
-const AdminApiWardogsObservationsRouteWithChildren =
-  AdminApiWardogsObservationsRoute._addFileChildren(
-    AdminApiWardogsObservationsRouteChildren,
-  )
-
-interface AdminApiWardogsRouteChildren {
-  AdminApiWardogsChangeRoute: typeof AdminApiWardogsChangeRoute
-  AdminApiWardogsCommunityRoute: typeof AdminApiWardogsCommunityRouteWithChildren
-  AdminApiWardogsObservationsRoute: typeof AdminApiWardogsObservationsRouteWithChildren
-  AdminApiWardogsTargetsRoute: typeof AdminApiWardogsTargetsRoute
-  AdminApiWardogsTestRoute: typeof AdminApiWardogsTestRoute
-  AdminApiWardogsValidateContractRoute: typeof AdminApiWardogsValidateContractRoute
-}
-
-const AdminApiWardogsRouteChildren: AdminApiWardogsRouteChildren = {
-  AdminApiWardogsChangeRoute: AdminApiWardogsChangeRoute,
-  AdminApiWardogsCommunityRoute: AdminApiWardogsCommunityRouteWithChildren,
-  AdminApiWardogsObservationsRoute:
-    AdminApiWardogsObservationsRouteWithChildren,
-  AdminApiWardogsTargetsRoute: AdminApiWardogsTargetsRoute,
-  AdminApiWardogsTestRoute: AdminApiWardogsTestRoute,
-  AdminApiWardogsValidateContractRoute: AdminApiWardogsValidateContractRoute,
-}
-
-const AdminApiWardogsRouteWithChildren = AdminApiWardogsRoute._addFileChildren(
-  AdminApiWardogsRouteChildren,
-)
-
 interface AdminApiWebhookProxyRouteChildren {
   AdminApiWebhookProxyConfigRoute: typeof AdminApiWebhookProxyConfigRoute
   AdminApiWebhookProxyDeleteRoute: typeof AdminApiWebhookProxyDeleteRoute
@@ -7126,6 +6687,20 @@ const AdminApiTicketsPanelRouteChildren: AdminApiTicketsPanelRouteChildren = {
 const AdminApiTicketsPanelRouteWithChildren =
   AdminApiTicketsPanelRoute._addFileChildren(AdminApiTicketsPanelRouteChildren)
 
+interface AdminApiWardogsCommunityRouteChildren {
+  AdminApiWardogsCommunityPlayerRoute: typeof AdminApiWardogsCommunityPlayerRoute
+}
+
+const AdminApiWardogsCommunityRouteChildren: AdminApiWardogsCommunityRouteChildren =
+  {
+    AdminApiWardogsCommunityPlayerRoute: AdminApiWardogsCommunityPlayerRoute,
+  }
+
+const AdminApiWardogsCommunityRouteWithChildren =
+  AdminApiWardogsCommunityRoute._addFileChildren(
+    AdminApiWardogsCommunityRouteChildren,
+  )
+
 interface AdminApiPlatformCommerceSellersRouteChildren {
   AdminApiPlatformCommerceSellersApproveRoute: typeof AdminApiPlatformCommerceSellersApproveRoute
   AdminApiPlatformCommerceSellersRejectRoute: typeof AdminApiPlatformCommerceSellersRejectRoute
@@ -7189,7 +6764,6 @@ interface AdminRouteChildren {
   AdminApiSuggestionsRoute: typeof AdminApiSuggestionsRouteWithChildren
   AdminApiTimedRoleChannelRoute: typeof AdminApiTimedRoleChannelRoute
   AdminApiTimedRolesRoute: typeof AdminApiTimedRolesRouteWithChildren
-  AdminApiWardogsRoute: typeof AdminApiWardogsRouteWithChildren
   AdminApiWebhookProxyRoute: typeof AdminApiWebhookProxyRouteWithChildren
   AdminApiWorkspaceGuildsRoute: typeof AdminApiWorkspaceGuildsRouteWithChildren
   AdminApiWorkspacesRoute: typeof AdminApiWorkspacesRoute
@@ -7209,6 +6783,7 @@ interface AdminRouteChildren {
   AdminApiTicketsResourcesRoute: typeof AdminApiTicketsResourcesRoute
   AdminApiTicketsSetupCheckRoute: typeof AdminApiTicketsSetupCheckRoute
   AdminApiTicketsTestActionRoute: typeof AdminApiTicketsTestActionRoute
+  AdminApiWardogsCommunityRoute: typeof AdminApiWardogsCommunityRouteWithChildren
   AdminApiPlatformCommerceControlsRoute: typeof AdminApiPlatformCommerceControlsRoute
   AdminApiPlatformCommerceSellersRoute: typeof AdminApiPlatformCommerceSellersRouteWithChildren
   AdminApiTicketsTranscriptRevokeRoute: typeof AdminApiTicketsTranscriptRevokeRoute
@@ -7259,7 +6834,6 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminApiSuggestionsRoute: AdminApiSuggestionsRouteWithChildren,
   AdminApiTimedRoleChannelRoute: AdminApiTimedRoleChannelRoute,
   AdminApiTimedRolesRoute: AdminApiTimedRolesRouteWithChildren,
-  AdminApiWardogsRoute: AdminApiWardogsRouteWithChildren,
   AdminApiWebhookProxyRoute: AdminApiWebhookProxyRouteWithChildren,
   AdminApiWorkspaceGuildsRoute: AdminApiWorkspaceGuildsRouteWithChildren,
   AdminApiWorkspacesRoute: AdminApiWorkspacesRoute,
@@ -7283,6 +6857,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminApiTicketsResourcesRoute: AdminApiTicketsResourcesRoute,
   AdminApiTicketsSetupCheckRoute: AdminApiTicketsSetupCheckRoute,
   AdminApiTicketsTestActionRoute: AdminApiTicketsTestActionRoute,
+  AdminApiWardogsCommunityRoute: AdminApiWardogsCommunityRouteWithChildren,
   AdminApiPlatformCommerceControlsRoute: AdminApiPlatformCommerceControlsRoute,
   AdminApiPlatformCommerceSellersRoute:
     AdminApiPlatformCommerceSellersRouteWithChildren,

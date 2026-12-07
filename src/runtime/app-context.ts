@@ -1,11 +1,6 @@
 import type { Cache } from "./discord-json-cache";
 import type { DiscordAccountStore } from "./contracts/discord-account-store";
 import type { QueueProducer } from "./queue-types";
-import type { createGameAccessRuntime } from "./postgres/postgres-commerce-game-access-runtime";
-import type { createAttendanceObservationRuntime } from "./attendance-observation-runtime";
-import type { OperationalIncidentStore as BanIncidentStore } from "../operations/incidents";
-import type { EnforcementStore } from "../ban-case-enforcement/store";
-import type { WardogsService } from "../wardogs/service";
 import type { SelfHostedSite } from "./self-hosted-site";
 import type { ServerLevelCredentialService } from "../server-levels/credentials";
 import type { ImageRulesClassifierEnv } from "../services/image-rules/env";
@@ -41,7 +36,6 @@ export interface RuntimeAppContext {
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceAdmin?: import("./admin-routes").CommerceAdminServices;
-  commerceGameAccess?: ReturnType<typeof createGameAccessRuntime>;
   commerceBuyerCheckoutService?: import("../commerce/buyer-checkout").CommerceBuyerCheckoutService;
   commerceSupportService?: import("../commerce/support-payments").CommerceSupportService;
   commerceBrandingStore?: import("../commerce/branding").CommerceBrandingStore;
@@ -96,13 +90,8 @@ export interface RuntimeAppContext {
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
   serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
-  attendanceObservations?: ReturnType<typeof createAttendanceObservationRuntime>;
-  wardogs: WardogsService;
   wardogsCommunity?: RuntimeAppOptions["wardogsCommunity"];
-  banEnforcementStore?: EnforcementStore;
-  banIncidentStore?: BanIncidentStore;
   banCasesEnabled?: boolean;
-  wardogsPlayerCountEnabled?: boolean;
   serverLevelCredentialService?: ServerLevelCredentialService;
   serverLevelProcessingAvailable?: boolean;
   features: FeatureFlags;

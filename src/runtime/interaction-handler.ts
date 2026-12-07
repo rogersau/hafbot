@@ -1,4 +1,3 @@
-import { handleBanEnforcementInteraction } from "./ban-case-enforcement-interaction";
 import { verifyDiscordSignature } from "../discord";
 import { isRecord } from "../unknown-parse";
 import { buildEphemeralMessage } from "../discord-interactions";
@@ -142,10 +141,6 @@ export async function handleInteractionRequest(
         wardogsCommunity: options.wardogsCommunity,
         reputationServiceForGuild: options.reputationServiceForGuild,
         hafAdminRoleId: options.hafAdminRoleId,
-        eraseAttendanceObservationMember: options.attendanceObservations
-          ? (guildId, userId) =>
-              options.attendanceObservations!.service.eraseMember(guildId, userId)
-          : undefined,
         services,
         waitUntil: options.waitUntil,
         requestOrigin: new URL(request.url).origin,
@@ -172,17 +167,6 @@ export async function handleInteractionRequest(
         interaction = replaceInteractionCustomId(interaction, verification.customId);
       }
     }
-  }
-
-  if ((interaction?.type === 3 || interaction?.type === 5) && features.banCases) {
-    const id = getCustomId(interaction);
-    if (typeof id === "string" && (id.startsWith("ban-case:actions:") || id.startsWith("bce:")))
-      return handleBanEnforcementInteraction(
-        interaction,
-        services.banCaseEnforcement,
-        options.wardogs,
-        options.componentIdSigner,
-      );
   }
 
   // Message component interactions (buttons, selects)

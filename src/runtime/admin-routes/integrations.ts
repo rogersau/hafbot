@@ -1,4 +1,3 @@
-import type { WardogsService } from "../../wardogs/service";
 import { defineRoute, type Route } from "../admin-route-registry";
 import type { AdminAccess } from "../admin-access";
 import type { RuntimeStores } from "../app-types";
@@ -97,8 +96,6 @@ const playerLinkSyncRolesBodySchema = z.object({
 });
 
 export interface IntegrationsAdminRoutesOptions {
-  wardogs?: WardogsService;
-  wardogsPlayerCountEnabled?: boolean;
   stores: RuntimeStores;
   adminAccess: AdminAccess;
   discordBotToken: string;
@@ -816,25 +813,7 @@ export function createIntegrationsAdminRoutes(
       handler: async ({ query }) => {
         const guildId = requireGuildQueryId(query);
         const servers = await options.services.playerCountService.listServers(guildId);
-        const targets = (await options.wardogs?.list(guildId)) ?? [];
-        return Response.json({
-          guildId,
-          servers,
-          wardogs: {
-            enabled: options.wardogsPlayerCountEnabled ?? false,
-            targets: await Promise.all(
-              targets.map(async (target) => {
-                const state = await options.wardogs!.statusReadiness(guildId, target.id);
-                return {
-                  id: target.id,
-                  name: target.name,
-                  ready: state.ready,
-                  reason: state.error,
-                };
-              }),
-            ),
-          },
-        });
+        return Response.json({ guildId, servers });
       },
     }),
     defineRoute({
@@ -851,19 +830,6 @@ export function createIntegrationsAdminRoutes(
         const resources = await resolveGuildResources(options).forGuild(body.guildId);
         if (body.channelId) resources.requireVoiceChannel(body.channelId);
         if (body.alertChannelId) resources.requireTextChannel(body.alertChannelId);
-        if (body.provider === "wardogs-rcon") {
-          const state = await options.wardogs?.statusReadiness(body.guildId, body.providerServerId);
-          if (!state?.target)
-            return Response.json(
-              { error: "WARDOGS target is unavailable for this Guild." },
-              { status: 400 },
-            );
-          if (body.steamHost != null || body.steamPort != null)
-            return Response.json(
-              { error: "WARDOGS uses its secure target, not Steam query fields." },
-              { status: 400 },
-            );
-        }
         const now = Date.now();
         const displayFormat = body.displayFormat ?? "🎮 Players: {count}/{max}";
         const offlineFormat = body.offlineFormat ?? "🎮 Players: Offline";
@@ -885,18 +851,8 @@ export function createIntegrationsAdminRoutes(
           if (existing.guildId !== body.guildId) {
             return Response.json({ error: "Server belongs to another guild." }, { status: 409 });
           }
-          const steamHost =
-            body.provider === "wardogs-rcon"
-              ? null
-              : body.steamHost === undefined
-                ? existing.steamHost
-                : body.steamHost;
-          const steamPort =
-            body.provider === "wardogs-rcon"
-              ? null
-              : body.steamPort === undefined
-                ? existing.steamPort
-                : body.steamPort;
+          const steamHost = body.steamHost === undefined ? existing.steamHost : body.steamHost;
+          const steamPort = body.steamPort === undefined ? existing.steamPort : body.steamPort;
           const replacing =
             existing.provider !== body.provider ||
             existing.providerServerId !== body.providerServerId ||

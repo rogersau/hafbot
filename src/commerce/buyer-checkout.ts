@@ -3,7 +3,6 @@ import {
   checkoutFailureRecovery,
   type CheckoutWorkflow,
 } from "./checkout-workflow";
-import type { DeliveryState } from "./game-access/model";
 import type {
   CommerceBuyer,
   CommerceConnectedAccount,
@@ -26,12 +25,10 @@ export interface CommerceStorefront {
   account: CommerceConnectedAccount;
   seller: CommerceSellerProfile;
   publishContext: CommerceOfferingPublishContext;
-  reservedAccess?: { acceptingSales: boolean };
 }
 
 export interface CommerceBuyerStatus {
   roleDeliveryStatus?: string | null;
-  gameAccess?: { state: DeliveryState; reason: string } | null;
   customerExists: boolean;
   entitlementStatus: CommerceEntitlementStatus | null;
   subscriptionStatus: CommerceSubscriptionStatus | null;
@@ -163,26 +160,6 @@ export interface CommerceCheckoutReconciler {
   request(input: { connectedAccountId: string; correlationId: string }): Promise<void>;
 }
 
-export interface GameAccessCheckoutHooks {
-  revalidate?(checkoutId: string, guildId: string, userId: string): Promise<void>;
-  configuration(offeringId: string): Promise<{ acceptingSales: boolean } | null>;
-  choices(guildId: string, userId: string): Promise<string[]>;
-  prepare(input: {
-    offeringId: string;
-    guildId: string;
-    buyerId: string;
-    userId: string;
-    checkoutId: string;
-    subject?: string;
-  }): Promise<void>;
-  status(input: {
-    offeringId: string;
-    guildId: string;
-    buyerId: string;
-    userId: string;
-    checkoutId: string | null;
-  }): Promise<CommerceBuyerStatus["gameAccess"]>;
-}
 export class CommerceBuyerCheckoutService {
   constructor(
     private readonly store: CommerceBuyerCheckoutStore,
@@ -191,32 +168,19 @@ export class CommerceBuyerCheckoutService {
     private readonly policy: CommercePurchasePolicy = ALLOW_PURCHASE_POLICY,
     private readonly now: () => number = Date.now,
     private readonly createId: () => string = () => crypto.randomUUID(),
-    private readonly gameAccess?: GameAccessCheckoutHooks,
   ) {}
 
   async storefront(offeringId: string): Promise<CommerceStorefront> {
     const storefront = await this.store.readStorefront(offeringId);
     if (!storefront) throw new Error("commerce_offering_not_found");
-    const config = await this.gameAccess?.configuration(offeringId);
-    if (config) storefront.reservedAccess = config;
     return storefront;
-  }
-
-  async gameIdentityChoices(guildId: string, userId: string) {
-    return this.gameAccess?.choices(guildId, userId) ?? [];
   }
 
   async storefrontsForGuild(guildId: string): Promise<CommerceStorefront[]> {
     const storefronts = this.store.listStorefrontsForGuild
       ? await this.store.listStorefrontsForGuild(guildId)
       : [];
-    for (const sf of storefronts) {
-      const config = await this.gameAccess?.configuration(sf.offering.id);
-      if (config) sf.reservedAccess = config;
-    }
-    const eligible = storefronts.filter(
-      (sf) => isBrowsableStorefront(sf) && (!sf.reservedAccess || sf.reservedAccess.acceptingSales),
-    );
+    const eligible = storefronts.filter(isBrowsableStorefront);
     if (!this.policy.isStorefrontPurchaseAllowed) return eligible;
     const allowed = await Promise.all(
       eligible.map((storefront) => this.policy.isStorefrontPurchaseAllowed!(storefront)),
@@ -230,13 +194,10 @@ export class CommerceBuyerCheckoutService {
     checkoutAttemptId: string;
     successUrl: string;
     cancelUrl: string;
-    subject?: string;
     preflight: CommercePurchasePreflight;
   }): Promise<{ checkoutSessionId: string; url: string }> {
     const nowMs = this.now();
     const storefront = await this.requirePurchasable(input.offeringId);
-    if (storefront.reservedAccess && !storefront.reservedAccess.acceptingSales)
-      throw new Error("commerce_reserved_access_unavailable");
     assertPreflight(input.preflight);
     const buyer = await this.store.getOrCreateBuyer(input.discordUserId, nowMs);
     await this.policy.assertPurchaseAllowed({ storefront, buyerId: buyer.id });
@@ -249,7 +210,7 @@ export class CommerceBuyerCheckoutService {
     ) {
       throw new Error("commerce_duplicate_subscription");
     }
-    const resumed = await this.resumeOpenCheckout(storefront, buyer, nowMs, input.subject);
+    const resumed = await this.resumeOpenCheckout(storefront, buyer, nowMs);
     if (resumed) return resumed;
     if (
       !(await this.store.claimCheckoutRateLimit({
@@ -277,26 +238,13 @@ export class CommerceBuyerCheckoutService {
       updatedAtMs: nowMs,
     };
     if (!(await this.store.reserveCheckout(attempt))) {
-      const concurrent = await this.resumeOpenCheckout(
-        storefront,
-        buyer,
-        this.now(),
-        input.subject,
-      );
+      const concurrent = await this.resumeOpenCheckout(storefront, buyer, this.now());
       if (concurrent) return concurrent;
       throw new Error("commerce_checkout_already_open");
     }
 
     let workflow: CheckoutWorkflow = { kind: "preparing", capacity: "unclaimed" };
     try {
-      await this.gameAccess?.prepare({
-        offeringId: input.offeringId,
-        guildId: storefront.offering.guildId,
-        buyerId: buyer.id,
-        userId: buyer.discordUserId,
-        checkoutId: attempt.id,
-        subject: input.subject,
-      });
       let customer = await this.store.readCustomer(storefront.account.id, buyer.id);
       if (!customer) {
         const providerCustomer = await this.provider.createCustomer({
@@ -324,12 +272,6 @@ export class CommerceBuyerCheckoutService {
       });
       if (this.policy.claimPurchase)
         workflow = transitionCheckout(workflow, { type: "capacity-claimed" });
-      if (storefront.reservedAccess)
-        await this.gameAccess?.revalidate?.(
-          attempt.id,
-          storefront.offering.guildId,
-          buyer.discordUserId,
-        );
       // Once invoked, even a rejected/response-lost request might have created a session.
       workflow = transitionCheckout(workflow, { type: "provider-invoked" });
       const session = await this.provider.createSubscriptionCheckout({
@@ -386,43 +328,25 @@ export class CommerceBuyerCheckoutService {
       connectedAccountId: storefront.account.id,
       correlationId: attempt.id,
     });
-    const { checkoutAttemptId, ...status } = await this.store.readBuyerStatus({
+    const { checkoutAttemptId: _checkoutAttemptId, ...status } = await this.store.readBuyerStatus({
       connectedAccountId: storefront.account.id,
       buyerId: buyer.id,
       offeringId: storefront.offering.id,
       nowMs: this.now(),
     });
-    return {
-      ...status,
-      gameAccess: await this.gameAccess?.status({
-        offeringId: input.offeringId,
-        guildId: storefront.offering.guildId,
-        buyerId: buyer.id,
-        userId: input.discordUserId,
-        checkoutId: checkoutAttemptId ?? null,
-      }),
-    };
+    return status;
   }
 
   async buyerStatus(offeringId: string, discordUserId: string): Promise<CommerceBuyerStatus> {
     const storefront = await this.storefront(offeringId);
     const buyer = await this.store.getOrCreateBuyer(discordUserId, this.now());
-    const { checkoutAttemptId, ...status } = await this.store.readBuyerStatus({
+    const { checkoutAttemptId: _checkoutAttemptId, ...status } = await this.store.readBuyerStatus({
       connectedAccountId: storefront.account.id,
       buyerId: buyer.id,
       offeringId,
       nowMs: this.now(),
     });
-    return {
-      ...status,
-      gameAccess: await this.gameAccess?.status({
-        offeringId,
-        guildId: storefront.offering.guildId,
-        buyerId: buyer.id,
-        userId: discordUserId,
-        checkoutId: checkoutAttemptId ?? null,
-      }),
-    };
+    return status;
   }
 
   async createCustomerPortal(input: {
@@ -447,7 +371,6 @@ export class CommerceBuyerCheckoutService {
     storefront: CommerceStorefront,
     buyer: CommerceBuyer,
     nowMs: number,
-    subject?: string,
   ): Promise<{ checkoutSessionId: string; url: string } | null> {
     const attempt = await this.store.readActiveCheckout({
       connectedAccountId: storefront.account.id,
@@ -471,20 +394,6 @@ export class CommerceBuyerCheckoutService {
       await this.policy.releasePurchase?.(attempt.id);
       return null;
     }
-    await this.gameAccess?.prepare({
-      offeringId: storefront.offering.id,
-      guildId: storefront.offering.guildId,
-      buyerId: buyer.id,
-      userId: buyer.discordUserId,
-      checkoutId: attempt.id,
-      subject,
-    });
-    if (storefront.reservedAccess)
-      await this.gameAccess?.revalidate?.(
-        attempt.id,
-        storefront.offering.guildId,
-        buyer.discordUserId,
-      );
     const session = await this.provider.retrieveSubscriptionCheckout({
       connectedAccountId: storefront.account.stripeAccountId,
       checkoutSessionId: attempt.stripeCheckoutSessionId,

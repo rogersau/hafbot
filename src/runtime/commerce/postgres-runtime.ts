@@ -126,7 +126,6 @@ export function createPostgresCommerceBuyerRuntime(
   env: Env,
   database: PostgresDatabaseCapability,
   premium: { isPremium(guildId: string): Promise<boolean> },
-  gameAccess?: import("../../commerce/buyer-checkout").GameAccessCheckoutHooks,
 ): CommerceBuyerCheckoutService | null {
   if (!isCommerceFeatureEnabled(env)) return null;
   const config = readCommerceConfig(env);
@@ -152,7 +151,6 @@ export function createPostgresCommerceBuyerRuntime(
     safeguards,
     Date.now,
     () => crypto.randomUUID(),
-    gameAccess,
   );
 }
 

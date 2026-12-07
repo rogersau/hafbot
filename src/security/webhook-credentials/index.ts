@@ -1,17 +1,11 @@
 export type PlaintextWebhookUrl = string & { readonly __plaintextWebhookUrl: unique symbol };
-export type PlaintextWardogsRconSecret = string & {
-  readonly __plaintextWardogsRconSecret: unique symbol;
-};
 
 export type WebhookCredentialOwner =
   | { kind: "proxy_destination"; guildId: string; publicId: string; destinationId: string }
   | { kind: "ban_lookup_notification"; guildId: string; publicId: string }
   | { kind: "suggestion_reply"; guildId: string; publicId: string }
   | { kind: "server_levels_webhook"; guildId: string; publicId: string }
-  | { kind: "wardogs_rcon"; guildId: string; publicId: string }
   | { kind: "server_levels_data_api"; guildId: string; publicId: string };
-
-export type WardogsRconCredentialOwner = Extract<WebhookCredentialOwner, { kind: "wardogs_rcon" }>;
 
 export interface WebhookCredentialReference {
   credentialId: string;
@@ -117,22 +111,7 @@ export async function encryptWebhookCredential(input: {
   owner: WebhookCredentialOwner;
   keyRing: WebhookCredentialKeyRing;
 }): Promise<StoredCredentialEnvelopeV1> {
-  return encryptCredential({ ...input, purpose: "discord-webhook" });
-}
-
-/**
- * Encrypt a WARDOGS RCON secret with the shared credential primitive and a
- * purpose-specific envelope binding. WARDOGS credentials must never be
- * interchangeable with Discord webhook credentials, even when the same key
- * ring is configured.
- */
-export async function encryptWardogsRconCredential(input: {
-  plaintext: PlaintextWardogsRconSecret;
-  credentialId: string;
-  owner: WardogsRconCredentialOwner;
-  keyRing: WebhookCredentialKeyRing;
-}): Promise<StoredCredentialEnvelopeV1> {
-  return encryptCredential({ ...input, purpose: "wardogs-rcon" });
+  return encryptCredential(input);
 }
 
 async function encryptCredential(input: {
@@ -140,7 +119,6 @@ async function encryptCredential(input: {
   credentialId: string;
   owner: WebhookCredentialOwner;
   keyRing: WebhookCredentialKeyRing;
-  purpose: CredentialPurpose;
 }): Promise<StoredCredentialEnvelopeV1> {
   const nonce = crypto.getRandomValues(new Uint8Array(12));
   const keyVersion = input.keyRing.activeWriteVersion;
@@ -148,7 +126,7 @@ async function encryptCredential(input: {
     {
       name: "AES-GCM",
       iv: asArrayBuffer(nonce),
-      additionalData: asArrayBuffer(credentialAad(input.credentialId, input.owner, input.purpose)),
+      additionalData: asArrayBuffer(credentialAad(input.credentialId, input.owner)),
     },
     input.keyRing.keys[keyVersion]!,
     new TextEncoder().encode(input.plaintext),
@@ -167,29 +145,14 @@ export async function decryptWebhookCredential(input: {
   owner: WebhookCredentialOwner;
   keyRing: WebhookCredentialKeyRing;
 }): Promise<PlaintextWebhookUrl> {
-  return (await decryptCredential({ ...input, purpose: "discord-webhook" })) as PlaintextWebhookUrl;
+  return (await decryptCredential(input)) as PlaintextWebhookUrl;
 }
-
-export async function decryptWardogsRconCredential(input: {
-  envelope: StoredCredentialEnvelopeV1;
-  credentialId: string;
-  owner: WardogsRconCredentialOwner;
-  keyRing: WebhookCredentialKeyRing;
-}): Promise<PlaintextWardogsRconSecret> {
-  return (await decryptCredential({
-    ...input,
-    purpose: "wardogs-rcon",
-  })) as PlaintextWardogsRconSecret;
-}
-
-type CredentialPurpose = "discord-webhook" | "wardogs-rcon";
 
 async function decryptCredential(input: {
   envelope: StoredCredentialEnvelopeV1;
   credentialId: string;
   owner: WebhookCredentialOwner;
   keyRing: WebhookCredentialKeyRing;
-  purpose: CredentialPurpose;
 }): Promise<string> {
   if (input.envelope.version !== 1) throw new Error("Unsupported webhook credential envelope");
   const key = input.keyRing.keys[input.envelope.keyVersion];
@@ -198,7 +161,7 @@ async function decryptCredential(input: {
     {
       name: "AES-GCM",
       iv: asArrayBuffer(fromBase64url(input.envelope.nonce)),
-      additionalData: asArrayBuffer(credentialAad(input.credentialId, input.owner, input.purpose)),
+      additionalData: asArrayBuffer(credentialAad(input.credentialId, input.owner)),
     },
     key,
     asArrayBuffer(fromBase64url(input.envelope.ciphertext)),
@@ -247,16 +210,9 @@ function redactValue(value: unknown, seen: WeakSet<object>): unknown {
 const SENSITIVE_KEY =
   /authorization|cookie|set-cookie|password|passwd|secret|api[-_]?key|access[-_]?token|refresh[-_]?token|session|dsn|webhook|body/i;
 
-function credentialAad(
-  credentialId: string,
-  owner: WebhookCredentialOwner,
-  purpose: CredentialPurpose,
-): Uint8Array {
-  const context =
-    purpose === "discord-webhook"
-      ? "hafbot:webhook-credential:v1"
-      : "hafbot:wardogs-rcon-credential:v1";
-  const provider = purpose === "discord-webhook" ? "discord" : "wardogs";
+function credentialAad(credentialId: string, owner: WebhookCredentialOwner): Uint8Array {
+  const context = "hafbot:webhook-credential:v1";
+  const provider = "discord";
   return new TextEncoder().encode(
     [
       context,
