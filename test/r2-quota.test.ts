@@ -5,41 +5,40 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Test compiled via tsconfig.tests.json.
 import test from "node:test";
 
-import {
-  getKnownR2BodyBytes,
-  putManagedGuildR2Object,
-  resolveR2BodyBytes,
-} from "./support/sqlite/runtime/r2-quota";
 import type { GuildR2QuotaStore } from "../src/runtime/contracts";
+import { resolveObjectBodySize, type ObjectStore } from "../src/runtime/object-store";
+import { putManagedGuildObject } from "../src/runtime/portable-managed-object";
+import { InMemoryObjectStore } from "./support/in-memory-object-store";
 import {
   createProductionRuntimeStores,
   withStoreOverrides,
 } from "./support/production-runtime-stores";
 
-test("managed R2 writes persist the uploaded object size and release the reservation", async () => {
+test("managed object writes persist the uploaded object size and release the reservation", async () => {
   const fixture = createProductionRuntimeStores();
   const quotaStore = fixture.stores.guildR2Objects as GuildR2QuotaStore;
-  const bucket = createBucket(3);
+  const objects = new InMemoryObjectStore();
 
-  await putManagedGuildR2Object({
+  const result = await putManagedGuildObject({
     key: "guild-1/channel-1.html",
     body: "abc",
-    bucket,
+    objects,
     guildEntitlements: fixture.stores.guildEntitlements,
-    guildR2Objects: quotaStore,
+    guildObjects: quotaStore,
     operationKey: "upload-1",
     now: () => 1_000,
   });
 
+  assert.equal(result.sizeBytes, 3);
+  assert.equal((await objects.head("guild-1/channel-1.html"))?.sizeBytes, 3);
   assert.deepEqual(await quotaStore.getGuildUsage("guild-1"), {
     usedBytes: 3,
     reservedBytes: 0,
     lastReconciledAtMs: null,
   });
-  assert.deepEqual(bucket.putKeys, ["guild-1/channel-1.html"]);
 });
 
-test("managed R2 writes reject quota exhaustion before upload", async () => {
+test("managed object writes reject quota exhaustion before upload", async () => {
   const fixture = createProductionRuntimeStores();
   const quotaStore = fixture.stores.guildR2Objects as GuildR2QuotaStore;
   await quotaStore.upsertObject({
@@ -48,21 +47,21 @@ test("managed R2 writes reject quota exhaustion before upload", async () => {
     sizeBytes: 100 * 1024 * 1024,
     createdAtMs: 1,
   });
-  const bucket = createBucket(3);
+  const objects = new InMemoryObjectStore();
 
   await assert.rejects(
-    putManagedGuildR2Object({
+    putManagedGuildObject({
       key: "guild-1/channel-1.html",
       body: "abc",
-      bucket,
+      objects,
       guildEntitlements: fixture.stores.guildEntitlements,
-      guildR2Objects: quotaStore,
+      guildObjects: quotaStore,
       operationKey: "upload-1",
       now: () => 1_000,
     }),
-    /R2 storage quota exceeded/,
+    /Object storage quota exceeded/,
   );
-  assert.deepEqual(bucket.putKeys, []);
+  assert.equal(objects.objects.size, 0);
 });
 
 test("stream uploads require a trusted declared size without consuming the stream", async () => {
@@ -74,15 +73,16 @@ test("stream uploads require a trusted declared size without consuming the strea
       controller.close();
     },
   });
+
   await assert.rejects(
-    putManagedGuildR2Object({
+    putManagedGuildObject({
       key: "guild-1/proof.bin",
       body,
-      bucket: createBucket(1),
+      objects: new InMemoryObjectStore(),
       guildEntitlements: fixture.stores.guildEntitlements,
-      guildR2Objects: quotaStore,
+      guildObjects: quotaStore,
     }),
-    /trusted declared size/,
+    /trusted size/,
   );
   assert.equal(body.locked, false);
 });
@@ -90,19 +90,23 @@ test("stream uploads require a trusted declared size without consuming the strea
 test("failed uploads release their production reservation", async () => {
   const fixture = createProductionRuntimeStores();
   const quotaStore = fixture.stores.guildR2Objects as GuildR2QuotaStore;
-  const bucket = createBucket(3, new Error("R2 unavailable"));
+  const objects = withStoreOverrides<ObjectStore>(new InMemoryObjectStore(), {
+    async put() {
+      throw new Error("object storage unavailable");
+    },
+  });
 
   await assert.rejects(
-    putManagedGuildR2Object({
+    putManagedGuildObject({
       key: "guild-1/proof.bin",
       body: "abc",
-      bucket,
+      objects,
       guildEntitlements: fixture.stores.guildEntitlements,
-      guildR2Objects: quotaStore,
+      guildObjects: quotaStore,
       operationKey: "upload-1",
       now: () => 1_000,
     }),
-    /R2 unavailable/,
+    /object storage unavailable/,
   );
   assert.deepEqual(await quotaStore.getGuildUsage("guild-1"), {
     usedBytes: 0,
@@ -114,13 +118,26 @@ test("failed uploads release their production reservation", async () => {
 test("size mismatch retains the upload reservation for reconciliation", async () => {
   const fixture = createProductionRuntimeStores();
   const quotaStore = fixture.stores.guildR2Objects as GuildR2QuotaStore;
+  const objects = withStoreOverrides<ObjectStore>(new InMemoryObjectStore(), {
+    async put(key) {
+      return {
+        key,
+        sizeBytes: 2,
+        contentType: null,
+        metadata: {},
+        etag: null,
+        uploadedAt: null,
+      };
+    },
+  });
+
   await assert.rejects(
-    putManagedGuildR2Object({
+    putManagedGuildObject({
       key: "guild-1/proof.bin",
       body: "abc",
-      bucket: createBucket(2),
+      objects,
       guildEntitlements: fixture.stores.guildEntitlements,
-      guildR2Objects: quotaStore,
+      guildObjects: quotaStore,
       operationKey: "upload-1",
       now: () => 1_000,
     }),
@@ -143,12 +160,12 @@ test("commit failures retain the uploaded object and reservation for reconciliat
   });
 
   await assert.rejects(
-    putManagedGuildR2Object({
+    putManagedGuildObject({
       key: "guild-1/proof.bin",
       body: "abc",
-      bucket: createBucket(3),
+      objects: new InMemoryObjectStore(),
       guildEntitlements: fixture.stores.guildEntitlements,
-      guildR2Objects: store,
+      guildObjects: store,
       operationKey: "upload-1",
       now: () => 1_000,
     }),
@@ -161,25 +178,10 @@ test("commit failures retain the uploaded object and reservation for reconciliat
   });
 });
 
-test("getKnownR2BodyBytes counts known bodies and declared stream sizes", () => {
-  assert.equal(getKnownR2BodyBytes("é"), 2);
-  assert.equal(getKnownR2BodyBytes(new Uint8Array([1, 2, 3]).buffer), 3);
-  assert.equal(resolveR2BodyBytes(new ReadableStream<Uint8Array>(), 12), 12);
-  assert.throws(() => resolveR2BodyBytes("abc", 2), /declared size mismatch/);
+test("object body sizes come from known bodies or an explicit trusted declaration", () => {
+  assert.equal(resolveObjectBodySize("é"), 2);
+  assert.equal(resolveObjectBodySize(new Uint8Array([1, 2, 3])), 3);
+  assert.equal(resolveObjectBodySize(new ReadableStream<Uint8Array>(), 12), 12);
+  assert.equal(resolveObjectBodySize(new ReadableStream<Uint8Array>()), null);
+  assert.throws(() => resolveObjectBodySize("abc", 2), /size mismatch/);
 });
-
-function createBucket(size: number, putError?: Error): R2Bucket & { putKeys: string[] } {
-  const putKeys: string[] = [];
-  return {
-    putKeys,
-    async put(key: string) {
-      putKeys.push(key);
-      if (putError) throw putError;
-      return { key, size } as R2Object;
-    },
-    async delete() {},
-    async head() {
-      return null;
-    },
-  } as unknown as R2Bucket & { putKeys: string[] };
-}

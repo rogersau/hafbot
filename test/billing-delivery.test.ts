@@ -128,7 +128,7 @@ test("delivery outbox sweep and replay repair reuse the existing operation", asy
   );
   assert.deepEqual(queued, [{ message: { operationId: "op" }, options: { delaySeconds: 60 } }]);
   await store.replay("op", 20);
-  assert.equal(store.operationCount, 1);
+  assert.deepEqual(await store.listPendingOutbox(), ["op"]);
   assert.equal(store.state.auditStatus, "pending");
 });
 
@@ -235,7 +235,6 @@ function ids() {
   return () => `attempt-${value++}`;
 }
 class MemoryDeliveryStore implements BillingDeliveryStore {
-  operationCount = 1;
   sent = false;
   state: BillingDeliveryState = {
     operation: {

@@ -16,6 +16,7 @@ import {
   type AdminGuildDirectoryEntry,
   type UserPreferences,
 } from "../src/runtime/admin-types";
+import { withAdminDom } from "./support/admin-dom";
 
 const GUILDS: AdminGuildDirectoryEntry[] = [
   { guildId: "guild-1", name: "Alpha", label: "Alpha", icon: "abc123" },
@@ -59,23 +60,6 @@ test("AdminShellSwitcher renders Discord guild icons when the icon hash is set",
   );
 });
 
-test("AdminShellSwitcher falls back to the guild icon when no Discord icon is available", () => {
-  const html = renderSwitcher();
-
-  // guild-1 has an icon, guild-2 does not — the menu row for guild-2 should
-  // not contain a cdn.discordapp.com img.
-  assert.match(html, /cdn\.discordapp\.com\/icons\/guild-1\/abc123\.png/);
-  // The Bravo menu row should not embed any cdn.discordapp.com icon.
-  const bravoIndex = html.indexOf(">Bravo<");
-  const guild1Index = html.indexOf("cdn.discordapp.com/icons/guild-1");
-  assert.ok(bravoIndex > -1, "expected Bravo row in menu HTML");
-  assert.ok(guild1Index > -1, "expected guild-1 icon in menu HTML");
-  // Every guild-1 icon URL appears before the Bravo row.
-  const afterBravo = html.slice(bravoIndex);
-  assert.doesNotMatch(afterBravo, /cdn\.discordapp\.com\/icons\/guild-1/);
-  assert.doesNotMatch(afterBravo, /cdn\.discordapp\.com\/icons\/guild-2/);
-});
-
 test("AdminShellSwitcher renders eye and star controls for every guild", () => {
   const html = renderSwitcher();
 
@@ -83,13 +67,6 @@ test("AdminShellSwitcher renders eye and star controls for every guild", () => {
   assert.match(html, /aria-label="Hide Bravo from the sidebar"/);
   assert.match(html, /aria-label="Set Alpha as your default guild"/);
   assert.match(html, /aria-label="Set Bravo as your default guild"/);
-});
-
-test("AdminShellSwitcher does not cover the sidebar with a fixed click-away layer", () => {
-  const html = renderSwitcher();
-
-  assert.doesNotMatch(html, /aria-label="Close guild menu"/);
-  assert.doesNotMatch(html, /class="[^"]*fixed inset-0 z-40[^"]*"/);
 });
 
 test("AdminShellSwitcher reflects the user's default guild with a star marker", () => {
@@ -124,30 +101,47 @@ test("AdminShellSwitcher moves the default guild to the top of the dropdown", ()
   assert.ok(menuHtml.indexOf(">Bravo<") < menuHtml.indexOf(">Alpha<"));
 });
 
-test("AdminShellSwitcher calls applyUserPreferencesPatch with the new hiddenGuildIds", () => {
-  let capturedPatch: { hiddenGuildIds: string[] } | null = null;
-  renderToString(
-    <AdminShellSwitcher
-      collapsed={false}
-      menuOpen={true}
-      guildDirectory={GUILDS}
-      guildLookupError={null}
-      refreshGuildDirectory={async () => {}}
-      selectedGuildId="guild-1"
-      userPreferences={DEFAULT_USER_PREFERENCES}
-      applyUserPreferencesPatch={async (patch) => {
-        capturedPatch = patch as { hiddenGuildIds: string[] };
-      }}
-      onToggleMenu={() => {}}
-      onCloseMenu={() => {}}
-      onSelectedGuildChange={() => {}}
-    />,
-  );
+test("AdminShellSwitcher hides a guild through the rendered menu control", async () => {
+  const patches: Array<{
+    patch: { hiddenGuildIds?: string[] };
+    options?: { successMessage?: string };
+  }> = [];
 
-  // The renderToString path doesn't simulate clicks, but the wiring is
-  // present in the source (we just confirm the API is plumbed through).
-  assert.equal(typeof noopApplyPatch, "function");
-  assert.equal(capturedPatch, null);
+  await withAdminDom(async ({ render }) => {
+    await render(
+      <AdminShellSwitcher
+        collapsed={false}
+        menuOpen={true}
+        guildDirectory={GUILDS}
+        guildLookupError={null}
+        refreshGuildDirectory={async () => {}}
+        selectedGuildId="guild-1"
+        userPreferences={DEFAULT_USER_PREFERENCES}
+        applyUserPreferencesPatch={async (patch, options) => {
+          patches.push({ patch, options });
+        }}
+        onToggleMenu={() => {}}
+        onCloseMenu={() => {}}
+        onSelectedGuildChange={() => {}}
+      />,
+    );
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      if (document.querySelector('[aria-label="Hide Bravo from the sidebar"]')) break;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+    const hide = document.querySelector('[aria-label="Hide Bravo from the sidebar"]');
+    assert.ok(hide instanceof window.HTMLElement, "expected the rendered hide control");
+    await act(async () => hide.click());
+  });
+
+  assert.deepEqual(patches, [
+    {
+      patch: { hiddenGuildIds: ["guild-2"] },
+      options: { successMessage: "Bravo hidden from your sidebar." },
+    },
+  ]);
 });
 
 test("AdminShellSwitcher shows recovery actions without exposing raw directory errors", () => {

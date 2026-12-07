@@ -155,7 +155,8 @@ test("a cancelled subscriber can return at the current rate", async () => {
 
 test("usable Subscription and quarantine block Checkout while abandonment grants nothing", async () => {
   const store = new MemoryStore();
-  const service = createService(new FakeProvider(), store);
+  const provider = new FakeProvider();
+  const service = createService(provider, store);
   for (const status of ["active", "past_due", "unpaid", "incomplete"] as const) {
     store.projection = projection({
       status,
@@ -182,7 +183,8 @@ test("usable Subscription and quarantine block Checkout while abandonment grants
     }),
     /billing_quarantined/,
   );
-  assert.equal(store.projection.plan, "free");
+  assert.equal(provider.customerCalls.length, 0);
+  assert.equal(provider.checkoutCalls.length, 0);
 });
 
 test("Checkout success requests full-owner sync and does not project redirect data", async () => {

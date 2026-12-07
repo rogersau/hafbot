@@ -144,13 +144,23 @@ test("processGatewayEventQueueMessages handles message create moderation", async
 });
 
 test("non-member Gateway events do not construct Member Verification", async () => {
-  await processGatewayEventQueueMessages(
-    [gatewayEnvelope({ type: "UNHANDLED_EVENT", data: { guild_id: "guild-1" } })],
-    createGatewayConsumerEnv({
-      enableMemberVerification: true,
-      componentIdSigningSecret: "too-short",
-    }),
-  );
+  const { restore } = interceptDiscordFetch(async () => {
+    assert.fail("non-member Gateway events must not call Discord");
+  });
+
+  try {
+    await assert.doesNotReject(
+      processGatewayEventQueueMessages(
+        [gatewayEnvelope({ type: "UNHANDLED_EVENT", data: { guild_id: "guild-1" } })],
+        createGatewayConsumerEnv({
+          enableMemberVerification: true,
+          componentIdSigningSecret: "too-short",
+        }),
+      ),
+    );
+  } finally {
+    restore();
+  }
 });
 
 test("processGatewayEventQueueMessages lets a configured HAF admin use !send", async () => {

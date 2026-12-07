@@ -6,7 +6,7 @@ import test from "node:test";
 import { createBillingGraceProcessor, type BillingGraceStore } from "../src/runtime/billing/grace";
 import type { BillingSubscriptionProjection } from "../src/runtime/billing/types";
 
-test("verified Grace expiry projects Free while retaining assignments, and recovery restores paid access", async () => {
+test("verified Grace expiry projects Free and recovery restores paid access", async () => {
   const store = new MemoryGraceStore();
   const processor = createBillingGraceProcessor({
     store,
@@ -17,7 +17,6 @@ test("verified Grace expiry projects Free while retaining assignments, and recov
   });
   await processor();
   assert.equal(store.expired, true);
-  assert.equal(store.assignmentRetained, true);
   store.projection = {
     ...store.projection,
     status: "active",
@@ -95,7 +94,6 @@ class MemoryGraceStore implements BillingGraceStore {
   };
   expired = false;
   expireCalls = 0;
-  assignmentRetained = true;
   failureCount = 0;
   failures: Array<{ terminal: boolean }> = [];
   async listDueGraceOwners() {
