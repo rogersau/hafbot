@@ -82,6 +82,31 @@ A passing check does not prove the complete workflow. Test member-facing feature
 | A reaction cannot be removed          | Grant **Manage Messages** in the target channel                                       |
 | A member cannot use a button          | Check channel visibility, role restrictions, and whether the saved panel is published |
 
+## Historical Billing Price Aliases
+
+Operators with existing Subscriptions can set the optional nonsecret environment variable
+`STRIPE_HISTORICAL_PRICES_JSON` to a reviewed JSON array. For example, using fictional identities:
+
+```sh
+STRIPE_HISTORICAL_PRICES_JSON='[{"priceId":"price_historical_plus_yearly","productId":"prod_historical_plus","plan":"premium_plus","frequency":"yearly"}]'
+```
+
+Each entry requires exactly `priceId`, `productId`, `plan` (`premium` or `premium_plus`) and
+`frequency` (`monthly` or `yearly`). Omit the variable or use `[]` when no aliases are required.
+A historical Price can share a current Product or use a historical Product for the same plan.
+Price IDs must be unique across current and historical entries, and a Product cannot map to
+different plans. Malformed JSON, invalid fields or conflicting identities reject Billing runtime
+construction. Configure the same reviewed value on every process that runs Billing. Never derive it
+from webhook metadata or an unknown subscription observation.
+
+The four current Price variables continue to control all public catalog, landing, Checkout and
+plan-change selections. Historical recognition checks the exact Price/Product pair and uses its
+reviewed plan/frequency mapping. Unconfigured identities remain `unknown_catalog`. Recognition
+makes no Stripe writes and does not change renewal amounts. An owner may explicitly choose a
+current offer through the existing management flow; cancelled owners can return only at current
+offers. Stripe Portal offers remain governed by the operator's existing Portal configuration; this
+setting does not modify Stripe configuration or advertise historical offers there.
+
 ## Plans and Limits
 
 Paid features unlock when the server has an active Guild Assignment. When paid access ends, HAF keeps saved configuration but paid-only processing becomes inactive.

@@ -4,7 +4,7 @@
  * dashboard. Components and pages use these through the Tailwind colour names
  * in tailwind.config.js (bg-card, text-muted-foreground, text-success, …).
  * Raw palette classes (text-emerald-200, bg-[#…]) are rejected by the
- * custom/no-admin-palette-classes lint rule. See docs/admin-ui.md.
+ * custom/no-admin-palette-classes lint rule and test/admin-design-system-contract.test.ts.
  *
  * Values are HSL triplets so Tailwind can apply opacity modifiers.
  * The dark theme matches the public site (src/landing/styles.css).

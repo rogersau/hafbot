@@ -1,10 +1,8 @@
 # Reusable Admin QA
 
-`pnpm qa:admin` builds the web app and drives its production Admin routes with Playwright.
-The loopback fixture server uses the compiled TanStack Start request handler and browser assets.
-Every scenario gets a new browser context and a new, method-aware fictional API. It never logs in,
-contacts Discord, or calls a payment provider. Unexpected API methods/routes, external requests,
-WebSockets, and uncaught page errors fail the scenario.
+`pnpm qa:admin` builds the web app and drives the production Admin routes with Playwright against a
+fictional, method-aware API on a loopback fixture server. It never logs in, contacts Discord, or
+calls a payment provider.
 
 ## Run
 
@@ -15,10 +13,9 @@ pnpm qa:admin:unit
 pnpm qa:admin
 ```
 
-The normal browser is the Chromium version installed by the locked Playwright package. Use the same
-OS and browser version for reproducible results. A diagnostic run may explicitly opt into an existing
-browser with `--browser-executable=/absolute/path/to/chromium`; the report labels this as non-pinned
-and records its actual version. There is no automatic browser fallback.
+The run uses the Chromium version from the locked Playwright package. A diagnostic run may opt into
+an existing browser with `--browser-executable=/absolute/path/to/chromium`; the report labels it as
+non-pinned and records its actual version. There is no automatic browser fallback.
 
 ```sh
 pnpm qa:admin --list
@@ -26,58 +23,17 @@ pnpm qa:admin --scenario=SCENARIO_ID
 pnpm qa:admin --prebuilt --output=.artifacts/admin-qa-rerun
 ```
 
-`--prebuilt` skips the build only when explicitly requested. The caller is responsible for making
-sure `dist-admin` and `dist/server` match the source under test. Unknown scenario IDs and arguments
-fail. The default run builds first. Missing build artifacts, dependencies, or browsers produce
-`blocked` scenario results. The harness unit tests run in the Node test suite.
+`--prebuilt` skips the build only when explicitly requested; the caller must ensure `dist-admin` and
+`dist/server` match the source under test. Unknown scenario IDs and arguments fail.
 
 ## Evidence
 
-`.artifacts/admin-qa/report.json` contains the source commit when available, declared source revision
-when `HAF_QA_SOURCE_REVISION` is supplied, runtime versions, build result, and every scenario's status:
+Reports are written to `.artifacts/admin-qa/report.json`. Status is `pass`, `fail`, `blocked` (setup
+prevented a selected scenario from running) or `not-run` (not selected). Exit code 0 means all
+selected scenarios passed, 1 means a failure, and 2 means setup was blocked or no scenario passed.
+A failing scenario also writes a screenshot and Playwright trace when possible; open one with
+`pnpm exec playwright show-trace .artifacts/admin-qa/SCENARIO_ID.trace.zip`.
 
-- `pass`: the selected scenario reached all its assertions
-- `fail`: a selected scenario or invalid selection failed
-- `blocked`: setup prevented a selected scenario from running
-- `not-run`: the scenario was not selected
-
-The summary counts each status separately. Exit code 0 means all selected scenarios passed; 1 means
-a failure; 2 means setup was blocked or no scenario passed. Reports include fictional API requests
-and unhandled calls. Failed scenarios also write a screenshot and Playwright trace when possible.
-Open a trace with `pnpm exec playwright show-trace .artifacts/admin-qa/SCENARIO_ID.trace.zip`.
-Use fictional data and credentials in fixtures.
-
-## What it proves
-
-The scenarios cover Free/Premium and workspace owner/member render contexts, pristine and dirty
-Reaction Rules, Save/Discard/Leave, browser Back/Forward with Stay, repeated saves and reload
-readback, and optional LFG destinations. A lost-write negative control proves that a successful
-mutation response is insufficient evidence of persistence. Unit controls verify API method handling,
-reset isolation, explicit failures, and report status behavior.
-
-The `reaction-roles-publish` scenario creates a game-role panel on Free, publishes it, verifies saved settings after a reload, and pauses it.
-
-Billing checkout and Commerce onboarding return scenarios exercise fixture-backed synchronization,
-readback after a failure, and Back/Forward after the return parameters are removed. The command
-palette and webhook delivery log scenarios cover keyboard focus and dismissal.
-
-Workspace membership, Guild Admin access, and plan ownership are different concepts. Fixture roles
-exercise frontend contexts only. The non-owner `member` persona uses the API's actual `viewer`
-workspace role; `member` is not a valid workspace API role. These tests do **not** verify backend authorization, Discord
-permissions or delivery, live billing, OAuth, real storage, or concurrency across backend requests.
-Those need the repository's backend/integration tests and separately authorized live checks.
-
-Known product regressions must remain failures until fixed. Do not turn a failing assertion into a
-fixture success or suppress it because a related fix is in another PR. The harness adds no product
-fixes and does not supersede existing focused regression tests.
-
-## Extend
-
-Add a scenario to `scenarios.mjs` with an ID, route, tier, workspace role, and `run` function. Prefer
-visible labels or existing stable element IDs, assert the persisted state after mutations, and reload
-to distinguish optimistic UI from readback. Test interrupted and repeated actions where relevant.
-
-The API model in `api.mjs` reuses the documentation fixtures for reads. Mutations must be explicitly
-implemented with their actual method, payload, response envelope, and state update. A pathname-only
-catch-all that returns 200 for unknown writes is not acceptable. Keep fixture outcomes fictional and
-bounded; a mock permission failure is a UI error-handling check, not an authorization test.
+Use fictional data and credentials in fixtures. These scenarios exercise UI behaviour with fixture
+roles; they do not verify backend authorization, Discord permissions or delivery, live billing,
+OAuth, real storage, or concurrency across backend requests.

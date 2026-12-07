@@ -80,8 +80,9 @@ const noIsRecord = {
 
 /* ── Admin design system ───────────────────────────────────────────────────
  *
- * These rules keep admin pages on the shared design system documented in
- * docs/admin-ui.md. They only inspect class strings in src/admin.
+ * These rules keep admin pages on the shared design system defined in
+ * src/admin/styles/tokens.css and tailwind.config.js. They only inspect class
+ * strings in src/admin.
  */
 
 const ADMIN_PATH = /(^|[\\/])src[\\/]admin[\\/]/;
@@ -121,13 +122,12 @@ const noAdminPaletteClasses = {
     docs: {
       description:
         "Disallows Tailwind palette colours and arbitrary colour values in admin class strings. Use the semantic tokens (bg-card, text-muted-foreground, text-success, bg-warning/15, text-accent, …) so pages inherit the admin theme in both dark and light mode.",
-      url: "docs/admin-ui.md",
     },
     messages: {
       palette:
-        "Admin UI must not use the `{{match}}` palette class. Use a semantic token instead (for example text-muted-foreground, bg-raised, text-success, bg-warning/15, text-destructive, text-accent). See docs/admin-ui.md.",
+        "Admin UI must not use the `{{match}}` palette class. Use a semantic token instead (for example text-muted-foreground, bg-raised, text-success, bg-warning/15, text-destructive, text-accent). See src/admin/styles/tokens.css.",
       arbitrary:
-        "Admin UI must not use the arbitrary colour class `{{match}}`. Use a semantic token, or an inline style when the colour is data-driven. See docs/admin-ui.md.",
+        "Admin UI must not use the arbitrary colour class `{{match}}`. Use a semantic token, or an inline style when the colour is data-driven. See src/admin/styles/tokens.css.",
     },
   },
   create(context) {
@@ -157,13 +157,12 @@ const noAdminAdhocTypeAndRadius = {
     docs: {
       description:
         "Disallows the Oxanium display font utility and arbitrary border radii in admin class strings. Oxanium is reserved for the brand and the admin-eyebrow label; radii come from the rounded-sm/md/lg/xl scale.",
-      url: "docs/admin-ui.md",
     },
     messages: {
       displayFont:
-        "Admin UI must not use `font-display` for content. Oxanium is reserved for the brand and section eyebrows: use the admin-eyebrow class for a label, or the default sans font for headings and body text. See docs/admin-ui.md.",
+        "Admin UI must not use `font-display` for content. Oxanium is reserved for the brand and section eyebrows: use the admin-eyebrow class for a label, or the default sans font for headings and body text.",
       arbitraryRadius:
-        "Admin UI must not use the arbitrary radius `{{match}}`. Use the radius scale (rounded-sm, rounded-md, rounded-lg, rounded-xl). See docs/admin-ui.md.",
+        "Admin UI must not use the arbitrary radius `{{match}}`. Use the radius scale (rounded-sm, rounded-md, rounded-lg, rounded-xl).",
     },
   },
   create(context) {
@@ -194,6 +193,7 @@ const noAdminAdhocTypeAndRadius = {
 const TEST_FILE = /(?:^|\/)test\/.*\.test\.(?:ts|tsx|mjs)$/;
 const TEST_TSX_FILE = /(?:^|\/)test\/.*\.test\.tsx$/;
 const ARCHITECTURE_TEST_FILE = /(?:^|\/)test\/.*-architecture\.test\.ts$/;
+const STATIC_CONTRACT_TEST_FILE = /(?:^|\/)test\/admin-design-system-contract\.test\.ts$/;
 const READ_FILE_METHODS = new Set(["readFile", "readFileSync"]);
 
 function pluginFilename(context) {
@@ -334,16 +334,20 @@ const noSourceReadInTests = {
     type: "problem",
     docs: {
       description:
-        "Disallows tests reading src/ implementation files. Exercise the public behaviour instead; architecture tests are the only exception.",
+        "Disallows tests reading src/ implementation files. Exercise the public behaviour instead; architecture and static design-system contract tests are the only exceptions.",
     },
     messages: {
       sourceRead:
-        "Tests must not read src/ files to assert implementation details. Exercise the exported behaviour instead. Only test/*-architecture.test.ts may inspect source files.",
+        "Tests must not read src/ files to assert implementation details. Exercise the exported behaviour instead. Only test/*-architecture.test.ts and the static design-system contract test may inspect source files.",
     },
   },
   create(context) {
     const filename = pluginFilename(context);
-    if (!isTestFile(filename) || ARCHITECTURE_TEST_FILE.test(filename)) {
+    if (
+      !isTestFile(filename) ||
+      ARCHITECTURE_TEST_FILE.test(filename) ||
+      STATIC_CONTRACT_TEST_FILE.test(filename)
+    ) {
       return {};
     }
 

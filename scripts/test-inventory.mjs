@@ -109,19 +109,7 @@ function classifyTest(file) {
   if (file.startsWith(`test${sep}postgres-`) && file.endsWith(".test.ts")) {
     return "postgres";
   }
-  if (
-    file.startsWith(`test${sep}`) &&
-    [
-      "service-persistence-architecture.test.ts",
-      "entitlement-writer-architecture.test.ts",
-      "html-response-architecture.test.ts",
-      "tenant-delete-architecture.test.ts",
-      "persistence-runtime-ddl-architecture.test.ts",
-      "native-runtime-architecture.test.ts",
-      "commerce-architecture.test.ts",
-      "member-verification-architecture.test.ts",
-    ].includes(file.slice(`test${sep}`.length))
-  ) {
+  if (file.startsWith(`test${sep}`) && file.endsWith("-architecture.test.ts")) {
     return "architecture";
   }
   if (

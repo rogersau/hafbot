@@ -2,7 +2,7 @@
  *
  * Everything here is a layout exception for one page. Shared look and feel
  * belongs in the components layer (src/admin/styles/components.css) or in a
- * component, so that every page inherits it. See docs/admin-ui.md.
+ * component, so that every page inherits it.
  */
 
 @layer components {
