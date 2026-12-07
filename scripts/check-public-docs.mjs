@@ -15,3 +15,23 @@ test("public docs build exposes self-hosting and current Cloudflare boundaries",
   assert.match(sitemap, /self-hosting/);
   assert.match(sitemap, /deploy-cloudflare/);
 });
+
+test("Pages deployment guide documents the Git integration settings", () => {
+  const dom = new JSDOM(readFileSync("docs-site/.vitepress/dist/deploy-cloudflare.html", "utf8"));
+  const text = dom.window.document.body.textContent ?? "";
+  assert.match(text, /pnpm docs:build/);
+  assert.match(text, /git fetch --unshallow/);
+  assert.match(text, /docs-site\/\.vitepress\/dist/);
+  assert.match(text, /PNPM_VERSION/);
+  assert.match(text, /11\.1\.3/);
+  dom.window.close();
+});
+
+test("public docs build emits a noindex 404 page", () => {
+  const dom = new JSDOM(readFileSync("docs-site/.vitepress/dist/404.html", "utf8"));
+  assert.equal(
+    dom.window.document.querySelector('meta[name="robots"]')?.getAttribute("content"),
+    "noindex",
+  );
+  dom.window.close();
+});
