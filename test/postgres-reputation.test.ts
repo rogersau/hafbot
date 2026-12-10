@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresReputationStore } from "../src/reputation/store";
 import { defaultReputationConfig, type ReputationAwardInput } from "../src/reputation/types";
@@ -22,8 +22,7 @@ test(
       PG_POOL_MAX: "4",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const store = createPostgresReputationStore(database);
       assert.equal((await store.getConfig("100")).enabled, false);
       const settings = {

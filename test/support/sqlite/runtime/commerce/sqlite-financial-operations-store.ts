@@ -377,7 +377,7 @@ export class SqliteCommerceFinancialOperationsStore implements CommerceFinancial
           `INSERT OR IGNORE INTO commerce_operations_ledger
            (id, connected_account_id, guild_id, operation_key, operation_type,
             entity_type, entity_id, actor_type, actor_id, payload_json, created_at_ms)
-           SELECT ?, ?, ?, ?, ?, ?, ?, 'admin', ?, ?, ?
+           SELECT ?, ?, ?, ?, ?, ?, ?, 'seller', ?, ?, ?
            WHERE EXISTS (
              SELECT 1 FROM commerce_financial_actions
              WHERE id = ? AND status = 'completed' AND lease_token = ?

@@ -71,7 +71,6 @@ Uses the Node and pnpm versions pinned in [`.node-version`](.node-version) and [
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
 
 pnpm build
 pnpm typecheck

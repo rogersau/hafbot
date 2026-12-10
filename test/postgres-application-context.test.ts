@@ -7,7 +7,7 @@ import {
   type PostgresDatabaseCapability,
 } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { InMemoryObjectStore } from "./support/in-memory-object-store";
 import { moderationConfigSchema } from "../src/community-tools/config";
 import { ReactionRoleService } from "../src/services/reaction-role-service";
@@ -313,8 +313,7 @@ test(
 );
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 function assertSafeTestDatabase(value: string): void {

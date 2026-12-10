@@ -27,7 +27,7 @@ import {
   type PostgresLease,
   type PostgresLeaseStore,
 } from "../src/runtime/postgres/postgres-lease-store";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const realSetTimeout = setTimeout;
@@ -1109,8 +1109,7 @@ function createTestDatabase(url: string): PostgresDatabaseCapability {
 }
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 async function waitFor(

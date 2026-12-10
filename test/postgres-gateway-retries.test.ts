@@ -12,7 +12,7 @@ import {
   type PostgresDatabaseCapability,
 } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresReactionLimitStore } from "../src/runtime/postgres/postgres-reaction-limit-store";
 import { deliverGatewayEvent } from "../src/runtime/gateway-event-queue-consumer";
 import { deriveGatewayEventKey } from "../src/runtime/gateway-event-idempotency";
@@ -288,7 +288,6 @@ async function createTestDatabase(): Promise<PostgresDatabaseCapability> {
     NODE_ENV: "test",
     PG_POOL_MAX: "6",
   });
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
   return database;
 }

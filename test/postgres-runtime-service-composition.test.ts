@@ -11,7 +11,7 @@ import {
 } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
 import type { PostgresJobHandlerContext } from "../src/runtime/postgres/postgres-job-worker";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { maintainServerLevels } from "../src/runtime/server-level-queue-consumer";
 import { createWebhookCredentialKeyRing } from "../src/security/webhook-credentials";
 import { WebhookCredentialService } from "../src/security/webhook-credentials/store";
@@ -37,8 +37,7 @@ function handlerContext(
 }
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 function assertSafeTestDatabase(value: string): void {

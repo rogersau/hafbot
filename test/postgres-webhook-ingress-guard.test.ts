@@ -5,7 +5,7 @@ import {
   createPostgresDatabaseCapabilityFromEnvironment,
   type PostgresDatabaseCapability,
 } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresWebhookIngressGuard } from "../src/runtime/postgres/postgres-webhook-ingress-guard";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
@@ -137,8 +137,7 @@ function createTestDatabase(url: string): PostgresDatabaseCapability {
 }
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 function assertSafeTestDatabase(value: string): void {

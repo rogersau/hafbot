@@ -13,7 +13,7 @@ import { createGatewayEventOperationRunner } from "../src/runtime/gateway-event-
 import type { GatewayEventCapabilities } from "../src/runtime/gateway-events/contracts";
 import { communityToolsGatewayHandler } from "../src/runtime/gateway-events/handlers/community-tools";
 import { createPostgresGatewayEventOperationStore } from "../src/runtime/postgres/postgres-gateway-event-operation-store";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { GOLD_DAY_MS } from "../src/wardogs/gold-status";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
@@ -30,8 +30,7 @@ test(
       PG_POOL_MAX: "4",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       let now = Date.now();
       const store = new CommunityToolsStore(database, () => now);
       const receipts = createPostgresGatewayEventOperationStore(database);
@@ -406,8 +405,7 @@ test(
       NODE_ENV: "test",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const now = Date.now();
       const store = new CommunityToolsStore(database, () => now);
       const receipts = createPostgresGatewayEventOperationStore(database);

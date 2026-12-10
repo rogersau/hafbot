@@ -20,7 +20,6 @@
     "admin:bundle-report": "node scripts/admin-bundle/build-report.mjs",
     "admin:bundle-check": "node scripts/admin-bundle/check-budgets.mjs",
     "qa:admin": "node scripts/admin-qa/run.mjs",
-    "qa:admin:unit": "node --test test/admin-qa-*.test.mjs",
     "admin-contract:generate": "node scripts/admin-contract/generate.mjs",
     "admin-contract:check": "node scripts/admin-contract/generate.mjs --check",
     "build:node": "esbuild src/node/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist-node/main.mjs && node esbuild.postgres.mjs",
@@ -57,7 +56,7 @@
     "test": "node scripts/run-public-tests.mjs",
     "test:all": "node scripts/run-public-tests.mjs",
     "test:prebuilt": "node scripts/run-public-tests.mjs --prebuilt",
-    "validate": "pnpm lint && pnpm format:check && pnpm build && pnpm typecheck && pnpm test && pnpm docs:build",
+    "validate": "pnpm lint && pnpm format:check && pnpm build && pnpm typecheck && pnpm test:prebuilt && pnpm docs:build",
     "postgres:init": "pnpm run build:node && node scripts/initialize-postgres.mjs"
   },
   "dependencies": {

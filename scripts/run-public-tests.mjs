@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const prebuilt = process.argv.includes("--prebuilt");
+const prebuiltTests = process.argv.includes("--prebuilt-tests");
 function run(command, args) {
   const result = spawnSync(command, args, {
     stdio: "inherit",
@@ -21,6 +22,12 @@ if (prebuilt) {
   run("pnpm", ["run", "build:web"]);
 }
 run(process.execPath, ["scripts/run-build-tests.mjs"]);
-run("pnpm", ["run", "build:test"]);
+if (prebuiltTests) {
+  if (!existsSync("dist-tests/test")) {
+    throw new Error("Missing prebuilt test artifacts: dist-tests/test");
+  }
+} else {
+  run("pnpm", ["run", "build:test"]);
+}
 run(process.execPath, ["scripts/run-node-tests.mjs"]);
 run(process.execPath, ["scripts/run-architecture-tests.mjs"]);

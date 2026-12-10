@@ -7,7 +7,7 @@ import {
   createPostgresDatabaseCapabilityFromEnvironment,
   type PostgresDatabaseCapability,
 } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresProductAnalyticsPreferenceStore } from "../src/runtime/postgres/postgres-product-analytics-preference-store";
 import { createPostgresReactionLimitStore } from "../src/runtime/postgres/postgres-reaction-limit-store";
 import { createPostgresReactionRoleStore } from "../src/runtime/postgres/postgres-reaction-role-store";
@@ -200,13 +200,11 @@ async function verifyReactionLimits(database: PostgresDatabaseCapability): Promi
 }
 
 async function resetDatabase(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 async function verifyReactionRolePanels(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
   const options = [{ emoji: "🟢", roleId: "300", label: "DayZ" }];
   const store = createPostgresReactionRoleStore(database);
   assert.equal(await store.claimLease("100", "current", 100), true);

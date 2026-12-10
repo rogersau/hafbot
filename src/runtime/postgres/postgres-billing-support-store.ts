@@ -60,7 +60,7 @@ export class PostgresBillingSupportStore implements BillingSupportStore {
     if (!["open", "investigating", "resolved"].includes(status))
       throw new Error("invalid_case_status");
     await this.database.queryResult(
-      "UPDATE billing_support_cases SET status = $1, updated_at_ms = $2, resolved_at_ms = CASE WHEN $3 = 'resolved' THEN $4 ELSE NULL END WHERE id = $5",
+      "UPDATE billing_support_cases SET status = $1, updated_at_ms = $2, resolved_at_ms = CASE WHEN $3 = 'resolved' THEN $4::bigint ELSE NULL END WHERE id = $5",
       [status, nowMs, status, nowMs, caseId],
     );
   }

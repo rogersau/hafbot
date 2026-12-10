@@ -256,7 +256,7 @@ export class PostgresCommerceFinancialOperationsStore implements CommerceFinanci
         statement: `UPDATE commerce_financial_actions
             SET status = 'failed', last_error_code = $1,
                 available_at_ms = $2 + LEAST(3600000, attempt_count * 60000),
-                quarantined_at_ms = CASE WHEN attempt_count >= 5 THEN $3 ELSE NULL END,
+                quarantined_at_ms = CASE WHEN attempt_count >= 5 THEN $3::bigint ELSE NULL END,
                 lease_expires_at_ms = NULL, updated_at_ms = $4
             WHERE id = $5 AND status = 'processing' AND lease_token = $6
               AND lease_expires_at_ms > $7`,
@@ -275,7 +275,7 @@ export class PostgresCommerceFinancialOperationsStore implements CommerceFinanci
              FROM commerce_financial_actions
             WHERE id=$5 AND status='failed' AND lease_token=$6 AND quarantined_at_ms=$7
            ON CONFLICT(guild_id,incident_key) DO UPDATE SET status='open',
-             occurrence_count=occurrence_count+1,last_seen_at_ms=excluded.last_seen_at_ms,
+             occurrence_count=commerce_incidents.occurrence_count+1,last_seen_at_ms=excluded.last_seen_at_ms,
              updated_at_ms=excluded.updated_at_ms`,
         values: [nowMs, nowMs, nowMs, nowMs, actionId, leaseToken, nowMs],
       },
@@ -371,7 +371,7 @@ export class PostgresCommerceFinancialOperationsStore implements CommerceFinanci
         statement: `INSERT INTO commerce_operations_ledger
            (id, connected_account_id, guild_id, operation_key, operation_type,
             entity_type, entity_id, actor_type, actor_id, payload_json, created_at_ms)
-           SELECT $1, $2, $3, $4, $5, $6, $7, 'admin', $8, $9, $10
+           SELECT $1, $2, $3, $4, $5, $6, $7, 'seller', $8, $9, $10
            WHERE EXISTS (
              SELECT 1 FROM commerce_financial_actions
              WHERE id = $11 AND status = 'completed' AND lease_token = $12
@@ -720,7 +720,7 @@ export class PostgresCommerceFinancialOperationsStore implements CommerceFinanci
    WHERE a.id=$10 AND a.status='processing' AND a.lease_token=$11 AND a.lease_expires_at_ms>$12
 )
            ON CONFLICT(guild_id, incident_key) DO UPDATE SET
-             occurrence_count = occurrence_count + 1, status = 'open',
+             occurrence_count = commerce_incidents.occurrence_count + 1, status = 'open',
              last_seen_at_ms = excluded.last_seen_at_ms, updated_at_ms = excluded.updated_at_ms`,
         values: [
           incidentId,
