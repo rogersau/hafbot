@@ -684,6 +684,77 @@ test("processGatewayEventQueueMessages suppresses standard bot events for active
   }
 });
 
+test("staging a White-Label replacement preserves active Gateway admission and token selection", async () => {
+  const database = new SqliteD1Database();
+  const whiteLabelBots = createSqliteWhiteLabelBotStore(database as unknown as D1Database);
+  const active = {
+    guildId: "guild-1",
+    applicationId: "app-active",
+    botUserId: "active-bot-user",
+    displayName: "Current Helper",
+    brandFooterText: null,
+    status: "active" as const,
+    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
+    createdAtMs: 100,
+    updatedAtMs: 100,
+  };
+  await whiteLabelBots.upsertWhiteLabelBot(active);
+  await whiteLabelBots.upsertWhiteLabelBot({
+    ...active,
+    applicationId: "app-pending",
+    botUserId: "pending-bot-user",
+    status: "pending_install",
+    tokenSecretRef: "PENDING_BOT_TOKEN",
+    createdAtMs: 200,
+    updatedAtMs: 200,
+  });
+  await createSqliteGuildAuditLogStore(database as unknown as D1Database).upsertConfig({
+    guildId: "guild-1",
+    auditChannelId: "audit-channel-1",
+    groupChannelIds: {},
+    eventStates: { groups: {}, overrides: {} },
+    updatedAtMs: 100,
+  });
+  const authorizations: Array<string | null> = [];
+  const { restore } = interceptDiscordFetch(async (_input, init) => {
+    authorizations.push(new Headers(init?.headers).get("Authorization"));
+    return Response.json({ id: "audit-message", channel_id: "audit-channel-1", content: "" });
+  });
+  const env = createGatewayConsumerEnv({
+    HAF_DB: database as unknown as D1Database,
+    WHITE_LABEL_BOT_GUILD_1_TOKEN: "current-token",
+  });
+  const data = {
+    id: "message-1",
+    guild_id: "guild-1",
+    channel_id: "general-channel-1",
+    content: "edited",
+    author: { id: "user-1", username: "member" },
+  };
+  try {
+    await processGatewayEventQueueMessages(
+      [gatewayEnvelope({ type: "MESSAGE_UPDATE", botIdentityId: "standard", data })],
+      env,
+    );
+    assert.deepEqual(authorizations, []);
+
+    await processGatewayEventQueueMessages(
+      [
+        gatewayEnvelope({
+          type: "MESSAGE_UPDATE",
+          botIdentityId: "white-label:guild-1",
+          botUserId: active.botUserId,
+          data,
+        }),
+      ],
+      env,
+    );
+    assert.deepEqual(authorizations, ["Bot current-token"]);
+  } finally {
+    restore();
+  }
+});
+
 test("processGatewayEventQueueMessages allows standard bot events for suspended White-Label Bot Guilds", async () => {
   const database = new SqliteD1Database();
   const whiteLabelBots = createSqliteWhiteLabelBotStore(database as unknown as D1Database);
