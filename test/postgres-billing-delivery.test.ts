@@ -10,7 +10,7 @@ import {
   type BillingDiscordDelivery,
 } from "../src/runtime/billing/delivery";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const NOW = 1_800_000_000_000;
@@ -167,8 +167,7 @@ async function withPostgres(
     PG_POOL_MAX: "4",
   });
   try {
-    await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-    await initializePostgresSchema(database);
+    await resetPostgresTestDatabase(database);
     await operation(database, new PostgresBillingDeliveryStore(database));
   } finally {
     await database.close();

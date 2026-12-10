@@ -3,7 +3,7 @@ import test from "node:test";
 import type { EvidenceVaultConfig, EvidenceVaultRecord } from "../src/types";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresEvidenceVaultStore } from "../src/runtime/postgres/postgres-evidence-vault-store";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 
@@ -23,8 +23,7 @@ test(
       NODE_ENV: "test",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const store = createPostgresEvidenceVaultStore(database);
       const config: EvidenceVaultConfig = {
         guildId: "guild-1",

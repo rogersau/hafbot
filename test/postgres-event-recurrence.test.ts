@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createPostgresEventStore } from "../src/runtime/postgres/postgres-event-store";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { EventsService, type EventsDiscordApi } from "../src/services/events-service";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
@@ -20,8 +20,7 @@ test(
       PG_POOL_MAX: "4",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const store = createPostgresEventStore(database);
       const discord: EventsDiscordApi = {
         createChannelMessage: async (channelId) => ({

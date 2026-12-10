@@ -8,7 +8,7 @@ import {
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
 import { createPostgresJobWorker } from "../src/runtime/postgres/postgres-job-worker";
 import { createPostgresLeaseStore } from "../src/runtime/postgres/postgres-lease-store";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresScheduler } from "../src/runtime/postgres/postgres-scheduler";
 import { createPostgresQueueBinding } from "../src/runtime/postgres/postgres-queue-binding";
 
@@ -359,8 +359,7 @@ function createTestDatabase(url: string): PostgresDatabaseCapability {
 }
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 async function waitFor(

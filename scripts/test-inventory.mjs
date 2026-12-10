@@ -100,9 +100,7 @@ function classifyTest(file) {
   if (
     [
       `test${sep}admin-bundle-report.test.mjs`,
-      `test${sep}admin-ux-regressions.test.mjs`,
       `test${sep}discord-e2e-entrypoints.test.mjs`,
-      `test${sep}landing-mobile-browser.test.mjs`,
     ].includes(file)
   )
     return "build";
@@ -123,14 +121,9 @@ function classifyTest(file) {
 
 const INTEGRATION_TESTS = new Set([
   "test/community-feed-transport.test.ts",
-  "test/admin-reputation-page.test.tsx",
-  "test/admin-community-tools-page.test.tsx",
   "test/admin-api-community-tools.test.ts",
-  "test/admin-ban-appeals-panel.test.tsx",
-  "test/admin-event-recurrence-controls.test.tsx",
   "test/reaction-roles.test.ts",
   "test/reaction-roles-runtime.test.ts",
-  "test/admin-reaction-roles-page.test.tsx",
   "test/admin-api-bot-defense.test.ts",
   "test/admin-api-cache.test.ts",
   "test/admin-api-entitlement.test.ts",
@@ -149,14 +142,6 @@ const INTEGRATION_TESTS = new Set([
   "test/billing-history.test.ts",
   "test/billing-owner-sync.test.ts",
   "test/billing-sync-queue.test.ts",
-  "test/cloudflare-context.test.ts",
-  "test/cloudflare-guild-entitlement-store.test.ts",
-  "test/cloudflare-guild-rbac-store.test.ts",
-  "test/cloudflare-player-count-store.test.ts",
-  "test/cloudflare-platform-link-store.test.ts",
-  "test/cloudflare-timed-role-rbac-store.test.ts",
-  "test/cloudflare-user-preferences-store.test.ts",
-  "test/cloudflare-webhook-proxy-store.test.ts",
   "test/gateway-event-dispatcher.test.ts",
   "test/gateway-protocol.test.ts",
   "test/queue-delivery.test.ts",
@@ -168,9 +153,7 @@ const INTEGRATION_TESTS = new Set([
   "test/global-admin-guild-suspensions.test.ts",
   "test/guild-service-policy.test.ts",
   "test/interaction-routes.test.ts",
-  "test/landing-build.test.ts",
   "test/landing-public-routes.test.ts",
-  "test/public-discovery.test.ts",
   "test/managed-media.test.ts",
   "test/transcript-public-routes.test.ts",
   "test/webhook-proxy-delivery-queue-consumer.test.ts",

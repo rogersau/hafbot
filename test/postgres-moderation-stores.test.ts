@@ -4,7 +4,7 @@ import type { ImageRulesConfig, ImageRulesModQueueItem } from "../src/types";
 import { createPostgresBotDefenseStore } from "../src/runtime/postgres/postgres-bot-defense-store";
 import { createPostgresImageRulesStore } from "../src/runtime/postgres/postgres-image-rules-store";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 
@@ -22,8 +22,7 @@ test(
       NODE_ENV: "test",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const botDefense = createPostgresBotDefenseStore(database);
       const defaults = await botDefense.readConfig("guild-1");
       assert.ok(defaults);

@@ -9,6 +9,7 @@ import {
   buildAdminGuildDirectoryApiPath,
   buildAdminOverviewApiPath,
   buildAdminDashboardHref,
+  getDiscordSignInCallbackUrl,
 } from "../src/admin/lib/dashboard-urls";
 import { buildGuildAdminRoleApiPath } from "../src/admin/components/guild-admin-role-card";
 import {
@@ -25,6 +26,18 @@ import {
 test("trailing slash on admin root is normalized to admin dashboard", () => {
   assert.equal(isAdminDashboardPath("/admin/"), true);
   assert.equal(normalizeAdminDashboardPath("/admin/"), "/admin/");
+});
+
+test("getDiscordSignInCallbackUrl keeps safe dashboard paths and rejects external redirects", () => {
+  assert.equal(getDiscordSignInCallbackUrl(""), "/admin");
+  assert.equal(getDiscordSignInCallbackUrl("?other=value"), "/admin");
+  assert.equal(getDiscordSignInCallbackUrl("?next=%2Fadmin%2Fgateway"), "/admin");
+  assert.equal(
+    getDiscordSignInCallbackUrl("?next=%2Fadmin%2Fguild-1%2Ftickets"),
+    "/admin/guild-1/tickets",
+  );
+  assert.equal(getDiscordSignInCallbackUrl("?next=https%3A%2F%2Fevil.com"), "/admin");
+  assert.equal(getDiscordSignInCallbackUrl("?next=%2Fevil"), "/admin");
 });
 
 test("admin overview and guild directory refresh paths bypass cached Discord lookups", () => {

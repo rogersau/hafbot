@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresBanAppealStore } from "../src/moderation-appeals/store";
 import { defaultBanAppealConfig } from "../src/moderation-appeals/types";
@@ -22,8 +22,7 @@ test(
       PG_POOL_MAX: "4",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const store = createPostgresBanAppealStore(database);
       const config = defaultBanAppealConfig("100");
       const id = crypto.randomUUID();
