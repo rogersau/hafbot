@@ -21,7 +21,6 @@ import { createSqliteManagedMessageStore } from "./support/sqlite/runtime/sqlite
 import { createSqlitePlatformLinkStore } from "./support/sqlite/runtime/sqlite-platform-link-store";
 import { createSqliteTimedRoleStore } from "./support/sqlite/runtime/sqlite-timed-role-store";
 import { createSqliteTicketStore } from "./support/sqlite/runtime/sqlite-ticket-store";
-import { createSqliteWhiteLabelBotStore } from "./support/sqlite/runtime/sqlite-white-label-bot-store";
 import type {
   PlatformLink,
   PlatformLinkConfig,
@@ -641,20 +640,8 @@ test("processGatewayEventQueueMessages skips GUILD_CREATE for known guild withou
   }
 });
 
-test("processGatewayEventQueueMessages suppresses standard bot events for active White-Label Bot Guilds", async () => {
+test("processGatewayEventQueueMessages processes standard bot guild-create events", async () => {
   const database = new SqliteD1Database();
-  const whiteLabelBots = createSqliteWhiteLabelBotStore(database as unknown as D1Database);
-  await whiteLabelBots.upsertWhiteLabelBot({
-    guildId: "guild-1",
-    applicationId: "app-1",
-    botUserId: "white-label-bot-user",
-    displayName: "Guild Helper",
-    brandFooterText: null,
-    status: "active",
-    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 100,
-  });
   const fetchCalls: string[] = [];
   const { restore } = interceptDiscordFetch(async (input) => {
     fetchCalls.push(String(input));
@@ -674,91 +661,6 @@ test("processGatewayEventQueueMessages suppresses standard bot events for active
       createGatewayConsumerEnv({
         GLOBAL_ADMIN_LOG_CHANNEL_ID: "global-admin-log-channel",
         HAF_DB: database as unknown as D1Database,
-      }),
-    );
-
-    assert.deepEqual(fetchCalls, []);
-  } finally {
-    restore();
-  }
-});
-
-test("processGatewayEventQueueMessages allows standard bot events for suspended White-Label Bot Guilds", async () => {
-  const database = new SqliteD1Database();
-  const whiteLabelBots = createSqliteWhiteLabelBotStore(database as unknown as D1Database);
-  await whiteLabelBots.upsertWhiteLabelBot({
-    guildId: "guild-1",
-    applicationId: "app-1",
-    botUserId: "white-label-bot-user",
-    displayName: "Guild Helper",
-    brandFooterText: null,
-    status: "suspended",
-    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 100,
-  });
-  const fetchCalls: string[] = [];
-  const { restore } = interceptDiscordFetch(async (input) => {
-    fetchCalls.push(String(input));
-    return Response.json({ id: "message-1", channel_id: "global-admin-log-channel", content: "" });
-  });
-
-  try {
-    await processGatewayEventQueueMessages(
-      [
-        gatewayEnvelope({
-          type: "GUILD_CREATE",
-          botIdentityId: "standard",
-          botUserId: "bot-user-id",
-          data: { id: "guild-1", name: "Guild One" },
-        }),
-      ],
-      createGatewayConsumerEnv({
-        GLOBAL_ADMIN_LOG_CHANNEL_ID: "global-admin-log-channel",
-        HAF_DB: database as unknown as D1Database,
-      }),
-    );
-
-    assert.equal(fetchCalls.length, 1);
-  } finally {
-    restore();
-  }
-});
-
-test("processGatewayEventQueueMessages allows White-Label Bot events for active White-Label Bot Guilds", async () => {
-  const database = new SqliteD1Database();
-  const whiteLabelBots = createSqliteWhiteLabelBotStore(database as unknown as D1Database);
-  await whiteLabelBots.upsertWhiteLabelBot({
-    guildId: "guild-1",
-    applicationId: "app-1",
-    botUserId: "white-label-bot-user",
-    displayName: "Guild Helper",
-    brandFooterText: null,
-    status: "active",
-    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 100,
-  });
-  const fetchCalls: string[] = [];
-  const { restore } = interceptDiscordFetch(async (input) => {
-    fetchCalls.push(String(input));
-    return Response.json({ id: "message-1", channel_id: "global-admin-log-channel", content: "" });
-  });
-
-  try {
-    await processGatewayEventQueueMessages(
-      [
-        gatewayEnvelope({
-          type: "GUILD_CREATE",
-          botIdentityId: "white-label:guild-1",
-          botUserId: "white-label-bot-user",
-          data: { id: "guild-1", name: "Guild One" },
-        }),
-      ],
-      createGatewayConsumerEnv({
-        GLOBAL_ADMIN_LOG_CHANNEL_ID: "global-admin-log-channel",
-        HAF_DB: database as unknown as D1Database,
-        WHITE_LABEL_BOT_GUILD_1_TOKEN: "white-label-token",
       }),
     );
 
@@ -806,144 +708,6 @@ test("processGatewayEventQueueMessages uses the standard bot token for standard 
   } finally {
     restore();
   }
-});
-
-test("processGatewayEventQueueMessages uses the White-Label Bot token for active White-Label Guild REST calls", async () => {
-  const database = new SqliteD1Database();
-  await createSqliteGuildAuditLogStore(database as unknown as D1Database).upsertConfig({
-    guildId: "guild-1",
-    auditChannelId: "audit-channel-1",
-    groupChannelIds: {},
-    eventStates: { groups: {}, overrides: {} },
-    updatedAtMs: 100,
-  });
-  await createSqliteWhiteLabelBotStore(database as unknown as D1Database).upsertWhiteLabelBot({
-    guildId: "guild-1",
-    applicationId: "app-1",
-    botUserId: "white-label-bot-user",
-    displayName: "Guild Helper",
-    brandFooterText: null,
-    status: "active",
-    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 100,
-  });
-  const authorizations: Array<string | null> = [];
-  const { restore } = interceptDiscordFetch(async (_input, init) => {
-    authorizations.push(new Headers(init?.headers).get("Authorization"));
-    return Response.json({ id: "message-1", channel_id: "audit-channel-1", content: "" });
-  });
-
-  try {
-    await processGatewayEventQueueMessages(
-      [
-        gatewayEnvelope({
-          type: "MESSAGE_UPDATE",
-          botIdentityId: "white-label:guild-1",
-          botUserId: "white-label-bot-user",
-          data: {
-            id: "message-1",
-            guild_id: "guild-1",
-            channel_id: "general-channel-1",
-            content: "edited",
-            author: { id: "user-1", username: "member" },
-          },
-        }),
-      ],
-      createGatewayConsumerEnv({
-        HAF_DB: database as unknown as D1Database,
-        WHITE_LABEL_BOT_GUILD_1_TOKEN: "white-label-token",
-      }),
-    );
-
-    assert.deepEqual(authorizations, ["Bot white-label-token"]);
-  } finally {
-    restore();
-  }
-});
-
-test("processGatewayEventQueueMessages rejects missing White-Label Bot token bindings", async () => {
-  const database = new SqliteD1Database();
-  await createSqliteGuildAuditLogStore(database as unknown as D1Database).upsertConfig({
-    guildId: "guild-1",
-    auditChannelId: "audit-channel-1",
-    groupChannelIds: {},
-    eventStates: { groups: {}, overrides: {} },
-    updatedAtMs: 100,
-  });
-  await createSqliteWhiteLabelBotStore(database as unknown as D1Database).upsertWhiteLabelBot({
-    guildId: "guild-1",
-    applicationId: "app-1",
-    botUserId: "white-label-bot-user",
-    displayName: "Guild Helper",
-    brandFooterText: null,
-    status: "active",
-    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 100,
-  });
-
-  await assert.rejects(
-    () =>
-      processGatewayEventQueueMessages(
-        [
-          gatewayEnvelope({
-            type: "MESSAGE_UPDATE",
-            botIdentityId: "white-label:guild-1",
-            botUserId: "white-label-bot-user",
-            data: {
-              id: "message-1",
-              guild_id: "guild-1",
-              channel_id: "general-channel-1",
-              content: "edited",
-              author: { id: "user-1", username: "member" },
-            },
-          }),
-        ],
-        createGatewayConsumerEnv({ HAF_DB: database as unknown as D1Database }),
-      ),
-    /WHITE_LABEL_BOT_GUILD_1_TOKEN is not configured/,
-  );
-});
-
-test("processGatewayEventQueueMessages rejects wrong White-Label Bot gateway contexts", async () => {
-  const database = new SqliteD1Database();
-  await createSqliteWhiteLabelBotStore(database as unknown as D1Database).upsertWhiteLabelBot({
-    guildId: "guild-1",
-    applicationId: "app-1",
-    botUserId: "white-label-bot-user",
-    displayName: "Guild Helper",
-    brandFooterText: null,
-    status: "active",
-    tokenSecretRef: "WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 100,
-  });
-
-  await assert.rejects(
-    () =>
-      processGatewayEventQueueMessages(
-        [
-          gatewayEnvelope({
-            type: "MESSAGE_UPDATE",
-            botIdentityId: "white-label:guild-1",
-            botUserId: "other-bot-user",
-            data: {
-              id: "message-1",
-              guild_id: "guild-1",
-              channel_id: "general-channel-1",
-              content: "edited",
-              author: { id: "user-1", username: "member" },
-            },
-          }),
-        ],
-        createGatewayConsumerEnv({
-          HAF_DB: database as unknown as D1Database,
-          WHITE_LABEL_BOT_GUILD_1_TOKEN: "white-label-token",
-        }),
-      ),
-    /does not match the active bot user/,
-  );
 });
 
 test("processGatewayEventQueueMessages sends install embed for re-added guild after removal", async () => {
@@ -2093,14 +1857,12 @@ function createGatewayConsumerEnv(options?: {
   GLOBAL_ADMIN_LOG_CHANNEL_ID?: string;
   HAF_DB?: D1Database;
   moderationStoreFetch?: (input: Request | string | URL, init?: RequestInit) => Response;
-  WHITE_LABEL_BOT_GUILD_1_TOKEN?: string;
   enableMemberVerification?: boolean;
   enableMentionProtection?: boolean;
   componentIdSigningSecret?: string;
 }) {
   return {
     DISCORD_BOT_TOKEN: "bot-token",
-    WHITE_LABEL_BOT_GUILD_1_TOKEN: options?.WHITE_LABEL_BOT_GUILD_1_TOKEN,
     BOT_USER_ID: "bot-user-id",
     GLOBAL_ADMIN_LOG_CHANNEL_ID: options?.GLOBAL_ADMIN_LOG_CHANNEL_ID,
     DISABLE_MEMBER_VERIFICATION: options?.enableMemberVerification ? undefined : "true",

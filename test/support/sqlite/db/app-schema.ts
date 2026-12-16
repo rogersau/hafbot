@@ -550,28 +550,6 @@ export const ticketStaffMessages = sqliteTable(
   ],
 );
 
-export const ticketTemplateReplies = sqliteTable(
-  "ticket_template_replies",
-  {
-    interactionId: text("interaction_id").primaryKey().notNull(),
-    guildId: text("guild_id").notNull(),
-    ticketChannelId: text("ticket_channel_id").notNull(),
-    templateId: text("template_id").notNull(),
-    templateInternalName: text("template_internal_name").notNull(),
-    staffUserId: text("staff_user_id").notNull(),
-    botMessageId: text("bot_message_id"),
-    status: text("status").notNull().default("pending"),
-    createdAtMs: integer("created_at_ms").notNull(),
-  },
-  (table) => [
-    index("ticket_template_replies_by_ticket").on(
-      table.guildId,
-      table.ticketChannelId,
-      sql`${table.createdAtMs} DESC`,
-    ),
-  ],
-);
-
 export const ticketCounters = sqliteTable("ticket_counters", {
   guildId: text("guild_id").primaryKey().notNull(),
   nextTicketNumber: integer("next_ticket_number").notNull(),
@@ -1203,25 +1181,6 @@ export const guildEntitlements = sqliteTable("guild_entitlements", {
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
 
-export const whiteLabelBots = sqliteTable(
-  "white_label_bots",
-  {
-    guildId: text("guild_id").notNull(),
-    applicationId: text("application_id").notNull(),
-    botUserId: text("bot_user_id").notNull(),
-    displayName: text("display_name").notNull(),
-    brandFooterText: text("brand_footer_text"),
-    status: text("status").notNull(),
-    tokenSecretRef: text("token_secret_ref").notNull(),
-    createdAtMs: integer("created_at_ms").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.botUserId] }),
-    index("white_label_bots_guild_idx").on(table.guildId),
-  ],
-);
-
 export const knownGuilds = sqliteTable("known_guilds", {
   guildId: text("guild_id").primaryKey().notNull(),
   name: text("name").notNull(),
@@ -1626,25 +1585,6 @@ export const managedMessageMediaRefs = sqliteTable(
   ],
 );
 
-export const messageTemplates = sqliteTable(
-  "message_templates",
-  {
-    id: text("id").primaryKey().notNull(),
-    guildId: text("guild_id").notNull(),
-    internalName: text("internal_name").notNull(),
-    embedsJson: text("embeds_json").notNull(),
-    availableForTicketReplies: integer("available_for_ticket_replies", { mode: "boolean" })
-      .notNull()
-      .default(false),
-    createdAtMs: integer("created_at_ms").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-  },
-  (table) => [
-    uniqueIndex("message_templates_by_guild_name").on(table.guildId, table.internalName),
-    index("message_templates_by_guild_updated").on(table.guildId, sql`${table.updatedAtMs} DESC`),
-  ],
-);
-
 export const managedMessageAuditOutbox = sqliteTable(
   "managed_message_audit_outbox",
   {
@@ -1782,39 +1722,6 @@ export const featureSetupResolutions = sqliteTable(
 );
 
 export const { operationalIncidents, operationalIncidentEvents } = operationalIncidentTables();
-
-export const adminFeedback = sqliteTable(
-  "admin_feedback",
-  {
-    id: text("id").primaryKey().notNull(),
-    reference: text("reference").notNull(),
-    category: text("category").notNull(),
-    summary: text("summary").notNull(),
-    description: text("description").notNull(),
-    reporterUserId: text("reporter_user_id").notNull(),
-    guildId: text("guild_id"),
-    workspaceId: text("workspace_id"),
-    route: text("route").notNull(),
-    pageLabel: text("page_label"),
-    correlationId: text("correlation_id"),
-    errorCode: text("error_code"),
-    rayId: text("ray_id"),
-    workerVersion: text("worker_version").notNull(),
-    environment: text("environment").notNull(),
-    diagnosticsIncluded: integer("diagnostics_included", { mode: "boolean" }).notNull(),
-    browser: text("browser"),
-    os: text("os"),
-    notificationState: text("notification_state").notNull().default("pending"),
-    notificationErrorCode: text("notification_error_code"),
-    createdAtMs: integer("created_at_ms").notNull(),
-  },
-  (table) => [
-    uniqueIndex("admin_feedback_reference_unique").on(table.reference),
-    index("admin_feedback_reporter_created").on(table.reporterUserId, table.createdAtMs),
-    index("admin_feedback_created").on(table.createdAtMs),
-    index("admin_feedback_notification_state").on(table.notificationState),
-  ],
-);
 
 export const oneTimeTokens = sqliteTable(
   "one_time_tokens",

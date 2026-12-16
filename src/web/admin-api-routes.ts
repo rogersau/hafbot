@@ -118,7 +118,6 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ["POST", "/admin/api/evidence-vault/enabled", "evidenceVaultEnabled.post", false],
   ["POST", "/admin/api/feature-resource-setup/execute", "featureResourceSetupExecute.post", false],
   ["POST", "/admin/api/feature-resource-setup/preview", "featureResourceSetupPreview.post", false],
-  ["POST", "/admin/api/feedback", "feedback.create.v1", false],
   ["GET", "/admin/api/guild-audit-log", "guildAuditLog.get", false],
   ["GET", "/admin/api/guild-audit-log/capabilities", "guildAuditLogCapabilities.get", false],
   ["POST", "/admin/api/guild-audit-log/config", "guildAuditLogConfig.post", false],
@@ -180,9 +179,6 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ["GET", "/admin/api/mention-protection", "mentionProtection.get", false],
   ["POST", "/admin/api/mention-protection/config", "mentionProtectionConfig.post", false],
   ["POST", "/admin/api/mention-protection/delete", "mentionProtectionDelete.post", false],
-  ["DELETE", "/admin/api/message-templates", "messageTemplates.delete", false],
-  ["GET", "/admin/api/message-templates", "messageTemplates.get", false],
-  ["POST", "/admin/api/message-templates", "messageTemplates.post", false],
   ["GET", "/admin/api/operations/incidents", "operationsIncidents.get", false],
   ["GET", "/admin/api/operations/incidents/:incidentId", "operationsIncidents.getById", false],
   [

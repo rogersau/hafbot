@@ -246,7 +246,7 @@ hosted HAF subscription. The runtime uses the existing Premium Plus per-Guild ca
 creating a subscription, Guild Assignment or billing record. Existing resource and abuse limits
 remain, including a 1 GB per-Guild managed-object allowance.
 Discord limits and feature-specific validation still apply. This mode does not grant a
-hosted white-label subscription or provider services. Keep all processes using the same mode;
+hosted subscription or provider services. Keep all processes using the same mode;
 leaving the setting absent retains the hosted Free/paid rules. Do not edit entitlement rows as an
 installation step.
 

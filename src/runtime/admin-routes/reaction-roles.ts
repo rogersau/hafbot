@@ -24,10 +24,10 @@ export function createReactionRolesAdminRoutes(
 ): Route<any, any, Response>[] {
   const store = options.stores.reactionRoles;
   if (!store) return [];
-  const resolveBot = async (guildId: string) =>
-    options.resolveGuildBotIdentity
-      ? options.resolveGuildBotIdentity(guildId)
-      : { token: options.discordBotToken, userId: options.discordBotUserId ?? "" };
+  const resolveBot = async () => ({
+    token: options.discordBotToken,
+    userId: options.discordBotUserId ?? "",
+  });
   async function mutate(
     request: Request,
     guildId: string,
@@ -35,7 +35,7 @@ export function createReactionRolesAdminRoutes(
     operation: (service: ReactionRoleService) => Promise<unknown>,
   ) {
     try {
-      const bot = await resolveBot(guildId);
+      const bot = await resolveBot();
       const panel = await operation(
         new ReactionRoleService(store!, createDiscordReactionRoleOperations(bot.token), bot.userId),
       );
@@ -75,7 +75,7 @@ export function createReactionRolesAdminRoutes(
       access: guildScopedAccess("read"),
       handler: async ({ query }) => {
         const guildId = requireGuildQueryId(query);
-        const bot = await resolveBot(guildId);
+        const bot = await resolveBot();
         const [resources, emojis] = await Promise.all([
           listGuildTicketResources(guildId, bot.token),
           listGuildEmojis(guildId, bot.token),

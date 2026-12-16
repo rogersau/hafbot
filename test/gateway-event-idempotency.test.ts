@@ -178,7 +178,7 @@ test("Gateway Event fallback keys are deterministic and identity-scoped", () => 
       gatewayEnvelope({
         type: "MESSAGE_CREATE",
         data: { id: "message-1", guild_id: "guild-1" },
-        botIdentityId: "white-label:guild-1",
+        botIdentityId: "secondary:guild-1",
       }),
     ),
   );

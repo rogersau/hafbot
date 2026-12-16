@@ -59,7 +59,7 @@ test("Premium upgrade is immediate, prorated, pending-payment safe, and sync-onl
   assert.equal(sync.length, 1);
 });
 
-test("Premium Plus downgrade schedules renewal and blocks excess assignments or White-Label obligations", async () => {
+test("Premium Plus downgrade schedules renewal and blocks excess assignments", async () => {
   const provider = new FakeProvider();
   const store = new FakeStore("premium_plus", "ppm");
   const service = createBillingManagementService({
@@ -74,9 +74,6 @@ test("Premium Plus downgrade schedules renewal and blocks excess assignments or 
   store.assignmentCount = 2;
   await assert.rejects(() => service.changePrice("owner", "pm", "intent_blocked"), /obligations/);
   store.assignmentCount = 1;
-  store.whiteLabel = true;
-  await assert.rejects(() => service.changePrice("owner", "pm", "intent_blocked2"), /obligations/);
-  store.whiteLabel = false;
   assert.deepEqual(await service.changePrice("owner", "pm", "intent_downgrade"), {
     effective: "renewal",
     effectiveAtMs: 2_000,
@@ -165,7 +162,6 @@ class FakeProvider implements BillingManagementProvider {
 }
 class FakeStore implements BillingManagementStore {
   assignmentCount = 0;
-  whiteLabel = false;
   projection: BillingSubscriptionProjection;
   constructor(plan: "premium" | "premium_plus", priceId: string) {
     this.projection = {
@@ -192,9 +188,6 @@ class FakeStore implements BillingManagementStore {
   }
   async countAssignments() {
     return this.assignmentCount;
-  }
-  async hasWhiteLabelObligation() {
-    return this.whiteLabel;
   }
 }
 

@@ -25,7 +25,6 @@ import type {
   MemberVerificationConfig,
   ManagedMessage,
   ManagedMessageDraft,
-  MessageTemplate,
   NewMemberTimedRoleConfig,
   ReactionLimitConfig,
   ReactionLimitBreachCounter,
@@ -86,7 +85,6 @@ export interface ManagedMessagesLoaderData {
   guildId: string;
   messages: ManagedMessage[];
   drafts?: ManagedMessageDraft[];
-  templates?: MessageTemplate[];
   entitlement: EntitlementInfo | null;
   canWrite: boolean;
   resources: GuildResources;
@@ -439,7 +437,7 @@ export async function loadManagedMessagesRoute(ctx: AdminLoaderContext) {
   const guildId = getGuildId(ctx);
   const query = { workspaceId: workspaceId || undefined, guildId };
   const signal = ctx.abortController?.signal;
-  const [data, entitlement, resources, canWrite, templateData] = await Promise.all([
+  const [data, entitlement, resources, canWrite] = await Promise.all([
     managedMessagesClient.list(query, signal),
     loadOptionalEntitlement(ctx, guildId),
     managedMessagesClient.resources(query, signal),
@@ -447,14 +445,12 @@ export async function loadManagedMessagesRoute(ctx: AdminLoaderContext) {
       .capabilities(query, signal)
       .then((data) => data.canWrite === true)
       .catch(() => false),
-    managedMessagesClient.listTemplates(query, signal).catch(() => ({ templates: [] })),
   ]);
   return {
     loadedAt: Date.now(),
     data: {
       ...data,
       entitlement,
-      templates: templateData.templates,
       canWrite,
       resources,
     },

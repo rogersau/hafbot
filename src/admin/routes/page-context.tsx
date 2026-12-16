@@ -1,8 +1,6 @@
 import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 
 import { AdminShell } from "../components/admin-shell";
-import { AdminFeedbackProvider, resolveFeedbackScope } from "../components/admin-feedback-dialog";
-import { getCurrentPageLabel } from "../components/admin-shell-nav";
 import { buildAdminDocumentTitle } from "../lib/admin-document-title";
 import { buildAdminDashboardHref } from "../lib/dashboard-urls";
 import type { AdminRouterContext } from "./context";
@@ -28,20 +26,7 @@ export function AdminRouteContextProvider({
     document.title = title;
   }, [title]);
 
-  return (
-    <AdminRouteContext.Provider value={value}>
-      <AdminFeedbackProvider
-        context={{
-          route: value.currentPath,
-          pageLabel: getCurrentPageLabel(value.currentPath, selectedGuildId),
-          ...resolveFeedbackScope(selectedGuildId, value.selectedWorkspaceId),
-          workerVersion: value.workerVersion,
-        }}
-      >
-        {children}
-      </AdminFeedbackProvider>
-    </AdminRouteContext.Provider>
-  );
+  return <AdminRouteContext.Provider value={value}>{children}</AdminRouteContext.Provider>;
 }
 
 export function useAdminRouteContext(): AdminRouterContext {

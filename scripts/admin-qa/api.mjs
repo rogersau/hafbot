@@ -285,7 +285,6 @@ const freeLimits = {
   ticketsMaxTypesPerPanel: 1,
   platformLinkMaxLinks: 100,
   managedMessagesMax: 3,
-  messageTemplatesMax: 3,
   evidenceVaultMaxRecords: 30,
   r2MaxBytes: 100 * 1024 * 1024,
   paidFeatures: false,

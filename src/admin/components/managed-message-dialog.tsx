@@ -1,8 +1,4 @@
-import { useState } from "react";
-import type { MessageTemplate } from "../../types";
-import { FormField } from "./admin-form-layout";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import {
   Dialog,
   DialogContent,
@@ -20,12 +16,10 @@ export type ProductDialogRequest =
       description: string;
       confirmLabel: string;
       action: () => void;
-    }
-  | { kind: "duplicate"; template: MessageTemplate; name: string };
+    };
 
 export default function ManagedMessageDialog({
   request,
-  templates,
   returnFocus,
   loading,
   onClose,
@@ -33,7 +27,6 @@ export default function ManagedMessageDialog({
   onUnsavedSave,
 }: {
   request: ProductDialogRequest;
-  templates: MessageTemplate[];
   returnFocus: HTMLButtonElement | null;
   loading: boolean;
   onClose: () => void;
@@ -41,44 +34,8 @@ export default function ManagedMessageDialog({
   onUnsavedSave: () => Promise<void>;
 }) {
   const unsaved = request.kind === "unsaved";
-  const duplicate = request.kind === "duplicate";
-  const [name, setName] = useState(duplicate ? request.name : "");
-  const [nameError, setNameError] = useState<string>();
-  const title = unsaved
-    ? "Unsaved changes"
-    : duplicate
-      ? "Duplicate Message Template"
-      : request.title;
-  const actionLabel = unsaved
-    ? "Discard and continue"
-    : duplicate
-      ? "Duplicate"
-      : request.confirmLabel;
-
-  function confirm() {
-    if (request.kind !== "duplicate") {
-      onConfirm(request);
-      return;
-    }
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setNameError("Enter a template name.");
-      return;
-    }
-    if (trimmedName.length > 100) {
-      setNameError("Template names must be 100 characters or fewer.");
-      return;
-    }
-    if (
-      templates.some(
-        (template) => template.internalName.toLowerCase() === trimmedName.toLowerCase(),
-      )
-    ) {
-      setNameError("A template with this name already exists.");
-      return;
-    }
-    onConfirm({ ...request, name: trimmedName });
-  }
+  const title = unsaved ? "Unsaved changes" : request.title;
+  const actionLabel = unsaved ? "Discard and continue" : request.confirmLabel;
 
   return (
     <>
@@ -96,26 +53,9 @@ export default function ManagedMessageDialog({
             <DialogDescription>
               {unsaved
                 ? "Your editor contains unsaved changes. Choose how to continue."
-                : duplicate
-                  ? "Choose a unique name for the copied template."
-                  : request.description}
+                : request.description}
             </DialogDescription>
           </DialogHeader>
-          {duplicate ? (
-            <FormField label="Template name" htmlFor="duplicate-template-name" required>
-              <Input
-                id="duplicate-template-name"
-                value={name}
-                maxLength={100}
-                onChange={(event) => {
-                  setName(event.currentTarget.value);
-                  setNameError(undefined);
-                }}
-                autoFocus
-              />
-              {nameError ? <p className="mt-1 text-xs text-destructive">{nameError}</p> : null}
-            </FormField>
-          ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={loading} onClick={onClose}>
               {unsaved ? "Keep editing" : "Cancel"}
@@ -140,7 +80,7 @@ export default function ManagedMessageDialog({
                   : "default"
               }
               loading={loading}
-              onClick={confirm}
+              onClick={() => onConfirm(request)}
             >
               {actionLabel}
             </Button>
@@ -149,7 +89,7 @@ export default function ManagedMessageDialog({
       </Dialog>
       <div className="sr-only" aria-hidden="true">
         <span>{title}</span>
-        <button type="button" onClick={confirm}>
+        <button type="button" onClick={() => onConfirm(request)}>
           {actionLabel}
         </button>
       </div>

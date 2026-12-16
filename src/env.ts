@@ -34,7 +34,6 @@ export interface Env {
   HAF_ADMIN_GUILD_ID?: string;
   HAF_ADMIN_ROLE_ID?: string;
   GLOBAL_ADMIN_LOG_CHANNEL_ID?: string;
-  OPS_FEEDBACK_CHANNEL_ID?: string;
 
   // Feature toggles: set to "true", "1", or "yes" to disable a feature.
   // All features default to enabled.

@@ -1,6 +1,5 @@
 import { Store, useStore } from "@tanstack/react-store";
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
-import type { FeedbackSnapshot } from "../components/admin-feedback-dialog";
 import {
   readAdminNavSectionPreferences,
   type AdminNavSectionPreferences,
@@ -30,7 +29,6 @@ interface RefreshFailure {
 interface AdminSessionState {
   toasts: ToastEntry[];
   refreshFailure: RefreshFailure | null;
-  feedback: { snapshot: FeedbackSnapshot; open: boolean } | null;
   sidebarCollapsed: boolean;
   navSectionPreferences: AdminNavSectionPreferences | null;
   guildResourcesRefreshVersion: number;
@@ -44,7 +42,6 @@ function createAdminSession() {
   const store = new Store<AdminSessionState>({
     toasts: [],
     refreshFailure: null,
-    feedback: null,
     sidebarCollapsed: false,
     navSectionPreferences: null,
     guildResourcesRefreshVersion: 0,

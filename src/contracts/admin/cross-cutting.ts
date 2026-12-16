@@ -81,7 +81,6 @@ const entitlementLimitsSchema = z.object({
   ticketsMaxTypesPerPanel: z.number().int().nullable(),
   platformLinkMaxLinks: z.number().int().nullable(),
   managedMessagesMax: z.number().int().nullable(),
-  messageTemplatesMax: z.number().int().nullable(),
   evidenceVaultMaxRecords: z.number().int().nullable(),
   r2MaxBytes: z.number().int(),
   paidFeatures: z.boolean(),

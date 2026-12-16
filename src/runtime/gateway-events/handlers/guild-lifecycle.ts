@@ -9,17 +9,14 @@ import type { GatewayEventCapabilities } from "../contracts";
 import { defineGatewayEventHandler } from "../define-handler";
 
 export const guildLifecycleGatewayHandler = defineGatewayEventHandler(
-  ["env", "operations", "discord", "standardDiscord", "productAnalytics"],
+  ["env", "operations", "discord", "productAnalytics"],
   ["knownGuild", "guildServiceSuspensions"],
   {
     key: "guild-lifecycle",
     eventTypes: ["GUILD_CREATE", "GUILD_DELETE"],
     order: 10,
 
-    async handle(
-      { env, operations, stores, discord, standardDiscord, productAnalytics },
-      envelope,
-    ) {
+    async handle({ env, operations, stores, discord, productAnalytics }, envelope) {
       const guild = envelope.data as DiscordGatewayGuildLifecycle | null;
       const guildId = guild?.id?.trim();
       if (
@@ -39,7 +36,7 @@ export const guildLifecycleGatewayHandler = defineGatewayEventHandler(
           guild,
           env,
           stores.knownGuild,
-          standardDiscord,
+          discord,
           productAnalytics,
           deriveGatewayOperationNonce(envelope.eventKey, `guild-lifecycle:${envelope.type}`),
         ),

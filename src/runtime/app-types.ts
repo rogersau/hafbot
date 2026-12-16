@@ -22,17 +22,14 @@ import type {
   MentionProtectionStore,
   UserPreferencesStore,
   GuildAuditLogStore,
-  WhiteLabelBotStore,
   BanCaseStore,
   MemberVerificationStore,
   ManagedMessageStore,
-  MessageTemplateStore,
   GatewayController,
   TicketTranscriptBlobStore,
   GuildServiceSuspensionStore,
   FeatureSetupStore,
   OperationalIncidentStore,
-  AdminFeedbackStore,
   OneTimeTokenStore,
   ProductAnalyticsPreferenceStore,
 } from "./contracts";
@@ -122,15 +119,12 @@ export interface RuntimeStores {
   mentionProtection: MentionProtectionStore;
   userPreferences: UserPreferencesStore;
   guildAuditLog: GuildAuditLogStore;
-  whiteLabelBots: WhiteLabelBotStore;
   banCases: BanCaseStore;
   memberVerification: MemberVerificationStore;
   managedMessages: ManagedMessageStore;
-  messageTemplates?: MessageTemplateStore;
   guildServiceSuspensions?: GuildServiceSuspensionStore;
   featureSetup?: FeatureSetupStore;
   operationalIncidents: OperationalIncidentStore;
-  adminFeedback?: AdminFeedbackStore;
   oneTimeTokens: OneTimeTokenStore;
   productAnalyticsPreferences?: ProductAnalyticsPreferenceStore;
 }
@@ -149,7 +143,6 @@ export type ApplicationServices = ServiceFactory & {
 
 export interface RuntimeAppOptions {
   communityTools?: import("../community-tools/service").CommunityToolsService;
-  resolveGuildBotIdentity?: (guildId: string) => Promise<{ token: string; userId: string }>;
   reportOperationalEvent?: typeof reportOperationalEvent;
   productAnalytics?: ProductAnalyticsReporter;
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;
@@ -181,7 +174,6 @@ export interface RuntimeAppOptions {
   landingPriceCatalog?: LandingPriceCatalog;
   discordPublicKey: string;
   discordBotToken: string;
-  opsFeedbackChannelId?: string;
   workerVersion?: string;
   environment?: string;
   discordBotUserId?: string;

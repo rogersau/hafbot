@@ -6,7 +6,6 @@ import { ALL_FEATURES_ENABLED } from "./features";
 import { handleApplicationCommand } from "./application-command-handler";
 import {
   handleMessageComponentInteraction,
-  handleTicketReplyAutocompleteInteraction,
   handleTicketModalSubmitInteraction,
 } from "./ticket-interaction-handler";
 import {
@@ -28,6 +27,7 @@ import { parseLfgCustomId } from "../lfg";
 import {
   DISCORD_APPLICATION_COMMAND_INTERACTION,
   DISCORD_APPLICATION_COMMAND_AUTOCOMPLETE_INTERACTION,
+  DISCORD_AUTOCOMPLETE_RESPONSE,
   DISCORD_PING_INTERACTION,
   DISCORD_PONG_RESPONSE,
 } from "../discord/constants";
@@ -105,10 +105,7 @@ export async function handleInteractionRequest(
   }
 
   if (interaction?.type === DISCORD_APPLICATION_COMMAND_AUTOCOMPLETE_INTERACTION) {
-    return handleTicketReplyAutocompleteInteraction(interaction, {
-      stores: options.stores,
-      ticketLifecycle: services.ticketLifecycle,
-    });
+    return Response.json({ type: DISCORD_AUTOCOMPLETE_RESPONSE, data: { choices: [] } });
   }
 
   if (interaction?.type === DISCORD_APPLICATION_COMMAND_INTERACTION) {

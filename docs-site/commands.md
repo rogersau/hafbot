@@ -58,7 +58,6 @@ Ticket commands must be used inside an active Ticket channel.
 | `/ticket request-close` | Member or staff | None            | Asks the opener to confirm closure                                                 |
 | `/ticket claim`         | Staff           | None            | Assigns the Ticket to the staff member                                             |
 | `/ticket history`       | Staff           | Optional `user` | Shows previous Tickets for the selected member, or the current opener when omitted |
-| `/ticket reply`         | Staff           | `template`      | Previews and sends a saved Message Template                                        |
 | `/ticket add-user`      | Staff           | `user`          | Grants a Guild member access to the current Ticket                                 |
 | `/ticket remove-user`   | Staff           | `user`          | Revokes access previously granted to an added participant                          |
 

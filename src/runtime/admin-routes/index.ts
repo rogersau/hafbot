@@ -31,16 +31,13 @@ import { createGuildOverviewAdminRoutes } from "./guild-overview";
 import { createGuildAuditLogAdminRoutes } from "./guild-audit-log";
 import { createBanCasesAdminRoutes } from "./ban-cases";
 import { createManagedMessageAdminRoutes } from "./managed-messages";
-import { createMessageTemplateAdminRoutes } from "./message-templates";
 import { createFeatureResourceSetupAdminRoutes } from "./feature-resource-setup";
 import { createOperationalIncidentAdminRoutes } from "./operations-incidents";
 import { createConfigurationRevisionAdminRoutes } from "./configuration-revisions";
-import { createAdminFeedbackRoute } from "./feedback";
 import { createChannelPermissionCopyAdminRoutes } from "./channel-permission-copy";
 import { createCommerceAdminRoutes, type CommerceAdminServices } from "./commerce";
 export type { CommerceAdminServices } from "./commerce";
 import type { reportOperationalEvent } from "../../observability/operational-reporter";
-import type { AdminFeedbackRecord } from "../contracts/admin-feedback-store";
 import type { TicketTranscriptCapabilityAccess } from "../contracts";
 import type { ProductAnalyticsReporter } from "../../product-analytics";
 import { createReactionRolesAdminRoutes } from "./reaction-roles";
@@ -66,7 +63,6 @@ export interface WorkspaceAdminApi {
 
 export interface AdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
-  resolveGuildBotIdentity?: import("../app-types").RuntimeAppOptions["resolveGuildBotIdentity"];
   stores: RuntimeStores;
   adminAccess: AdminAccess;
   discordBotToken: string;
@@ -92,11 +88,9 @@ export interface AdminRoutesOptions {
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
   configurationRevisionSigningSecret?: string;
-  opsFeedbackChannelId?: string;
   workerVersion?: string;
   environment?: string;
   reportOperationalEvent?: typeof reportOperationalEvent;
-  notifyAdminFeedback?: (record: AdminFeedbackRecord) => Promise<void>;
   waitUntil?: (promise: Promise<unknown>) => void;
   commerce?: CommerceAdminServices;
   isCommerceGuildOwner?: (guildId: string, discordUserId: string) => Promise<boolean>;
@@ -113,12 +107,8 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
     guildResources:
       options.guildResources ?? createDiscordGuildResourceValidator(options.discordBotToken),
   };
-  const {
-    managedMessageService,
-    managedMediaService,
-    messageTemplateService,
-    operationalIncidentService,
-  } = options.services;
+  const { managedMessageService, managedMediaService, operationalIncidentService } =
+    options.services;
   const userProfileRoutes = options.readCustomerAdminSession
     ? createUserProfileAdminRoutes({
         store: options.stores.userPreferences,
@@ -141,7 +131,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       guildResources: routeOptions.guildResources,
     }),
     ...createPermissionsAdminRoutes(routeOptions),
-    ...(createAdminFeedbackRoute(options) as unknown as Route[]),
     ...createGuildFeaturesAdminRoutes({
       stores: options.stores,
       adminAccess: options.adminAccess,
@@ -186,12 +175,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
           mediaService: managedMediaService,
           readCustomerAdminSession: options.readCustomerAdminSession,
           discordBotToken: options.discordBotToken,
-        })
-      : []),
-    ...(messageTemplateService
-      ? createMessageTemplateAdminRoutes({
-          service: messageTemplateService,
-          readCustomerAdminSession: options.readCustomerAdminSession,
         })
       : []),
     ...userProfileRoutes,

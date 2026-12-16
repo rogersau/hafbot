@@ -42,10 +42,10 @@
 
 - [Discord ticket bot](https://docs.hafbot.xyz/guides/discord-ticket-bot): Start a player-support queue.
 - [DayZ community](https://docs.hafbot.xyz/guides/dayz-discord-bot): Choose a Discord workflow for a DayZ community.
-- [Billing](https://docs.hafbot.xyz/features/premium-entitlements): Server assignments, cancellation and the shared white-label identity.
+- [Billing](https://docs.hafbot.xyz/features/premium-entitlements): Server assignments and cancellation.
 - [Release notes](https://hafbot.xyz/changelog): Historical changes; use current feature docs for availability.
 - [Updates feed](https://hafbot.xyz/changelog.xml): Public Atom subscription feed.
 - [Terms](https://hafbot.xyz/terms): Service terms.
 - [Privacy](https://hafbot.xyz/privacy): Data handling and privacy-request route.
 
-Free is not a time-limited trial. Premium covers one assigned Discord server; Premium Plus covers up to three and includes one shared white-label bot identity. Quantity, storage, Discord and provider limits still apply. Consult current plans for standard subscription prices. This directory contains only public product information, not private member records, credentials or support transcripts.
+Free is not a time-limited trial. Premium covers one assigned Discord server; Premium Plus covers up to three assigned servers. Quantity, storage, Discord and provider limits still apply. Consult current plans for standard subscription prices. This directory contains only public product information, not private member records, credentials or support transcripts.

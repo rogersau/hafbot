@@ -52,7 +52,7 @@ Account linking is not a guarantee that a player is trustworthy. Manual links ha
 
 A Free pilot can combine 100 platform links, one support panel and one Ticket type. It also includes LFG and Marketplace, with a shared **100 MB managed-storage allowance per Discord server**. Paid plans raise the storage allowance to **1 GB per assigned Discord server** and remove the relevant Free quantity limits.
 
-Premium covers **one Discord server**. Premium Plus covers **up to three Discord servers** and can use **one shared white-label bot identity** across the assigned servers. These are Discord-server assignments, not a promise about how many DayZ game servers an integration supports.
+Premium covers **one Discord server**. Premium Plus covers **up to three Discord servers**. These are Discord-server assignments, not a promise about how many DayZ game servers an integration supports.
 
 Use [Compare Plans](/plans) and the [current HAF website](https://hafbot.xyz/) for current standard subscription prices when choosing a subscription.
 

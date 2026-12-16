@@ -10,7 +10,6 @@ export const ADMIN_ERROR_CODES = [
   "conflict",
   "stale_preview",
   "discord_rate_limited",
-  "feedback_rate_limited",
   "discord_unavailable",
   "database_unavailable",
   "provider_unavailable",

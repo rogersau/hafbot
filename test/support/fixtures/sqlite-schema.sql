@@ -111,27 +111,6 @@ CREATE TABLE "WorkspaceGuildAuditEvent" (
       ON DELETE CASCADE
 );
 
-CREATE TABLE admin_feedback (
-  id TEXT PRIMARY KEY NOT NULL,
-  reference TEXT NOT NULL UNIQUE,
-  category TEXT NOT NULL CHECK (category IN ('problem', 'suggestion', 'other')),
-  summary TEXT NOT NULL,
-  description TEXT NOT NULL,
-  reporter_user_id TEXT NOT NULL,
-  guild_id TEXT,
-  workspace_id TEXT,
-  route TEXT NOT NULL,
-  correlation_id TEXT,
-  ray_id TEXT,
-  worker_version TEXT NOT NULL,
-  environment TEXT NOT NULL,
-  diagnostics_included INTEGER NOT NULL CHECK (diagnostics_included IN (0, 1)),
-  browser TEXT,
-  os TEXT,
-  notification_state TEXT NOT NULL DEFAULT 'pending' CHECK (notification_state IN ('pending', 'sent', 'failed')),
-  notification_error_code TEXT,
-  created_at_ms INTEGER NOT NULL
-, page_label TEXT, error_code TEXT);
 
 CREATE TABLE app_config (
   key TEXT PRIMARY KEY,
@@ -1249,12 +1228,6 @@ CREATE TABLE configuration_revisions (
 
 
 
-CREATE TABLE donor_claims (
-  guild_id TEXT PRIMARY KEY,
-  claimed_by_user_id TEXT NOT NULL,
-  claimed_at_ms INTEGER NOT NULL,
-  suspended_at_ms INTEGER
-);
 
 CREATE TABLE event_lifecycle_history (
   guild_id TEXT NOT NULL,
@@ -1965,15 +1938,6 @@ CREATE TABLE mention_protection_escalations (
   PRIMARY KEY (guild_id, user_id, protection)
 );
 
-CREATE TABLE message_templates (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  internal_name TEXT NOT NULL,
-  embeds_json TEXT NOT NULL,
-  available_for_ticket_replies INTEGER NOT NULL DEFAULT 0,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE one_time_tokens (
   nonce TEXT PRIMARY KEY NOT NULL,
@@ -2241,17 +2205,6 @@ CREATE TABLE ticket_staff_messages (
   created_at_ms INTEGER NOT NULL
 , delivery_status TEXT NOT NULL DEFAULT 'sent');
 
-CREATE TABLE ticket_template_replies (
-  interaction_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  ticket_channel_id TEXT NOT NULL,
-  template_id TEXT NOT NULL,
-  template_internal_name TEXT NOT NULL,
-  staff_user_id TEXT NOT NULL,
-  bot_message_id TEXT,
-  status TEXT NOT NULL DEFAULT 'pending',
-  created_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE ticket_transcript_capabilities (
   object_id TEXT PRIMARY KEY NOT NULL,
@@ -2341,18 +2294,6 @@ CREATE TABLE webhook_proxy_forward_logs (
   PRIMARY KEY (guild_id, log_id)
 );
 
-CREATE TABLE white_label_bots (
-  guild_id TEXT NOT NULL,
-  application_id TEXT NOT NULL,
-  bot_user_id TEXT NOT NULL,
-  display_name TEXT NOT NULL,
-  brand_footer_text TEXT,
-  status TEXT NOT NULL,
-  token_secret_ref TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, bot_user_id)
-);
 
 CREATE UNIQUE INDEX "Organization_slug_key" ON "Organization"("slug");
 
@@ -2370,11 +2311,11 @@ CREATE INDEX "WorkspaceGuildAuditEvent_workspace_time_idx"
 
 CREATE UNIQUE INDEX "WorkspaceGuild_guildId_key" ON "WorkspaceGuild"("guildId");
 
-CREATE INDEX admin_feedback_created ON admin_feedback (created_at_ms);
 
-CREATE INDEX admin_feedback_notification_state ON admin_feedback (notification_state);
 
-CREATE INDEX admin_feedback_reporter_created ON admin_feedback (reporter_user_id, created_at_ms);
+
+
+
 
 
 
@@ -2620,11 +2561,9 @@ CREATE INDEX configuration_revisions_restored_from_idx
 
 
 
-CREATE INDEX donor_claims_by_suspended_at
-  ON donor_claims(suspended_at_ms);
 
-CREATE INDEX donor_claims_by_user
-  ON donor_claims(claimed_by_user_id);
+
+
 
 CREATE INDEX event_lifecycle_history_by_event
 ON event_lifecycle_history (guild_id, event_id, occurred_at_ms DESC);
@@ -2804,12 +2743,6 @@ CREATE INDEX mention_protection_breaches_by_member
 CREATE INDEX mention_protection_burst_by_member_time
   ON mention_protection_burst_events (guild_id, user_id, message_timestamp_ms);
 
-CREATE UNIQUE INDEX message_templates_by_guild_name
-  ON message_templates (guild_id, internal_name);
-
-CREATE INDEX message_templates_by_guild_updated
-  ON message_templates (guild_id, updated_at_ms DESC);
-
 CREATE INDEX one_time_tokens_expires_at ON one_time_tokens(expires_at_ms);
 
 CREATE INDEX operational_incident_events_incident_created
@@ -2867,9 +2800,6 @@ CREATE INDEX ticket_participant_events_by_ticket
 CREATE INDEX ticket_participants_by_user
   ON ticket_participants (guild_id, user_id);
 
-CREATE INDEX ticket_template_replies_by_ticket
-  ON ticket_template_replies (guild_id, ticket_channel_id, created_at_ms DESC);
-
 CREATE UNIQUE INDEX ticket_transcript_capabilities_active_guild_channel
   ON ticket_transcript_capabilities (guild_id, channel_id)
   WHERE discarded_at_ms IS NULL;
@@ -2891,7 +2821,7 @@ CREATE INDEX webhook_proxy_configs_by_guild
 CREATE INDEX webhook_proxy_logs_by_webhook
   ON webhook_proxy_forward_logs(guild_id, public_id, timestamp_ms DESC);
 
-CREATE INDEX white_label_bots_guild_idx ON white_label_bots (guild_id);
+
 
 CREATE TRIGGER commerce_connected_accounts_retain_financial_history
 BEFORE DELETE ON commerce_connected_accounts

@@ -7,7 +7,6 @@ import {
   ticketParticipants,
   ticketPanels,
   ticketStaffMessages,
-  ticketTemplateReplies,
 } from "../db/app-schema";
 import type {
   TicketInstance,
@@ -833,66 +832,6 @@ export function createSqliteTicketStore(database: D1Database): TicketStore {
           ),
         )
         .run();
-    },
-
-    async claimTicketTemplateReply(reply): Promise<boolean> {
-      const claimed = await db
-        .insert(ticketTemplateReplies)
-        .values(reply)
-        .onConflictDoNothing()
-        .returning({ interactionId: ticketTemplateReplies.interactionId })
-        .get();
-      return claimed !== undefined;
-    },
-
-    async completeTicketTemplateReply(body): Promise<void> {
-      await db
-        .update(ticketTemplateReplies)
-        .set({ botMessageId: body.botMessageId, status: "sent" })
-        .where(
-          and(
-            eq(ticketTemplateReplies.interactionId, body.interactionId),
-            eq(ticketTemplateReplies.status, "pending"),
-          ),
-        )
-        .run();
-    },
-
-    async releaseTicketTemplateReply(interactionId): Promise<void> {
-      await db
-        .delete(ticketTemplateReplies)
-        .where(
-          and(
-            eq(ticketTemplateReplies.interactionId, interactionId),
-            eq(ticketTemplateReplies.status, "pending"),
-          ),
-        )
-        .run();
-    },
-
-    async listTicketTemplateReplies(guildId, ticketChannelId) {
-      const rows = await db
-        .select()
-        .from(ticketTemplateReplies)
-        .where(
-          and(
-            eq(ticketTemplateReplies.guildId, guildId),
-            eq(ticketTemplateReplies.ticketChannelId, ticketChannelId),
-          ),
-        )
-        .orderBy(desc(ticketTemplateReplies.createdAtMs))
-        .all();
-      return rows.map((row) => ({
-        interactionId: row.interactionId,
-        guildId: row.guildId,
-        ticketChannelId: row.ticketChannelId,
-        templateId: row.templateId,
-        templateInternalName: row.templateInternalName,
-        staffUserId: row.staffUserId,
-        botMessageId: row.botMessageId,
-        status: row.status === "sent" ? ("sent" as const) : ("pending" as const),
-        createdAtMs: row.createdAtMs,
-      }));
     },
   };
 

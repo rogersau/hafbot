@@ -46,7 +46,6 @@ export type CommandInvocation =
       subcommandName: "close" | "request-close" | "claim";
     }
   | { commandName: "ticket"; subcommandName: "history"; userId: string | null }
-  | { commandName: "ticket"; subcommandName: "reply"; templateId: string }
   | { commandName: "ticket"; subcommandName: "add-user" | "remove-user"; userId: string }
   | {
       commandName: "event";
@@ -214,10 +213,6 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
   }
 
   if (data.name === "ticket") {
-    if (sub.name === "reply") {
-      const templateId = getStringOptionValue(sub.options ?? [], "template");
-      return templateId ? { commandName: "ticket", subcommandName: "reply", templateId } : null;
-    }
     if (sub.name === "history") {
       return {
         commandName: "ticket",

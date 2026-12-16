@@ -242,7 +242,7 @@ test("every production handler declares its least-capability scope", () => {
     "ban-audit": scope(["env", "botEnv", "operations"], ["audit"]),
     "structure-audit": scope(["env", "botEnv", "operations"], ["audit"]),
     "guild-lifecycle": scope(
-      ["env", "operations", "discord", "standardDiscord", "productAnalytics"],
+      ["env", "operations", "discord", "productAnalytics"],
       ["knownGuild", "guildServiceSuspensions"],
     ),
     "lfg-voice-cleanup": scope(["env", "features", "discord", "operations"], ["lfg"]),

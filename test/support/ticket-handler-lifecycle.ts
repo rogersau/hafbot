@@ -16,6 +16,5 @@ export function createTicketHandlerLifecycle(stores: RuntimeStores): TicketLifec
     tickets: stores.tickets,
     blocklist: stores.blocklist,
     entitlements: stores.guildEntitlements,
-    messageTemplates: stores.messageTemplates,
   });
 }

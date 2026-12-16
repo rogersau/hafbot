@@ -107,12 +107,6 @@ export interface PlatformLinkPanelPublishFailedAuditEventData {
   panelChannelId: string;
 }
 
-export interface MessageTemplateAuditEventData {
-  guildId: string;
-  internalName: string;
-  actorUserId?: string;
-}
-
 export interface FeatureResourceSetupAuditEventData {
   guildId: string;
   setupRunId: string;
@@ -215,9 +209,6 @@ const EMBED_COLORS: Record<string, number> = {
   "managed-message.publish": 0x57f287,
   "managed-message.publish-failed": 0xed4245,
   "managed-message.draft-delete": 0xed4245,
-  "message-template.create": 0x57f287,
-  "message-template.update": 0xfee75c,
-  "message-template.delete": 0xed4245,
   "guild-audit-log.exclusion-policy-change": 0x5865f2,
   "guild-audit-log.webhook-credential-reveal": 0xfee75c,
 };
@@ -1032,51 +1023,6 @@ export function buildManagedMessageAuditEmbed(
     color: EMBED_COLORS[eventId] ?? 0x5865f2,
     fields,
   });
-}
-
-export function buildMessageTemplateAuditEmbed(
-  eventId: "message-template.create" | "message-template.update" | "message-template.delete",
-  data: MessageTemplateAuditEventData,
-): DiscordEmbed {
-  const fields: DiscordEmbedField[] = [{ name: "Internal Name", value: data.internalName }];
-  if (data.actorUserId) {
-    fields.unshift({
-      name: "Actor",
-      value:
-        data.actorUserId === "admin-ui"
-          ? "Admin dashboard"
-          : formatStaffUserReference(data.actorUserId),
-    });
-  }
-  return buildAuditEmbed({
-    title: AUDIT_EVENT_LABELS[eventId] ?? eventId,
-    color: EMBED_COLORS[eventId] ?? 0x5865f2,
-    fields,
-  });
-}
-
-export async function postMessageTemplateAuditEvent(
-  eventId: "message-template.create" | "message-template.update" | "message-template.delete",
-  data: MessageTemplateAuditEventData,
-  store: GuildAuditLogStore,
-  botToken: string,
-): Promise<void> {
-  try {
-    const config = await store.readConfig(data.guildId);
-    if (!config) return;
-    const channelId = resolveAuditChannelIdFromConfig(config, eventId);
-    if (!channelId) return;
-    await createChannelMessage(
-      channelId,
-      {
-        embeds: [buildMessageTemplateAuditEmbed(eventId, data)],
-        allowed_mentions: suppressMentions(),
-      },
-      botToken,
-    );
-  } catch (error) {
-    console.error("Failed to post Message Template audit event", error);
-  }
 }
 
 export async function postManagedMessageAuditEvent(

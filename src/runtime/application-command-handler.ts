@@ -212,7 +212,6 @@ export async function handleApplicationCommand(
       ticketTranscriptBlobs: options.ticketTranscriptBlobs,
       waitUntil: options.waitUntil,
       aiTranscriptSummarizerEnv: options.aiTranscriptSummarizerEnv,
-      templateId: invocation.subcommandName === "reply" ? invocation.templateId : undefined,
       participantUserId:
         invocation.subcommandName === "add-user" || invocation.subcommandName === "remove-user"
           ? invocation.userId

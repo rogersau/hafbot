@@ -18,7 +18,6 @@ import type {
   ReactionLimitStore,
   TicketStore,
   TimedRoleStore,
-  WhiteLabelBotStore,
 } from "../contracts";
 import type { WebhookCredentialStore } from "../../security/webhook-credentials/store";
 import type { Env } from "../../env";
@@ -56,7 +55,6 @@ export interface GatewayEventCapabilities {
   readonly operations: GatewayEventOperationRunner;
   readonly commerceLifecycle: GatewayCommerceLifecycle | null;
   readonly discord: GatewayDiscordCapabilities;
-  readonly standardDiscord: GatewayDiscordCapabilities;
   readonly mentionProtection: MentionProtectionMessageDependencies;
   readonly stores: GatewayEventStores;
   readonly memberVerificationService: Pick<MemberVerificationService, "handleMemberAdd"> | null;
@@ -86,6 +84,5 @@ export interface GatewayEventStores {
   reactionMutations: GatewayReactionStore;
   ticket: TicketStore;
   timedRole: TimedRoleStore;
-  whiteLabel: WhiteLabelBotStore;
   webhookCredential: WebhookCredentialStore;
 }

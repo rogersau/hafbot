@@ -13,7 +13,6 @@ import { readFinancialActionWorkflow } from "../src/commerce/financial-action-wo
 import { initialAdminRequest, transitionAdminRequest } from "../src/admin/lib/request-workflow";
 import { transitionRestore, type RestoreWorkflow } from "../src/admin/lib/restore-workflow";
 import { transitionAutoSave } from "../src/admin/lib/auto-save-workflow";
-import { transitionFeedback } from "../src/admin/lib/feedback-workflow";
 import {
   transitionSetupDependency,
   type SetupDependencyWorkflow,
@@ -213,13 +212,6 @@ test("an old autosave acknowledgement cannot clear a newer save of the same key"
     second,
   );
   assert.equal(transitionAutoSave(second, { type: "started", key: "other" }), second);
-});
-
-test("a feedback receipt cannot be replaced by late failure or resubmission", () => {
-  const submitting = transitionFeedback({ kind: "editing", error: null }, { type: "submitted" });
-  const receipt = transitionFeedback(submitting, { type: "received", reference: "receipt-1" });
-  assert.equal(transitionFeedback(receipt, { type: "submitted" }), receipt);
-  assert.equal(transitionFeedback(receipt, { type: "failed", error: "late" }), receipt);
 });
 
 test("setup cannot create another resource after creation intent is recorded", () => {

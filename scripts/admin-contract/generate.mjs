@@ -35,11 +35,8 @@ const clientDomains = {
     ],
   },
   "managed-messages.ts": {
-    imports: ["managedMessageContracts", "messageTemplateContracts"],
-    contractModules: {
-      managedMessageContracts: "managed-messages",
-      messageTemplateContracts: "message-templates",
-    },
+    imports: ["managedMessageContracts"],
+    contractModules: { managedMessageContracts: "managed-messages" },
     client: "managedMessagesClient",
     methods: [
       ["list", "managedMessageContracts.list", "query"],
@@ -48,9 +45,6 @@ const clientDomains = {
       ["save", "managedMessageContracts.save", "body"],
       ["uploadMedia", "managedMessageContracts.uploadMedia", "body"],
       ["delete", "managedMessageContracts.delete", "body"],
-      ["listTemplates", "messageTemplateContracts.list", "query"],
-      ["saveTemplate", "messageTemplateContracts.save", "body"],
-      ["deleteTemplate", "messageTemplateContracts.delete", "body"],
     ],
   },
   "tickets.ts": {
@@ -187,12 +181,6 @@ const clientDomains = {
       ["workspaces", "crossCuttingContracts.workspaces", "query"],
     ],
   },
-  "feedback.ts": {
-    imports: ["feedbackContracts"],
-    contractModules: { feedbackContracts: "feedback" },
-    client: "feedbackClient",
-    methods: [["create", "feedbackContracts.create", "body"]],
-  },
 };
 const generatedContractIds = new Set(
   Object.values(clientDomains).flatMap((domain) =>
@@ -215,7 +203,6 @@ const migratedContractIds = contracts.adminOperationContracts
         "Player Link",
         "Tickets",
         "Webhooks",
-        "Feedback",
       ].includes(tag),
     ),
   )
@@ -286,13 +273,11 @@ const runtimeRoutes = createAdminRoutes({
   adminAccess: configuredDependency,
   features: ALL_FEATURES_ENABLED,
   stores: {
-    adminFeedback: configuredDependency,
     reactionRoles: configuredDependency,
   },
   services: {
     managedMessageService: configuredDependency,
     managedMediaService: configuredDependency,
-    messageTemplateService: configuredDependency,
     operationalIncidentService: configuredDependency,
   },
   adminRouteServices: configuredDependency,

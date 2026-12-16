@@ -435,7 +435,6 @@ test("generated cross-cutting client serializes Guild entitlement queries", asyn
         ticketsMaxTypesPerPanel: 1,
         platformLinkMaxLinks: 100,
         managedMessagesMax: 3,
-        messageTemplatesMax: 3,
         evidenceVaultMaxRecords: 30,
         r2MaxBytes: 100,
         paidFeatures: false,

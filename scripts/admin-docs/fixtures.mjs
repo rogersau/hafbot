@@ -7,7 +7,6 @@ export const entitlement = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1_000_000_000,
     paidFeatures: true,
@@ -367,7 +366,6 @@ export const commonResponses = {
     drafts: [],
   },
   "/admin/api/managed-messages/capabilities": { canWrite: true },
-  "/admin/api/message-templates": { guildId: "docs-guild", templates: [] },
   "/admin/api/image-rules": {
     guildId: "docs-guild",
     config: {

@@ -58,8 +58,6 @@ Appended choices saved only as a draft remain editable until HAF writes them to 
 
 **Delete panel** removes the Discord message and configuration. It leaves existing member roles in place. Remove those roles separately if access should be revoked.
 
-After switching between the standard bot and a White-Label Bot, use **Delete panel** to reset a panel owned by the previous identity, then publish a replacement. HAF removes the saved configuration; delete the previous bot's Discord message manually. Existing member roles remain in place.
-
 Bulk clearing reactions does not remove existing member roles. Use individual reaction removal or manage affected roles separately. Reaction Roles is an opt-in convenience, not a membership or payment verification system.
 
 ## Reaction Rules and Limits

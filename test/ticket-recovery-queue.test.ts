@@ -14,19 +14,19 @@ import { queueJobMetadata } from "./support/queue-delivery-fixture";
 
 test("ticket recovery queue retries incomplete work and completes later work", async () => {
   const envelope: TicketRecoveryEnvelope = {
-    kind: "template-reply-completion",
+    kind: "open-cleanup",
     recovery: {
-      interactionId: "interaction-1",
-      botMessageId: "message-1",
-      ticket: {} as never,
-      template: {} as never,
+      guildId: "guild-1",
+      channelId: "ticket-channel",
+      staffThreadId: null,
+      failedSteps: ["ticket-channel"],
     },
   };
   let complete = false;
   const lifecycle = {
-    async resumeTemplateReplyCompletion() {
+    async resumeOpenCleanup() {
       return complete
-        ? { ok: true as const, ticket: {} as never, template: {} as never }
+        ? { ok: true as const }
         : {
             ok: false as const,
             code: "partial-success" as const,

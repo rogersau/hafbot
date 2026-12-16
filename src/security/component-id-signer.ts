@@ -22,7 +22,6 @@ const PURPOSE_CODES = {
   "ticket-close-request": "s",
   "ticket-close-confirm": "t",
   "ticket-close-decline": "u",
-  "ticket-template-reply": "v",
   "member-verification-panel": "w",
   "member-verification-dm": "x",
   "lfg-renew": "y",

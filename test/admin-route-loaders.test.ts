@@ -313,7 +313,6 @@ test("loadBlocklistRoute loads reaction limits for a Free Guild", async () => {
           ticketsMaxTypesPerPanel: 1,
           platformLinkMaxLinks: 100,
           managedMessagesMax: 3,
-          messageTemplatesMax: 3,
           evidenceVaultMaxRecords: 30,
           r2MaxBytes: 104857600,
           paidFeatures: false,
@@ -463,7 +462,6 @@ test("loadMemberVerificationRoute loads configuration for a Free Guild", async (
           ticketsMaxTypesPerPanel: 1,
           platformLinkMaxLinks: 100,
           managedMessagesMax: 3,
-          messageTemplatesMax: 3,
           evidenceVaultMaxRecords: 30,
           r2MaxBytes: 104857600,
           paidFeatures: false,
@@ -580,7 +578,6 @@ test("loadEvidenceVaultRoute loads record usage and configuration for a Free Gui
           ticketsMaxTypesPerPanel: 1,
           platformLinkMaxLinks: 100,
           managedMessagesMax: 3,
-          messageTemplatesMax: 3,
           evidenceVaultMaxRecords: 30,
           r2MaxBytes: 104857600,
           paidFeatures: false,
@@ -918,9 +915,6 @@ test("loadManagedMessagesRoute owns the page's initial Guild resources", async (
     if (url.startsWith("/admin/api/managed-messages?")) {
       return Response.json({ guildId: "guild-1", messages: [], drafts: [] });
     }
-    if (url.startsWith("/admin/api/message-templates?")) {
-      return Response.json({ guildId: "guild-1", templates: [] });
-    }
     throw new Error(`Unexpected request: ${url}`);
   }) as typeof fetch;
 
@@ -933,7 +927,7 @@ test("loadManagedMessagesRoute owns the page's initial Guild resources", async (
     assert.deepEqual(result.data.resources.textChannels, [{ id: "channel-1", name: "rules" }]);
     assert.deepEqual(result.data.resources.roles, [{ id: "role-1", name: "Announcements" }]);
     assert.equal(result.data.canWrite, true);
-    assert.equal(requests.length, 5);
+    assert.equal(requests.length, 4);
     assert.deepEqual(
       requests
         .map((request) => new URL(request, "https://example.test"))
@@ -948,7 +942,6 @@ test("loadManagedMessagesRoute owns the page's initial Guild resources", async (
         "/admin/api/managed-messages",
         "/admin/api/managed-messages/capabilities",
         "/admin/api/managed-messages/resources",
-        "/admin/api/message-templates",
       ],
     );
   } finally {
@@ -994,9 +987,6 @@ test("loadManagedMessagesRoute loads Premium Plus entitlement without a workspac
     }
     if (url.startsWith("/admin/api/managed-messages?")) {
       return Response.json({ guildId: "guild-1", messages: [], drafts: [] });
-    }
-    if (url.startsWith("/admin/api/message-templates?")) {
-      return Response.json({ guildId: "guild-1", templates: [] });
     }
     throw new Error(`Unexpected request: ${url}`);
   }) as typeof fetch;

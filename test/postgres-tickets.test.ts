@@ -7,12 +7,7 @@ import {
   openTicket,
 } from "../src/services/tickets/open-ticket";
 import type { TicketServiceOptions } from "../src/services/ticket-service";
-import type {
-  TicketInstance,
-  TicketPanelConfig,
-  TicketTemplateReply,
-  TicketTypeConfig,
-} from "../src/types";
+import type { TicketInstance, TicketPanelConfig, TicketTypeConfig } from "../src/types";
 import { withFreshPostgres } from "./support/postgres";
 
 const postgresOnly = {
@@ -783,47 +778,6 @@ test(
           staffMessageId: "staff-message",
         }),
         null,
-      );
-
-      const reply: TicketTemplateReply = {
-        interactionId: "interaction-1",
-        guildId: GUILD,
-        ticketChannelId: "ticket-channel",
-        templateId: "template-1",
-        templateInternalName: "Welcome",
-        staffUserId: "staff-1",
-        botMessageId: null,
-        status: "pending",
-        createdAtMs: 100,
-      };
-      const replyClaims = await Promise.all([
-        store.claimTicketTemplateReply(reply),
-        store.claimTicketTemplateReply(reply),
-      ]);
-      assert.equal(replyClaims.filter(Boolean).length, 1);
-      assert.equal(await store.claimTicketTemplateReply(reply), false);
-      await store.completeTicketTemplateReply({
-        interactionId: reply.interactionId,
-        botMessageId: "bot-reply",
-      });
-      assert.deepEqual(await store.listTicketTemplateReplies(GUILD, "ticket-channel"), [
-        { ...reply, botMessageId: "bot-reply", status: "sent" },
-      ]);
-      await store.releaseTicketTemplateReply(reply.interactionId);
-      assert.equal((await store.listTicketTemplateReplies(GUILD, "ticket-channel")).length, 1);
-      const released: TicketTemplateReply = {
-        ...reply,
-        interactionId: "interaction-2",
-        createdAtMs: 200,
-      };
-      assert.equal(await store.claimTicketTemplateReply(released), true);
-      await store.releaseTicketTemplateReply(released.interactionId);
-      assert.equal(await store.claimTicketTemplateReply(released), true);
-      assert.deepEqual(
-        (await store.listTicketTemplateReplies(GUILD, "ticket-channel")).map(
-          (entry) => entry.interactionId,
-        ),
-        ["interaction-2", "interaction-1"],
       );
     });
   },

@@ -267,21 +267,6 @@ test("extractCommandInvocation parses /ticket history with an optional member", 
   );
 });
 
-test("extractCommandInvocation parses /ticket reply with a Message Template", () => {
-  assert.deepEqual(
-    extractCommandInvocation({
-      type: 2,
-      data: {
-        name: "ticket",
-        options: [
-          { name: "reply", type: 1, options: [{ name: "template", type: 3, value: "template-1" }] },
-        ],
-      },
-    }),
-    { commandName: "ticket", subcommandName: "reply", templateId: "template-1" },
-  );
-});
-
 test("extractCommandInvocation rejects unknown commands and subcommands", () => {
   const bogusSub = {
     data: {
@@ -570,20 +555,6 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
               name: "user",
               description: "Member to look up (defaults to this ticket's opener)",
               required: false,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "reply",
-          description: "Preview and send a saved Message Template",
-          options: [
-            {
-              type: 3,
-              name: "template",
-              description: "Message Template to send",
-              required: true,
-              autocomplete: true,
             },
           ],
         },

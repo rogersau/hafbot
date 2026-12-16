@@ -17,7 +17,6 @@ import { createPostgresDiscordAccountStore } from "../runtime/postgres/postgres-
 import { createPostgresWorkspaceStore } from "../runtime/postgres/postgres-workspace-store";
 
 import { parseFeatureFlags } from "../runtime/features";
-import { resolveWhiteLabelBotToken } from "../runtime/white-label-bot-token";
 
 import { getGuildEntitlementLimits } from "../types";
 import { parseAiTranscriptSummarizerEnv } from "../services/tickets/ai-transcript-summarizer-env";
@@ -158,15 +157,12 @@ export function createNodeApplicationContext(
   const botDefenseStore = stores.botDefense;
   const mentionProtectionStore = stores.mentionProtection;
   const guildAuditLogStore = stores.guildAuditLog;
-  const whiteLabelBotStore = stores.whiteLabelBots;
   const banCaseStore = stores.banCases;
   const memberVerificationStore = stores.memberVerification;
   const managedMessageStore = stores.managedMessages;
-  const messageTemplateStore = stores.messageTemplates;
   const guildServiceSuspensionStore = stores.guildServiceSuspensions;
   const featureSetupStore = stores.featureSetup;
   const operationalIncidentStore = stores.operationalIncidents;
-  const adminFeedbackStore = stores.adminFeedback;
   const oneTimeTokenStore = stores.oneTimeTokens;
   const knownGuildStore = stores.knownGuilds;
   const blocklistStore = stores.blocklist;
@@ -197,12 +193,6 @@ export function createNodeApplicationContext(
     ? createEvidenceMediaCapability(env.EVIDENCE_MEDIA_SIGNING_SECRET)
     : undefined;
   const context: RuntimeAppContext = {
-    resolveGuildBotIdentity: async (guildId) => {
-      const bot = await whiteLabelBotStore.readWhiteLabelBot(guildId);
-      return bot?.status === "active"
-        ? { token: resolveWhiteLabelBotToken(env, bot.tokenSecretRef), userId: bot.botUserId }
-        : { token: env.DISCORD_BOT_TOKEN, userId: env.BOT_USER_ID };
-    },
     landingPriceCatalog: billing?.landingPriceCatalog,
     billingWebhookHandler: billing?.webhookHandler,
     commerceWebhookHandler: commerce?.webhookHandler,
@@ -220,12 +210,7 @@ export function createNodeApplicationContext(
     repairBotDefenseQueueDeliveries: () =>
       repairStrandedBotFlagQueueMessages({
         store: botDefenseStore,
-        resolveBotToken: async (guildId) => {
-          const bot = await whiteLabelBotStore.readWhiteLabelBot(guildId);
-          return bot?.status === "active"
-            ? resolveWhiteLabelBotToken(env, bot.tokenSecretRef)
-            : env.DISCORD_BOT_TOKEN;
-        },
+        resolveBotToken: async () => env.DISCORD_BOT_TOKEN,
         componentIdSigningSecret: normalizeOptionalString(env.COMPONENT_ID_SIGNING_SECRET),
         componentIdPreviousSigningSecret: normalizeOptionalString(
           env.COMPONENT_ID_PREVIOUS_SIGNING_SECRET,
@@ -248,7 +233,6 @@ export function createNodeApplicationContext(
       : undefined,
     discordPublicKey: assertValidDiscordPublicKey(env.DISCORD_PUBLIC_KEY),
     discordBotToken: env.DISCORD_BOT_TOKEN,
-    opsFeedbackChannelId: env.OPS_FEEDBACK_CHANNEL_ID,
     workerVersion: env.releaseVersion ?? "development",
     environment: env.STAGING_MODE === "true" ? "staging" : "production",
     discordBotUserId: env.BOT_USER_ID,
@@ -298,17 +282,14 @@ export function createNodeApplicationContext(
       botDefense: botDefenseStore,
       mentionProtection: mentionProtectionStore,
       guildAuditLog: guildAuditLogStore,
-      whiteLabelBots: whiteLabelBotStore,
       knownGuilds: knownGuildStore,
       userPreferences: userPreferencesStore,
       banCases: banCaseStore,
       memberVerification: memberVerificationStore,
       managedMessages: managedMessageStore,
-      messageTemplates: messageTemplateStore,
       guildServiceSuspensions: guildServiceSuspensionStore,
       featureSetup: featureSetupStore,
       operationalIncidents: operationalIncidentStore,
-      adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,
     },
     steamWebApiKey,

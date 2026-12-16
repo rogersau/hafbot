@@ -18,18 +18,15 @@ import { createSqliteManagedMessageStore } from "./sqlite/runtime/sqlite-managed
 import { createSqliteMarketplaceStore } from "./sqlite/runtime/sqlite-marketplace-store";
 import { createSqliteMemberVerificationStore } from "./sqlite/runtime/sqlite-member-verification-store";
 import { createSqliteMentionProtectionStore } from "./sqlite/runtime/sqlite-mention-protection-store";
-import { createSqliteMessageTemplateStore } from "./sqlite/runtime/sqlite-message-template-store";
 import { createSqlitePlatformLinkStore } from "./sqlite/runtime/sqlite-platform-link-store";
 import { createSqlitePlayerCountStore } from "./sqlite/runtime/sqlite-player-count-store";
 import { createSqliteReactionLimitStore } from "./sqlite/runtime/sqlite-reaction-limit-store";
 import { createSqliteReactionRoleStore } from "./sqlite/runtime/sqlite-reaction-role-store";
-import { createSqliteAdminFeedbackStore } from "./sqlite/runtime/sqlite-admin-feedback-store";
 import { createSqliteOperationalIncidentStore } from "./sqlite/runtime/sqlite-operational-incident-store";
 import { createSqliteTicketStore } from "./sqlite/runtime/sqlite-ticket-store";
 import { createSqliteTimedRoleStore } from "./sqlite/runtime/sqlite-timed-role-store";
 import { createSqliteUserPreferencesStore } from "./sqlite/runtime/sqlite-user-preferences-store";
 import { createSqliteWebhookProxyStore } from "./sqlite/runtime/sqlite-webhook-proxy-store";
-import { createSqliteWhiteLabelBotStore } from "./sqlite/runtime/sqlite-white-label-bot-store";
 import { createSqliteOneTimeTokenStore } from "./sqlite/runtime/sqlite-one-time-token-store";
 import type { TestDatabase } from "./sqlite-d1-database";
 import { SqliteD1Database } from "./sqlite-d1-database";
@@ -78,15 +75,12 @@ export function createProductionRuntimeStores(
     mentionProtection: createSqliteMentionProtectionStore(d1),
     userPreferences: createSqliteUserPreferencesStore(d1),
     guildAuditLog: createSqliteGuildAuditLogStore(d1),
-    whiteLabelBots: createSqliteWhiteLabelBotStore(d1),
     banCases: createSqliteBanCaseStore(d1),
     memberVerification: createSqliteMemberVerificationStore(d1),
     managedMessages: createSqliteManagedMessageStore(d1),
-    messageTemplates: createSqliteMessageTemplateStore(d1),
     guildServiceSuspensions: createSqliteGuildServiceSuspensionStore(d1),
     featureSetup: createSqliteFeatureSetupStore(d1),
     operationalIncidents: createSqliteOperationalIncidentStore(d1),
-    adminFeedback: createSqliteAdminFeedbackStore(d1),
     oneTimeTokens: createSqliteOneTimeTokenStore(d1),
     ...options.overrides,
   };

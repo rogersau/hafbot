@@ -52,7 +52,6 @@ import {
 import { ManagedMessageService } from "../services/managed-message-service";
 import { ManagedMediaService } from "../managed-media";
 import type { PublicManagedMediaStore } from "../managed-media";
-import { MessageTemplateService } from "../services/message-template-service";
 import {
   WebhookProxyService,
   type WebhookProxyConfigCache,
@@ -81,7 +80,6 @@ import {
   getCachedGuildTicketResources,
   getCoalescedGuildTicketResources,
 } from "./admin-discord-cache";
-import type { WhiteLabelBotStore } from "./contracts";
 import { GuildServicePolicy } from "./guild-service-policy";
 import type { GatewayService } from "../services/gateway-service";
 import {
@@ -113,7 +111,6 @@ export interface ServiceFactory {
   memberVerificationService: MemberVerificationService;
   managedMessageService: ManagedMessageService;
   managedMediaService: ManagedMediaService;
-  messageTemplateService?: MessageTemplateService;
   operationalIncidentService: OperationalIncidentService;
   ticketPanelService: ReturnType<typeof createTicketPanelService>;
   ticketLifecycle: ReturnType<typeof createTicketLifecycle>;
@@ -144,7 +141,6 @@ export interface ServiceFactoryOptions {
   steamLinkAvailable?: boolean;
   waitUntil?: (promise: Promise<unknown>) => void;
   playerCountStreakReportedStore?: PlayerCountStreakReportedStore;
-  whiteLabelBotStore?: WhiteLabelBotStore;
   publicWebhookSourceCaches?: {
     webhookProxy: WebhookProxyConfigCache;
     banCase: BanCaseSourceCache;
@@ -161,7 +157,7 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
     );
   const guildServicePolicy = new GuildServicePolicy(options.stores.guildServiceSuspensions);
   const evidenceViewCooldownCache = createJsonCache<{ expiresAtMs: number }>(options.discordCache);
-  const brandingResolver = createGuildBrandingResolver(options.whiteLabelBotStore);
+  const brandingResolver = createGuildBrandingResolver();
   const discordMessages = {
     createChannelMessage: (channelId: string, body: Parameters<typeof createChannelMessage>[1]) =>
       signSensitiveMessageComponentIds(body, options.componentIdSigner).then((signed) =>
@@ -235,7 +231,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       tickets: options.stores.tickets,
       blocklist: options.stores.blocklist,
       entitlements: options.stores.guildEntitlements,
-      messageTemplates: options.stores.messageTemplates,
       recoveryQueue: options.ticketRecoveryQueue,
       productAnalytics: options.productAnalytics,
     }),
@@ -544,16 +539,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       managedMedia: options.publicManagedMedia,
     }),
     managedMediaService: new ManagedMediaService(options.publicManagedMedia),
-    ...(options.stores.messageTemplates
-      ? {
-          messageTemplateService: new MessageTemplateService({
-            store: options.stores.messageTemplates,
-            guildEntitlements: options.stores.guildEntitlements,
-            guildAuditLog: options.stores.guildAuditLog,
-            discordBotToken: options.discordBotToken,
-          }),
-        }
-      : {}),
   };
 }
 

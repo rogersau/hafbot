@@ -32,7 +32,6 @@ export type RuntimeAppContext = Omit<
   | "gateway"
   | "stores"
   | "features"
-  | "resolveGuildBotIdentity"
   | "reportOperationalEvent"
   | "productAnalytics"
   | "guildDiscoveryService"
@@ -41,7 +40,6 @@ export type RuntimeAppContext = Omit<
   | "waitUntil"
   | "publicWebhookSourceCaches"
 > & {
-  resolveGuildBotIdentity: NonNullable<RuntimeAppOptions["resolveGuildBotIdentity"]>;
   stores: RuntimeContextStores;
   features: FeatureFlags;
 };

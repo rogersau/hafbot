@@ -31,18 +31,15 @@ import { repairStrandedBotFlagQueueMessages } from "../../../../src/services/bot
 import { createSqliteMentionProtectionStore } from "./sqlite-mention-protection-store";
 import { createSqliteReactionRoleStore } from "./sqlite-reaction-role-store";
 import { createSqliteGuildAuditLogStore } from "./sqlite-guild-audit-log-store";
-import { createSqliteWhiteLabelBotStore } from "./sqlite-white-label-bot-store";
 import { createSqliteGuildR2ObjectStore } from "./sqlite-guild-r2-object-store";
 import { createSqliteBanCaseStore } from "./sqlite-ban-case-store";
 import { createSqliteKnownGuildStore } from "./sqlite-known-guild-store";
 import { createSqliteMemberVerificationStore } from "./sqlite-member-verification-store";
 import { createSqliteManagedMessageStore } from "./sqlite-managed-message-store";
 import { createSqlitePublicManagedMediaStore } from "./sqlite-public-managed-media-store";
-import { createSqliteMessageTemplateStore } from "./sqlite-message-template-store";
 import { createSqliteGuildServiceSuspensionStore } from "./sqlite-guild-service-suspension-store";
 import { createSqliteFeatureSetupStore } from "./sqlite-feature-setup-store";
 import { createSqliteOperationalIncidentStore } from "./sqlite-operational-incident-store";
-import { createSqliteAdminFeedbackStore } from "./sqlite-admin-feedback-store";
 import { createSqliteOneTimeTokenStore } from "./sqlite-one-time-token-store";
 import { createSqliteDiscordAccountStore } from "./sqlite-discord-account-store";
 import { createSqliteUserPreferencesStore } from "./sqlite-user-preferences-store";
@@ -77,7 +74,6 @@ import type { FeatureFlags } from "../../../../src/runtime/features";
 import type { WorkspaceStore } from "../../../../src/runtime/workspace-store";
 import { createEffectiveGuildPlanStore } from "../../../../src/runtime/effective-guild-plan";
 import { composeApplicationServices } from "../../../../src/runtime/service-composition";
-import { resolveWhiteLabelBotToken } from "../../../../src/runtime/white-label-bot-token";
 import type { ApplicationServices } from "../../../../src/runtime/app-types";
 import { createOperationalReporter } from "../../../../src/observability/operational-reporter";
 import type { PlayerCountStreakReportedStore } from "../../../../src/services/player-count-service";
@@ -130,7 +126,6 @@ const customerAuthCache = new WeakMap<D1Database, CustomerAuthCacheEntry>();
 
 export interface RuntimeAppContext {
   communityTools?: import("../../../../src/community-tools/service").CommunityToolsService;
-  resolveGuildBotIdentity?: RuntimeAppOptions["resolveGuildBotIdentity"];
   database: HafDatabaseCapability;
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;
   commerceWebhookHandler?: (request: Request) => Promise<Response | null>;
@@ -161,7 +156,6 @@ export interface RuntimeAppContext {
   landingPriceCatalog?: import("../../../../src/runtime/billing/landing-catalog").LandingPriceCatalog;
   discordPublicKey: string;
   discordBotToken: string;
-  opsFeedbackChannelId?: string;
   workerVersion?: string;
   environment?: string;
   discordBotUserId?: string;
@@ -298,18 +292,15 @@ export function createSqliteContext(
   const mentionProtectionStore =
     stores.mentionProtection ?? createSqliteMentionProtectionStore(hafDb);
   const guildAuditLogStore = stores.guildAuditLog ?? createSqliteGuildAuditLogStore(hafDb);
-  const whiteLabelBotStore = stores.whiteLabelBots ?? createSqliteWhiteLabelBotStore(hafDb);
   const banCaseStore = stores.banCases ?? createSqliteBanCaseStore(hafDb);
   const memberVerificationStore =
     stores.memberVerification ?? createSqliteMemberVerificationStore(hafDb);
   const managedMessageStore = stores.managedMessages ?? createSqliteManagedMessageStore(hafDb);
-  const messageTemplateStore = stores.messageTemplates ?? createSqliteMessageTemplateStore(hafDb);
   const guildServiceSuspensionStore =
     stores.guildServiceSuspensions ?? createSqliteGuildServiceSuspensionStore(hafDb);
   const featureSetupStore = stores.featureSetup ?? createSqliteFeatureSetupStore(hafDb);
   const operationalIncidentStore =
     stores.operationalIncidents ?? createSqliteOperationalIncidentStore(hafDb);
-  const adminFeedbackStore = stores.adminFeedback ?? createSqliteAdminFeedbackStore(hafDb);
   const oneTimeTokenStore = stores.oneTimeTokens ?? createSqliteOneTimeTokenStore(hafDb);
   const knownGuildStore = stores.knownGuilds ?? createSqliteKnownGuildStore(hafDb);
   const blocklistStore = stores.blocklist ?? createSqliteBlocklistStore(hafDb, env.BOT_USER_ID);
@@ -331,8 +322,6 @@ export function createSqliteContext(
     enabled: isEnabled(env.GATEWAY_ENABLED),
     standardBotToken: env.DISCORD_BOT_TOKEN,
     gatewayNamespace: env.GATEWAY_SESSION_DO,
-    whiteLabelBots: whiteLabelBotStore,
-    resolveToken: async (secretRef) => resolveWhiteLabelBotToken(env, secretRef),
   });
   const steamWebApiKey = normalizeOptionalString(env.STEAM_WEB_API_KEY);
   const xboxOAuthClientId = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_ID);
@@ -482,12 +471,6 @@ export function createSqliteContext(
     ? createEvidenceMediaCapability(env.EVIDENCE_MEDIA_SIGNING_SECRET)
     : undefined;
   const context: Omit<RuntimeAppContext, "services"> = {
-    resolveGuildBotIdentity: async (guildId) => {
-      const bot = await whiteLabelBotStore.readWhiteLabelBot(guildId);
-      return bot?.status === "active"
-        ? { token: resolveWhiteLabelBotToken(env, bot.tokenSecretRef), userId: bot.botUserId }
-        : { token: env.DISCORD_BOT_TOKEN, userId: env.BOT_USER_ID };
-    },
     database,
     landingPriceCatalog: billing?.landingPriceCatalog,
     billingWebhookHandler: billing?.webhookHandler,
@@ -506,12 +489,7 @@ export function createSqliteContext(
     repairBotDefenseQueueDeliveries: () =>
       repairStrandedBotFlagQueueMessages({
         store: botDefenseStore,
-        resolveBotToken: async (guildId) => {
-          const bot = await whiteLabelBotStore.readWhiteLabelBot(guildId);
-          return bot?.status === "active"
-            ? resolveWhiteLabelBotToken(env, bot.tokenSecretRef)
-            : env.DISCORD_BOT_TOKEN;
-        },
+        resolveBotToken: async () => env.DISCORD_BOT_TOKEN,
         componentIdSigningSecret: normalizeOptionalString(env.COMPONENT_ID_SIGNING_SECRET),
         componentIdPreviousSigningSecret: normalizeOptionalString(
           env.COMPONENT_ID_PREVIOUS_SIGNING_SECRET,
@@ -534,7 +512,6 @@ export function createSqliteContext(
       : undefined,
     discordPublicKey: assertValidDiscordPublicKey(env.DISCORD_PUBLIC_KEY),
     discordBotToken: env.DISCORD_BOT_TOKEN,
-    opsFeedbackChannelId: env.OPS_FEEDBACK_CHANNEL_ID,
     workerVersion: env.WORKER_VERSION?.tag ?? env.WORKER_VERSION?.id ?? "unknown",
     environment: env.STAGING_MODE === "true" ? "staging" : "production",
     discordBotUserId: env.BOT_USER_ID,
@@ -589,17 +566,14 @@ export function createSqliteContext(
       botDefense: botDefenseStore,
       mentionProtection: mentionProtectionStore,
       guildAuditLog: guildAuditLogStore,
-      whiteLabelBots: whiteLabelBotStore,
       knownGuilds: knownGuildStore,
       userPreferences: userPreferencesStore,
       banCases: banCaseStore,
       memberVerification: memberVerificationStore,
       managedMessages: managedMessageStore,
-      messageTemplates: messageTemplateStore,
       guildServiceSuspensions: guildServiceSuspensionStore,
       featureSetup: featureSetupStore,
       operationalIncidents: operationalIncidentStore,
-      adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,
     },
     steamWebApiKey,

@@ -781,28 +781,6 @@ export const ticketStaffMessages = pgTable(
   ],
 );
 
-export const ticketTemplateReplies = pgTable(
-  "ticket_template_replies",
-  {
-    interactionId: text("interaction_id").primaryKey().notNull(),
-    guildId: text("guild_id").notNull(),
-    ticketChannelId: text("ticket_channel_id").notNull(),
-    templateId: text("template_id").notNull(),
-    templateInternalName: text("template_internal_name").notNull(),
-    staffUserId: text("staff_user_id").notNull(),
-    botMessageId: text("bot_message_id"),
-    status: text("status").notNull().default("pending"),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-  },
-  (table) => [
-    index("ticket_template_replies_by_ticket").on(
-      table.guildId,
-      table.ticketChannelId,
-      sql`${table.createdAtMs} DESC`,
-    ),
-  ],
-);
-
 export const ticketCounters = pgTable("ticket_counters", {
   guildId: text("guild_id").primaryKey().notNull(),
   nextTicketNumber: bigInteger("next_ticket_number").notNull(),
@@ -1270,25 +1248,6 @@ export const guildEntitlements = pgTable("guild_entitlements", {
   updatedAtMs: bigInteger("updated_at_ms").notNull(),
 });
 
-export const whiteLabelBots = pgTable(
-  "white_label_bots",
-  {
-    guildId: text("guild_id").notNull(),
-    applicationId: text("application_id").notNull(),
-    botUserId: text("bot_user_id").notNull(),
-    displayName: text("display_name").notNull(),
-    brandFooterText: text("brand_footer_text"),
-    status: text("status").notNull(),
-    tokenSecretRef: text("token_secret_ref").notNull(),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.botUserId] }),
-    index("white_label_bots_guild_idx").on(table.guildId),
-  ],
-);
-
 export const knownGuilds = pgTable("known_guilds", {
   guildId: text("guild_id").primaryKey().notNull(),
   name: text("name").notNull(),
@@ -1624,25 +1583,6 @@ export const managedMessageMediaRefs = pgTable(
   ],
 );
 
-export const messageTemplates = pgTable(
-  "message_templates",
-  {
-    id: text("id").primaryKey().notNull(),
-    guildId: text("guild_id").notNull(),
-    internalName: text("internal_name").notNull(),
-    embedsJson: text("embeds_json").notNull(),
-    availableForTicketReplies: integerBoolean("available_for_ticket_replies")
-      .notNull()
-      .default(false),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-  },
-  (table) => [
-    uniqueIndex("message_templates_by_guild_name").on(table.guildId, table.internalName),
-    index("message_templates_by_guild_updated").on(table.guildId, sql`${table.updatedAtMs} DESC`),
-  ],
-);
-
 export const managedMessageAuditOutbox = pgTable(
   "managed_message_audit_outbox",
   {
@@ -1776,39 +1716,6 @@ export const featureSetupResolutions = pgTable(
   (table) => [
     primaryKey({ columns: [table.runId, table.dependencyKey] }),
     index("feature_setup_resolutions_by_resource").on(table.resourceId),
-  ],
-);
-
-export const adminFeedback = pgTable(
-  "admin_feedback",
-  {
-    id: text("id").primaryKey().notNull(),
-    reference: text("reference").notNull(),
-    category: text("category").notNull(),
-    summary: text("summary").notNull(),
-    description: text("description").notNull(),
-    reporterUserId: text("reporter_user_id").notNull(),
-    guildId: text("guild_id"),
-    workspaceId: text("workspace_id"),
-    route: text("route").notNull(),
-    pageLabel: text("page_label"),
-    correlationId: text("correlation_id"),
-    errorCode: text("error_code"),
-    rayId: text("ray_id"),
-    workerVersion: text("worker_version").notNull(),
-    environment: text("environment").notNull(),
-    diagnosticsIncluded: integerBoolean("diagnostics_included").notNull(),
-    browser: text("browser"),
-    os: text("os"),
-    notificationState: text("notification_state").notNull().default("pending"),
-    notificationErrorCode: text("notification_error_code"),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-  },
-  (table) => [
-    uniqueIndex("admin_feedback_reference_unique").on(table.reference),
-    index("admin_feedback_reporter_created").on(table.reporterUserId, table.createdAtMs),
-    index("admin_feedback_created").on(table.createdAtMs),
-    index("admin_feedback_notification_state").on(table.notificationState),
   ],
 );
 

@@ -13,10 +13,8 @@ import { createPostgresGuildEntitlementStore } from "../src/runtime/postgres/pos
 import { createPostgresManagedMessageStore } from "../src/runtime/postgres/postgres-managed-message-store";
 import { createPostgresMarketplaceStore } from "../src/runtime/postgres/postgres-marketplace-store";
 import { createPostgresMemberVerificationStore } from "../src/runtime/postgres/postgres-member-verification-store";
-import { createPostgresMessageTemplateStore } from "../src/runtime/postgres/postgres-message-template-store";
 import { createPostgresOneTimeTokenStore } from "../src/runtime/postgres/postgres-one-time-token-store";
 import { createPostgresTicketTranscriptCapabilityStore } from "../src/runtime/postgres/postgres-ticket-transcript-capability-store";
-import { createPostgresWhiteLabelBotStore } from "../src/runtime/postgres/postgres-white-label-bot-store";
 import { DEFAULT_MARKETPLACE_NOTICE_EMBED } from "../src/marketplace-config";
 import type { CommerceFinancialAction } from "../src/commerce/financial-operations";
 import { withFreshPostgres } from "./support/postgres";
@@ -366,29 +364,12 @@ test(
         await capabilities.deleteRetentionExpired({ objectId: "obj-1", nowMs: 6_000 }),
         true,
       );
-
-      // 3. White-label bot store
-      const bots = createPostgresWhiteLabelBotStore(database);
-      await bots.upsertWhiteLabelBot({
-        guildId: "guild-1",
-        applicationId: "app-1",
-        botUserId: "bot-1",
-        displayName: "Guild Bot",
-        brandFooterText: "Powered by Guild",
-        status: "active",
-        tokenSecretRef: "ref-1",
-        createdAtMs: 1_000,
-        updatedAtMs: 1_000,
-      });
-      assert.equal((await bots.readWhiteLabelBot("guild-1"))?.displayName, "Guild Bot");
-      // Active query joins billing_guild_assignments + billing_subscriptions (premium_plus)
-      assert.deepEqual(await bots.listActiveWhiteLabelBots(), []);
     });
   },
 );
 
 test(
-  "PostgreSQL feature stores (revisions, managed messages, templates, verification, ban cases, marketplace, setup) persist and isolate by Guild",
+  "PostgreSQL feature stores (revisions, managed messages, verification, ban cases, marketplace, setup) persist and isolate by Guild",
   postgresOnly,
   async () => {
     await withFreshPostgres(async (database) => {
@@ -472,22 +453,6 @@ test(
       assert.equal(await managed.readById("guild-2", "msg-1"), null);
       await managed.markMissingByCanonicalMessage("guild-1", "chan-1", "discord-msg-1", 2_000);
       assert.equal((await managed.readById("guild-1", "msg-1"))?.status, "missing");
-
-      const templates = createPostgresMessageTemplateStore(database);
-      await templates.upsert({
-        id: "tpl-1",
-        guildId: "guild-1",
-        internalName: "Greeting",
-        embeds: [{ title: "Hi", description: "Welcome", fields: [] }],
-        availableForTicketReplies: true,
-        createdAtMs: 1_000,
-        updatedAtMs: 1_000,
-      });
-      assert.equal((await templates.listTicketReplyTemplates("guild-1")).length, 1);
-      await templates.delete("guild-2", "tpl-1");
-      assert.equal(await templates.countByGuild("guild-1"), 1);
-      await templates.delete("guild-1", "tpl-1");
-      assert.equal(await templates.countByGuild("guild-1"), 0);
 
       // 3. Member verification store (atomic attempt claim + config/state)
       const verification = createPostgresMemberVerificationStore(database);

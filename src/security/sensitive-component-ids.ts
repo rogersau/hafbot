@@ -12,7 +12,6 @@ const ACTOR_BOUND_PURPOSES = new Set<ComponentIdPurpose>([
   "lfg-close-cancel",
   "ticket-close-confirm",
   "ticket-close-decline",
-  "ticket-template-reply",
 ]);
 
 export interface SensitiveComponentIdContext {
@@ -34,7 +33,6 @@ export function sensitiveComponentPurpose(customId: string): ComponentIdPurpose 
   if (customId.startsWith("ticket:close-request:")) return "ticket-close-request";
   if (customId.startsWith("ticket:close-confirm:")) return "ticket-close-confirm";
   if (customId.startsWith("ticket:close-decline:")) return "ticket-close-decline";
-  if (customId.startsWith("ticket:template-reply:")) return "ticket-template-reply";
   if (customId.startsWith("member_verification_verify:")) {
     return "member-verification-panel";
   }
@@ -82,9 +80,7 @@ export async function signSensitiveComponentId(
     customId: compactSignedPayload(customId, purpose),
     guildId,
     actorUserId,
-    ...(context.expiresAtMs &&
-    isActorBoundSensitiveComponentId(purpose) &&
-    purpose !== "ticket-template-reply"
+    ...(context.expiresAtMs && isActorBoundSensitiveComponentId(purpose)
       ? { expiresAtMs: context.expiresAtMs }
       : {}),
   });
@@ -167,12 +163,7 @@ function compactSignedPayload(customId: string, purpose: ComponentIdPurpose): st
     const prefix = `lfg:${purpose === "lfg-application-accept" ? "application-accept" : "application-reject"}:`;
     return customId.startsWith(prefix) ? `~${customId.slice(prefix.length)}` : customId;
   }
-  if (purpose !== "ticket-template-reply") return customId;
-  const prefix = "ticket:template-reply:";
-  const [channelId, templateId, updatedAtMs] = customId.slice(prefix.length).split(":");
-  const revision = Number(updatedAtMs);
-  if (!channelId || !templateId || !Number.isSafeInteger(revision)) return customId;
-  return `${prefix}${channelId}:${templateId}:~${revision.toString(36)}`;
+  return customId;
 }
 
 function restoreSignedPayload(customId: string, purpose: ComponentIdPurpose): string {
@@ -182,14 +173,7 @@ function restoreSignedPayload(customId: string, purpose: ComponentIdPurpose): st
       purpose === "lfg-application-accept" ? "application-accept" : "application-reject";
     return `lfg:${action}:${customId.slice(1)}`;
   }
-  if (purpose !== "ticket-template-reply") return customId;
-  const prefix = "ticket:template-reply:";
-  const [channelId, templateId, encodedRevision] = customId.slice(prefix.length).split(":");
-  if (!channelId || !templateId || !encodedRevision?.startsWith("~")) return customId;
-  const revision = Number.parseInt(encodedRevision.slice(1), 36);
-  return Number.isSafeInteger(revision)
-    ? `${prefix}${channelId}:${templateId}:${revision}`
-    : customId;
+  return customId;
 }
 
 async function signMessageComponentRow(

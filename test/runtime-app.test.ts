@@ -547,32 +547,6 @@ test("createRuntimeApp filters suspended guild work from scheduled services", as
   assert.deepEqual(calls, []);
 });
 
-test("createRuntimeApp runs bounded 180-day feedback retention and continues after purge failure", async () => {
-  const stores = createRuntimeStoresWithOverrides({});
-  const calls: Array<{ beforeMs: number; limit: number }> = [];
-  const original = stores.adminFeedback!;
-  stores.adminFeedback = {
-    ...original,
-    purgeExpired: async (beforeMs, limit) => {
-      calls.push({ beforeMs, limit });
-      throw new Error("retention unavailable");
-    },
-  };
-  const before = Date.now();
-  const app = createRuntimeApp({
-    discordPublicKey: "a".repeat(64),
-    discordBotToken: "bot-token",
-    stores,
-    gateway: {} as GatewayController,
-    features: { ...ALL_FEATURES_ENABLED, playerCount: false },
-  });
-  await app.runScheduledMaintenance();
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0]?.limit, 100);
-  assert.ok(calls[0]!.beforeMs >= before - 180 * 24 * 60 * 60 * 1000 - 100);
-  assert.ok(calls[0]!.beforeMs <= Date.now() - 180 * 24 * 60 * 60 * 1000);
-});
-
 test("createRuntimeApp purges retained Ticket transcript capabilities and objects", async () => {
   const fixture = createProductionRuntimeStores();
   runtimeStoreFixtures.add(fixture);
@@ -3117,62 +3091,6 @@ test("createRuntimeApp applies Guild-scoped blocklist mutations through customer
   );
   assert.equal(blocklistResponse.status, 200);
   assert.deepEqual(calls, ["blocklist:guild-1:🚫:add"]);
-});
-
-test("createRuntimeApp exposes Message Template admin APIs", async () => {
-  const stores = createRuntimeStoresWithOverrides({});
-  stores.messageTemplates = {
-    async listByGuild(guildId) {
-      return [
-        {
-          id: "template-1",
-          guildId,
-          internalName: "Welcome",
-          embeds: [{ description: "Welcome to the server.", fields: [] }],
-          availableForTicketReplies: true,
-          createdAtMs: 1,
-          updatedAtMs: 1,
-        },
-      ];
-    },
-    async listTicketReplyTemplates() {
-      return [];
-    },
-    async readById() {
-      return null;
-    },
-    async countByGuild() {
-      return 1;
-    },
-    async upsert() {},
-    async delete() {},
-  };
-  const app = createRuntimeApp({
-    discordPublicKey: "a".repeat(64),
-    discordBotToken: "bot-token",
-    verifyDiscordRequest: async () => true,
-    stores,
-    gateway: {} as GatewayController,
-  });
-  const response = await app.fetch(
-    new Request("https://runtime.example/admin/api/message-templates?guildId=guild-1", {}),
-  );
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    guildId: "guild-1",
-    templates: [
-      {
-        id: "template-1",
-        guildId: "guild-1",
-        internalName: "Welcome",
-        embeds: [{ description: "Welcome to the server.", fields: [] }],
-        availableForTicketReplies: true,
-        createdAtMs: 1,
-        updatedAtMs: 1,
-      },
-    ],
-  });
 });
 
 test("createRuntimeApp exposes premium-gated reaction limit config and breach counters", async () => {

@@ -13,7 +13,6 @@ const UNMODELLED_READ_TABLES = new Set([
   "known_guilds",
   "product_analytics_preferences",
   "reaction_limit_configs",
-  "white_label_bots",
 ]);
 
 type LegacyCommunityStoreFetch = (

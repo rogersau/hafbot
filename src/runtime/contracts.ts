@@ -26,7 +26,6 @@ export type { ImageRulesStore } from "./contracts/image-rules-store";
 export type { KnownGuildStore, KnownGuildRecord } from "./contracts/known-guild-store";
 export type { UserPreferencesStore } from "./contracts/user-preferences-store";
 export type { GuildAuditLogStore } from "./contracts/guild-audit-log-store";
-export type { WhiteLabelBotStore } from "./contracts/white-label-bot-store";
 export type { BanCaseStore } from "./contracts/ban-case-store";
 export type { MemberVerificationStore } from "./contracts/member-verification-store";
 export type { BotDefenseStore } from "./contracts/bot-defense-store";
@@ -39,9 +38,7 @@ export type {
   EventTeamRateLimitScope,
 } from "./contracts/event-store";
 export type { ManagedMessageStore } from "./contracts/managed-message-store";
-export type { MessageTemplateStore } from "./contracts/message-template-store";
 export type { OperationalIncidentStore } from "../operations/incidents/store";
-export type { AdminFeedbackStore, AdminFeedbackRecord } from "./contracts/admin-feedback-store";
 export type { OneTimeTokenStore } from "./contracts/one-time-token-store";
 export type {
   GuildServiceSuspension,

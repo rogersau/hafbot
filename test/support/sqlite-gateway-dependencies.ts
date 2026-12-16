@@ -9,7 +9,6 @@ import { createSqliteImageRulesStore } from "./sqlite/runtime/sqlite-image-rules
 
 import type { Env } from "./test-env";
 
-import { createSqliteWhiteLabelBotStore } from "./sqlite/runtime/sqlite-white-label-bot-store";
 import { createSqliteBlocklistStore } from "./sqlite/runtime/sqlite-blocklist-store";
 import { createSqliteGuildAuditLogStore } from "./sqlite/runtime/sqlite-guild-audit-log-store";
 import { createSqliteGuildEntitlementStore } from "./sqlite/runtime/sqlite-guild-entitlement-store";
@@ -32,7 +31,6 @@ import { createGatewayEventOperationStore } from "./sqlite-gateway-operation-sto
 
 export function sqliteGatewayDependencies(env: Env): GatewayEventDependencies {
   const hafDb = env.HAF_DB;
-  const whiteLabelStore = createSqliteWhiteLabelBotStore(hafDb);
   const guildServiceSuspensionStore = createSqliteGuildServiceSuspensionStore(hafDb);
   return {
     stores: {
@@ -58,7 +56,6 @@ export function sqliteGatewayDependencies(env: Env): GatewayEventDependencies {
       }),
       ticket: createSqliteTicketStore(hafDb),
       timedRole: createSqliteTimedRoleStore(hafDb),
-      whiteLabel: whiteLabelStore!,
       webhookCredential: createSqliteWebhookCredentialStore(hafDb),
     },
     operationStore: createGatewayEventOperationStore(hafDb),

@@ -504,27 +504,14 @@ function formatIncidentAge(timestampMs: number): string {
 export function getOverviewAttentionItems(items: OverviewItem[]): OverviewItem[] {
   return items
     .filter(
-      ({ card }) =>
-        !card.locked &&
-        ((card.readiness && ACTIONABLE_READINESS.has(card.readiness)) ||
-          isWhiteLabelBotAttention(card)),
+      ({ card }) => !card.locked && card.readiness && ACTIONABLE_READINESS.has(card.readiness),
     )
     .sort((left, right) => attentionPriority(left.card) - attentionPriority(right.card));
-}
-
-function isWhiteLabelBotAttention(card: AdminGuildOverviewCard) {
-  return (
-    card.id === "white-label-bot" &&
-    card.status === "configured" &&
-    card.detail !== "Active" &&
-    card.detail !== "Decommissioned"
-  );
 }
 
 function attentionPriority(card: AdminGuildOverviewCard) {
   if (card.readiness === "needs_attention") return 0;
   if (card.readiness === "setup_incomplete") return 1;
-  if (isWhiteLabelBotAttention(card)) return 2;
   if (card.readiness === "dormant") return 3;
   return 4;
 }
@@ -786,7 +773,6 @@ const FEATURE_DESCRIPTIONS: Record<string, string> = {
   "player-count": "Display live game server player counts in Discord channels.",
   playercount: "Display live game server player counts in Discord channels.",
   "ban-cases": "Track cross-channel ban cases, reasons, and staff records.",
-  "white-label-bot": "Operate a dedicated branded bot identity for this community.",
 };
 
 function getFeatureDescription(card: AdminGuildOverviewCard): string {

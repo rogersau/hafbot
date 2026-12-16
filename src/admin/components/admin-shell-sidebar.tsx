@@ -1,8 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useRef } from "react";
-
 import { cn } from "../lib/utils";
-import { useAdminFeedback } from "./admin-feedback-dialog";
 import {
   ChevronDownIcon,
   LogOutIcon,
@@ -68,13 +65,10 @@ export function AdminShellAccountMenu({
   const accountMenuId = "admin-account-menu";
   const userName = userProfile.name.trim() || "Admin User";
   const userImage = userProfile.image.trim();
-  const openFeedback = useAdminFeedback();
-  const accountMenuTriggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="min-w-0 flex-1">
       <button
-        ref={accountMenuTriggerRef}
         type="button"
         className={cn("admin-account-trigger w-full", collapsed && "lg:justify-center")}
         aria-haspopup="menu"
@@ -124,19 +118,6 @@ export function AdminShellAccountMenu({
               <ShieldIcon className="h-4 w-4 text-muted-foreground" />
               Billing
             </Link>
-          ) : null}
-          {openFeedback ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={ACCOUNT_MENU_ITEM}
-              onClick={() => {
-                onClose();
-                openFeedback({ returnFocus: accountMenuTriggerRef.current });
-              }}
-            >
-              Send feedback
-            </button>
           ) : null}
           <a
             href="/changelog"

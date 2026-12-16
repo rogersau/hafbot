@@ -18,7 +18,6 @@ const cards = [
   available("bot-defense", "Bot Defense", "/admin/bot-defense"),
   available("player-count", "Player Count", "/admin/playercount"),
   available("ban-cases", "Ban Cases", "/admin/ban-cases"),
-  locked("white-label-bot", "White-Label Bot", ""),
 ];
 
 const overview = {
@@ -281,10 +280,6 @@ function configured(id, label, path, detail) {
 
 function available(id, label, path) {
   return { id, label, path, status: "not-set-up", detail: null, locked: false };
-}
-
-function locked(id, label, path) {
-  return { id, label, path, status: "requires-paid-plan", detail: null, locked: true };
 }
 
 export { commonResponses };

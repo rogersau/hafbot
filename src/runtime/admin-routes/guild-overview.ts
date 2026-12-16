@@ -22,7 +22,6 @@ import type {
   MemberVerificationConfig,
   BanCaseConfig,
   BanCaseSource,
-  WhiteLabelBot,
 } from "../../types";
 import type { PlayerCountServer } from "../../types/player-count";
 import type { PlatformLinkConfig, PlatformLinkPlatform } from "../contracts/platform-link-store";
@@ -65,7 +64,6 @@ export interface GuildOverviewSummaryInput {
   imageRules: ImageRulesConfig | null;
   playerCount: PlayerCountServer[];
   webhooks: WebhookProxyConfig[];
-  whiteLabelBot: WhiteLabelBot | null;
   guildAuditLog: GuildAuditLogConfig | null;
   mentionProtection?: MentionProtectionConfig | null;
   managedMessages?: { messages: ManagedMessage[]; drafts: ManagedMessageDraft[] };
@@ -109,7 +107,6 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "player-count",
   "webhooks",
   "ban-cases",
-  "white-label-bot",
   "guild-audit-log",
 ];
 
@@ -549,21 +546,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
     },
   },
   {
-    id: "white-label-bot",
-    label: "White-Label Bot",
-    path: "",
-    premiumGated: false,
-    summarize: (input) => {
-      if (!input.whiteLabelBot) {
-        return { status: "not-set-up", detail: "No White-Label Bot" };
-      }
-      return {
-        status: "configured",
-        detail: formatWhiteLabelBotStatus(input.whiteLabelBot.status),
-      };
-    },
-  },
-  {
     id: "guild-audit-log",
     label: "Guild Audit Log",
     path: "/admin/audit-log",
@@ -580,21 +562,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
 export const GUILD_OVERVIEW_DEPLOYED_FEATURES = GUILD_OVERVIEW_CARD_DEFINITIONS.filter(
   (definition) => definition.path,
 ).map(({ id, label, path }) => ({ id, label, path }));
-
-function formatWhiteLabelBotStatus(status: WhiteLabelBot["status"]): string {
-  switch (status) {
-    case "pending_install":
-      return "Pending install";
-    case "active":
-      return "Active";
-    case "suspended":
-      return "Suspended";
-    case "decommissioning":
-      return "Decommissioning";
-    case "decommissioned":
-      return "Decommissioned";
-  }
-}
 
 const CARD_DEFINITION_BY_ID = new Map(GUILD_OVERVIEW_CARD_DEFINITIONS.map((def) => [def.id, def]));
 
@@ -617,7 +584,6 @@ const RECOMMENDED_NEXT_STEP_DESCRIPTIONS: Record<string, string> = {
   "member-verification": "Welcome new members with a Verify button and Verified Role.",
   "ban-cases": "Connect ban feeds to staff-worked Ban Case threads.",
   webhooks: "Set up webhook proxies to forward messages to external services.",
-  "white-label-bot": "Configure a white-label Discord bot for this guild.",
   "guild-audit-log": "Configure a channel to receive the guild audit log.",
 };
 
@@ -773,7 +739,6 @@ export function createGuildOverviewAdminRoutes(
           imageRulesConfig,
           playerCountServers,
           webhookProxyConfigs,
-          whiteLabelBot,
           guildAuditLogConfig,
           mentionProtectionConfig,
           managedMessages,
@@ -802,7 +767,6 @@ export function createGuildOverviewAdminRoutes(
           options.stores.imageRules.readConfig(guildId),
           options.stores.playerCount.listPlayerCountServers(guildId),
           options.stores.webhookProxy.listWebhookProxyConfigs(guildId),
-          options.stores.whiteLabelBots.readWhiteLabelBot(guildId),
           options.stores.guildAuditLog.readConfig(guildId),
           options.stores.mentionProtection.readConfig(guildId),
           options.stores.managedMessages?.listByGuild(guildId) ?? Promise.resolve([]),
@@ -858,7 +822,6 @@ export function createGuildOverviewAdminRoutes(
           imageRules: imageRulesConfig,
           playerCount: playerCountServers,
           webhooks: webhookProxyConfigs,
-          whiteLabelBot,
           guildAuditLog: guildAuditLogConfig,
           mentionProtection: mentionProtectionConfig,
           managedMessages: { messages: managedMessages, drafts: managedMessageDrafts },

@@ -374,33 +374,6 @@ CREATE TABLE public."WorkspaceGuildAuditEvent" (
     CONSTRAINT "WorkspaceGuildAuditEvent_action_check" CHECK ((action = ANY (ARRAY['linked'::text, 'unlinked'::text])))
 );
 
-CREATE TABLE public.admin_feedback (
-    id text NOT NULL,
-    reference text NOT NULL,
-    category text NOT NULL,
-    summary text NOT NULL,
-    description text NOT NULL,
-    reporter_user_id text NOT NULL,
-    guild_id text,
-    workspace_id text,
-    route text NOT NULL,
-    correlation_id text,
-    ray_id text,
-    worker_version text NOT NULL,
-    environment text NOT NULL,
-    diagnostics_included bigint NOT NULL,
-    browser text,
-    os text,
-    notification_state text DEFAULT 'pending'::text NOT NULL,
-    notification_error_code text,
-    created_at_ms bigint NOT NULL,
-    page_label text,
-    error_code text,
-    CONSTRAINT admin_feedback_category_check CHECK ((category = ANY (ARRAY['problem'::text, 'suggestion'::text, 'other'::text]))),
-    CONSTRAINT admin_feedback_diagnostics_included_check CHECK ((diagnostics_included = ANY (ARRAY[(0)::bigint, (1)::bigint]))),
-    CONSTRAINT admin_feedback_notification_state_check CHECK ((notification_state = ANY (ARRAY['pending'::text, 'sent'::text, 'failed'::text])))
-);
-
 CREATE TABLE public.app_config (
     key text NOT NULL,
     value text NOT NULL
@@ -1588,13 +1561,6 @@ CREATE TABLE public.configuration_revisions (
 
 
 
-CREATE TABLE public.donor_claims (
-    guild_id text NOT NULL,
-    claimed_by_user_id text NOT NULL,
-    claimed_at_ms bigint NOT NULL,
-    suspended_at_ms bigint
-);
-
 CREATE TABLE public.event_lifecycle_history (
     guild_id text NOT NULL,
     event_id text NOT NULL,
@@ -2402,16 +2368,6 @@ CREATE TABLE public.mention_protection_escalations (
     last_breach_at_ms bigint NOT NULL
 );
 
-CREATE TABLE public.message_templates (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    internal_name text NOT NULL,
-    embeds_json text NOT NULL,
-    available_for_ticket_replies bigint DEFAULT 0 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
-
 CREATE TABLE public.one_time_tokens (
     nonce text NOT NULL,
     expires_at_ms bigint NOT NULL,
@@ -2738,18 +2694,6 @@ CREATE SEQUENCE public.ticket_staff_messages_id_seq
 
 ALTER SEQUENCE public.ticket_staff_messages_id_seq OWNED BY public.ticket_staff_messages.id;
 
-CREATE TABLE public.ticket_template_replies (
-    interaction_id text NOT NULL,
-    guild_id text NOT NULL,
-    ticket_channel_id text NOT NULL,
-    template_id text NOT NULL,
-    template_internal_name text NOT NULL,
-    staff_user_id text NOT NULL,
-    bot_message_id text,
-    status text DEFAULT 'pending'::text NOT NULL,
-    created_at_ms bigint NOT NULL
-);
-
 CREATE TABLE public.ticket_transcript_capabilities (
     object_id text NOT NULL,
     guild_id text NOT NULL,
@@ -2878,18 +2822,6 @@ CREATE TABLE public.webhook_proxy_forward_logs (
     credential_fingerprint text
 );
 
-CREATE TABLE public.white_label_bots (
-    guild_id text NOT NULL,
-    application_id text NOT NULL,
-    bot_user_id text NOT NULL,
-    display_name text NOT NULL,
-    brand_footer_text text,
-    status text NOT NULL,
-    token_secret_ref text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
-
 ALTER TABLE ONLY public.bot_defense_rate_window_events ALTER COLUMN id SET DEFAULT nextval('public.bot_defense_rate_window_events_id_seq'::regclass);
 
 ALTER TABLE ONLY public.ticket_staff_messages ALTER COLUMN id SET DEFAULT nextval('public.ticket_staff_messages_id_seq'::regclass);
@@ -2923,12 +2855,6 @@ ALTER TABLE ONLY public."WorkspaceGuildAuditEvent"
 
 ALTER TABLE ONLY public."WorkspaceGuild"
     ADD CONSTRAINT "WorkspaceGuild_pkey" PRIMARY KEY ("workspaceId", "guildId");
-
-ALTER TABLE ONLY public.admin_feedback
-    ADD CONSTRAINT admin_feedback_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.admin_feedback
-    ADD CONSTRAINT admin_feedback_reference_key UNIQUE (reference);
 
 ALTER TABLE ONLY public.app_config
     ADD CONSTRAINT app_config_pkey PRIMARY KEY (key);
@@ -3271,9 +3197,6 @@ ALTER TABLE ONLY public.configuration_revisions
 
 
 
-ALTER TABLE ONLY public.donor_claims
-    ADD CONSTRAINT donor_claims_pkey PRIMARY KEY (guild_id);
-
 ALTER TABLE ONLY public.event_lifecycle_history
     ADD CONSTRAINT event_lifecycle_history_pkey PRIMARY KEY (guild_id, event_id, history_id);
 
@@ -3487,9 +3410,6 @@ ALTER TABLE ONLY public.mention_protection_configs
 ALTER TABLE ONLY public.mention_protection_escalations
     ADD CONSTRAINT mention_protection_escalations_pkey PRIMARY KEY (guild_id, user_id, protection);
 
-ALTER TABLE ONLY public.message_templates
-    ADD CONSTRAINT message_templates_pkey PRIMARY KEY (id);
-
 ALTER TABLE ONLY public.one_time_tokens
     ADD CONSTRAINT one_time_tokens_pkey PRIMARY KEY (nonce);
 
@@ -3587,9 +3507,6 @@ ALTER TABLE ONLY public.ticket_participants
 ALTER TABLE ONLY public.ticket_staff_messages
     ADD CONSTRAINT ticket_staff_messages_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.ticket_template_replies
-    ADD CONSTRAINT ticket_template_replies_pkey PRIMARY KEY (interaction_id);
-
 ALTER TABLE ONLY public.ticket_transcript_capabilities
     ADD CONSTRAINT ticket_transcript_capabilities_pkey PRIMARY KEY (object_id);
 
@@ -3626,9 +3543,6 @@ ALTER TABLE ONLY public.webhook_proxy_configs
 ALTER TABLE ONLY public.webhook_proxy_forward_logs
     ADD CONSTRAINT webhook_proxy_forward_logs_pkey PRIMARY KEY (guild_id, log_id);
 
-ALTER TABLE ONLY public.white_label_bots
-    ADD CONSTRAINT white_label_bots_pkey PRIMARY KEY (guild_id, bot_user_id);
-
 CREATE UNIQUE INDEX "Organization_slug_key" ON public."Organization" USING btree (slug);
 
 CREATE UNIQUE INDEX "Session_token_key" ON public."Session" USING btree (token);
@@ -3642,12 +3556,6 @@ CREATE INDEX "WorkspaceGuildAuditEvent_guild_time_idx" ON public."WorkspaceGuild
 CREATE INDEX "WorkspaceGuildAuditEvent_workspace_time_idx" ON public."WorkspaceGuildAuditEvent" USING btree ("workspaceId", "occurredAtMs");
 
 CREATE UNIQUE INDEX "WorkspaceGuild_guildId_key" ON public."WorkspaceGuild" USING btree ("guildId");
-
-CREATE INDEX admin_feedback_created ON public.admin_feedback USING btree (created_at_ms);
-
-CREATE INDEX admin_feedback_notification_state ON public.admin_feedback USING btree (notification_state);
-
-CREATE INDEX admin_feedback_reporter_created ON public.admin_feedback USING btree (reporter_user_id, created_at_ms);
 
 
 CREATE INDEX ban_case_sources_by_guild ON public.ban_case_sources USING btree (guild_id, updated_at_ms DESC);
@@ -3815,10 +3723,6 @@ CREATE INDEX configuration_revisions_restored_from_idx ON public.configuration_r
 
 
 
-CREATE INDEX donor_claims_by_suspended_at ON public.donor_claims USING btree (suspended_at_ms);
-
-CREATE INDEX donor_claims_by_user ON public.donor_claims USING btree (claimed_by_user_id);
-
 CREATE INDEX event_lifecycle_history_by_event ON public.event_lifecycle_history USING btree (guild_id, event_id, occurred_at_ms DESC);
 
 CREATE INDEX event_lifecycle_history_retention ON public.event_lifecycle_history USING btree (retention_expires_at_ms);
@@ -3945,10 +3849,6 @@ CREATE INDEX mention_protection_breaches_by_member ON public.mention_protection_
 
 CREATE INDEX mention_protection_burst_by_member_time ON public.mention_protection_burst_events USING btree (guild_id, user_id, message_timestamp_ms);
 
-CREATE UNIQUE INDEX message_templates_by_guild_name ON public.message_templates USING btree (guild_id, internal_name);
-
-CREATE INDEX message_templates_by_guild_updated ON public.message_templates USING btree (guild_id, updated_at_ms DESC);
-
 CREATE INDEX one_time_tokens_expires_at ON public.one_time_tokens USING btree (expires_at_ms);
 
 CREATE INDEX operational_incident_events_incident_created ON public.operational_incident_events USING btree (incident_id, created_at_ms DESC);
@@ -4000,8 +3900,6 @@ CREATE INDEX ticket_participant_events_by_ticket ON public.ticket_participant_ev
 
 CREATE INDEX ticket_participants_by_user ON public.ticket_participants USING btree (guild_id, user_id);
 
-CREATE INDEX ticket_template_replies_by_ticket ON public.ticket_template_replies USING btree (guild_id, ticket_channel_id, created_at_ms DESC);
-
 CREATE UNIQUE INDEX ticket_transcript_capabilities_active_guild_channel ON public.ticket_transcript_capabilities USING btree (guild_id, channel_id) WHERE (discarded_at_ms IS NULL);
 
 CREATE INDEX ticket_transcript_capabilities_retention ON public.ticket_transcript_capabilities USING btree (retention_expires_at_ms);
@@ -4021,8 +3919,6 @@ CREATE INDEX webhook_guard_leases_expiry_idx ON public.webhook_guard_leases USIN
 CREATE INDEX webhook_proxy_configs_by_guild ON public.webhook_proxy_configs USING btree (guild_id, updated_at_ms DESC);
 
 CREATE INDEX webhook_proxy_logs_by_webhook ON public.webhook_proxy_forward_logs USING btree (guild_id, public_id, timestamp_ms DESC);
-
-CREATE INDEX white_label_bots_guild_idx ON public.white_label_bots USING btree (guild_id);
 
 CREATE TRIGGER commerce_connected_accounts_retain_financial_history BEFORE DELETE ON public.commerce_connected_accounts FOR EACH ROW EXECUTE FUNCTION public.haf_retain_connected_account_history();
 

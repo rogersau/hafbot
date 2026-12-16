@@ -135,20 +135,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
           },
         ],
       },
-      {
-        type: 1,
-        name: "reply",
-        description: "Preview and send a saved Message Template",
-        options: [
-          {
-            type: 3,
-            name: "template",
-            description: "Message Template to send",
-            required: true,
-            autocomplete: true,
-          },
-        ],
-      },
     ],
   },
   {

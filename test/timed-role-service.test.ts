@@ -744,11 +744,11 @@ test("TimedRoleService.assignTimedRole sends configured assignment DM", async ()
   assert.deepEqual(dmCalls[0]?.body.allowed_mentions, { parse: [] });
 });
 
-test("TimedRoleService.assignTimedRole resolves White-Label footer text for active guilds", async () => {
+test("TimedRoleService.assignTimedRole resolves footer text for active guilds", async () => {
   const dmCalls: Array<{ userId: string; body: CreateChannelMessageInput }> = [];
   const store = createTimedRoleStore({
     async readTimedRoleConfigRules(guildId, configType) {
-      return guildId === "guild-wl" && configType === "new-member"
+      return guildId === "guild-1" && configType === "new-member"
         ? [
             {
               roleId: "role-1",
@@ -771,12 +771,12 @@ test("TimedRoleService.assignTimedRole resolves White-Label footer text for acti
     async (userId, body) => {
       dmCalls.push({ userId, body });
     },
-    async () => ({ guildName: "White-Label Guild", roleName: "Member" }),
-    async (guildId) => (guildId === "guild-wl" ? "custom-footer.example" : "hafbot.xyz"),
+    async () => ({ guildName: "Custom Guild", roleName: "Member" }),
+    async (guildId) => (guildId === "guild-1" ? "custom-footer.example" : "hafbot.xyz"),
   );
 
   await service.assignTimedRole({
-    guildId: "guild-wl",
+    guildId: "guild-1",
     userId: "user-1",
     roleId: "role-1",
     targetDisplayName: "Member",

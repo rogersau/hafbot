@@ -348,10 +348,8 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       : undefined,
   });
   const handleAdminApiRequest = createAdminApiHandler({
-    resolveGuildBotIdentity: options.resolveGuildBotIdentity,
     stores: options.stores,
     discordBotToken: options.discordBotToken,
-    opsFeedbackChannelId: options.opsFeedbackChannelId,
     workerVersion: options.workerVersion,
     environment: options.environment,
     reportOperationalEvent: operationalReporter,
@@ -546,11 +544,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
           1_000,
         );
       });
-      if (options.stores.adminFeedback?.purgeExpired) {
-        await runTask("Admin feedback retention", () =>
-          options.stores.adminFeedback!.purgeExpired(Date.now() - 180 * 24 * 60 * 60 * 1000, 100),
-        );
-      }
       if (options.stores.configurationRevisions?.purgeExpired) {
         await runTask("Configuration revision retention purge", () =>
           options.stores.configurationRevisions!.purgeExpired!({

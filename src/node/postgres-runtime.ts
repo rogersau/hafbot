@@ -4,7 +4,6 @@ import { createPostgresGuildPlanProjectionStore } from "../runtime/postgres/post
 import { createEffectiveGuildPlanStore } from "../runtime/effective-guild-plan";
 import { createPostgresGatewayReactionStore } from "../runtime/postgres/postgres-gateway-reaction-store";
 import { createPostgresGatewayEventOperationStore } from "../runtime/postgres/postgres-gateway-event-operation-store";
-import { createPostgresWhiteLabelBotStore } from "../runtime/postgres/postgres-white-label-bot-store";
 import { createPostgresMentionProtectionStore } from "../runtime/postgres/postgres-mention-protection-store";
 import { createPostgresTicketStore } from "../runtime/postgres/postgres-ticket-store";
 import { createPostgresConfigurationRevisionStore } from "../runtime/postgres/postgres-configuration-revision-store";
@@ -14,13 +13,11 @@ import { createPostgresWebhookProxyStore } from "../runtime/postgres/postgres-we
 import { createPostgresManagedMessageStore } from "../runtime/postgres/postgres-managed-message-store";
 import { createPostgresEventStore } from "../runtime/postgres/postgres-event-store";
 import { createPostgresOperationalIncidentStore } from "../runtime/postgres/postgres-operational-incident-store";
-import { createPostgresAdminFeedbackStore } from "../runtime/postgres/postgres-admin-feedback-store";
 import { createPostgresBanCaseStore } from "../runtime/postgres/postgres-ban-case-store";
 import { createPostgresFeatureSetupStore } from "../runtime/postgres/postgres-feature-setup-store";
 import { createPostgresGuildAuditLogStore } from "../runtime/postgres/postgres-guild-audit-log-store";
 import { createPostgresLfgStore } from "../runtime/postgres/postgres-lfg-store";
 import { createPostgresMemberVerificationStore } from "../runtime/postgres/postgres-member-verification-store";
-import { createPostgresMessageTemplateStore } from "../runtime/postgres/postgres-message-template-store";
 import { createPostgresOneTimeTokenStore } from "../runtime/postgres/postgres-one-time-token-store";
 import { createPostgresPlayerCountStore } from "../runtime/postgres/postgres-player-count-store";
 import { createPostgresTimedRoleStore } from "../runtime/postgres/postgres-timed-role-store";
@@ -41,7 +38,6 @@ import { SteamBanLookupService } from "../services/steam-ban-lookup-service";
 import { createRuntimeApp } from "../runtime/app";
 import { createCommunityToolsRuntime } from "../community-tools/runtime";
 import { createNodeApplicationContext, type NodeSelectedRuntimes } from "./application-context";
-import { resolveWhiteLabelBotToken } from "../runtime/white-label-bot-token";
 import type { RuntimeAppContext } from "../runtime/app-context";
 import type { ApplicationServices } from "../runtime/app-types";
 import type { GuildR2QuotaStore } from "../runtime/contracts";
@@ -229,7 +225,7 @@ export async function createPostgresNodeRuntime(
       ? createPostgresGatewaySupervisor({
           store: gatewayState,
           leases,
-          listIdentities: () => listGatewayIdentities(env, context.app.stores.whiteLabelBots),
+          listIdentities: () => listGatewayIdentities(env),
           leaseMs: readPositiveInteger(environment, "HAF_GATEWAY_LEASE_MS", 30_000),
           tickIntervalMs: readPositiveInteger(environment, "HAF_GATEWAY_TICK_MS", 5_000),
           identityRefreshMs: readPositiveInteger(
@@ -456,7 +452,6 @@ function createNodeContext(input: {
     effectiveGuildPlans: createEffectiveGuildPlanStore({
       projections: createPostgresGuildPlanProjectionStore(input.database),
     }),
-    whiteLabelBots: createPostgresWhiteLabelBotStore(input.database),
     mentionProtection: createPostgresMentionProtectionStore(input.database),
     tickets: createPostgresTicketStore(input.database),
     configurationRevisions: createPostgresConfigurationRevisionStore(input.database),
@@ -465,13 +460,11 @@ function createNodeContext(input: {
     managedMessages: createPostgresManagedMessageStore(input.database),
     events: createPostgresEventStore(input.database),
     operationalIncidents: createPostgresOperationalIncidentStore(input.database),
-    adminFeedback: createPostgresAdminFeedbackStore(input.database),
     banCases: createPostgresBanCaseStore(input.database),
     featureSetup: createPostgresFeatureSetupStore(input.database),
     guildAuditLog: createPostgresGuildAuditLogStore(input.database),
     lfg: createPostgresLfgStore(input.database),
     memberVerification: createPostgresMemberVerificationStore(input.database),
-    messageTemplates: createPostgresMessageTemplateStore(input.database),
     oneTimeTokens: createPostgresOneTimeTokenStore(input.database),
     playerCount: createPostgresPlayerCountStore(input.database),
     timedRoles: createPostgresTimedRoleStore(input.database),
@@ -504,11 +497,11 @@ function createNodeContext(input: {
     stores,
     webhookIngressGuard,
   );
-  const resolveCommunityBot = app.resolveGuildBotIdentity;
   app.communityTools = createCommunityToolsRuntime({
     database: input.database,
     stores: app.stores,
-    resolveGuildBotIdentity: resolveCommunityBot,
+    discordBotToken: baseEnv.DISCORD_BOT_TOKEN,
+    discordBotUserId: baseEnv.BOT_USER_ID,
   });
   if (input.objects) {
     const blobOptions = { objects: input.objects, guildEntitlements, guildObjects };
@@ -625,25 +618,14 @@ function missingRuntimeHandler(message: string): PostgresJobHandler {
   };
 }
 
-async function listGatewayIdentities(
-  env: Env,
-  whiteLabelBots: RuntimeAppContext["stores"]["whiteLabelBots"],
-) {
-  const identities = [
+async function listGatewayIdentities(env: Env) {
+  return [
     {
       identityId: "standard",
       botUserId: env.BOT_USER_ID,
       token: env.DISCORD_BOT_TOKEN,
     },
   ];
-  for (const bot of await whiteLabelBots.listActiveWhiteLabelBots()) {
-    identities.push({
-      identityId: `white-label:${bot.guildId}`,
-      botUserId: bot.botUserId,
-      token: resolveWhiteLabelBotToken(env, bot.tokenSecretRef),
-    });
-  }
-  return identities;
 }
 
 function createObjectStore(environment: Record<string, string | undefined>): ObjectStore | null {
@@ -832,7 +814,6 @@ function createGatewayDependencies(input: {
     reactionRole: context.stores.reactionRoles,
     ticket: context.stores.tickets,
     timedRole: context.stores.timedRoles,
-    whiteLabel: context.stores.whiteLabelBots,
     webhookCredential: createPostgresWebhookCredentialStore(input.database),
   };
   // The Gateway Commerce lifecycle uses the SAME selected Paid Role store and

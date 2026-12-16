@@ -73,7 +73,6 @@ export function composeApplicationServices(
     steamLinkAvailable: features.steamLink,
     waitUntil: input.waitUntil,
     playerCountStreakReportedStore: input.playerCountStreakReportedStore,
-    whiteLabelBotStore: input.stores.whiteLabelBots,
     publicWebhookSourceCaches: input.publicWebhookSourceCaches,
     guildResources: input.guildResources,
     componentIdSigner: input.componentIdSigner,

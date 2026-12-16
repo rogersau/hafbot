@@ -80,11 +80,9 @@ test(
         ["known guilds", () => app.stores.knownGuilds.readKnownGuild(guildId)],
         ["user preferences", () => app.stores.userPreferences.readUserPreferences("empty-user")],
         ["audit log", () => app.stores.guildAuditLog.readConfig(guildId)],
-        ["white-label bots", () => app.stores.whiteLabelBots.listActiveWhiteLabelBots()],
         ["ban cases", () => app.stores.banCases.readConfig(guildId)],
         ["member verification", () => app.stores.memberVerification.readConfig(guildId)],
         ["managed messages", () => app.stores.managedMessages.listByGuild(guildId)],
-        ["message templates", () => app.stores.messageTemplates!.listByGuild(guildId)],
         [
           "service suspension",
           () => app.stores.guildServiceSuspensions!.readActiveSuspension(guildId),
@@ -100,7 +98,6 @@ test(
               before: null,
             }),
         ],
-        ["admin feedback", () => app.stores.adminFeedback.countRecentByReporter("empty-user", 0)],
         [
           "analytics preference",
           () => app.stores.productAnalyticsPreferences!.readEnabled(guildId),

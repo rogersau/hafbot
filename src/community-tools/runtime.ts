@@ -10,16 +10,15 @@ import { createCommunityDiscord } from "./discord";
 export function createCommunityToolsRuntime(options: {
   database: PostgresDatabaseCapability;
   stores: RuntimeStores;
-  resolveGuildBotIdentity: (guildId: string) => Promise<{ token: string; userId: string }>;
+  discordBotToken: string;
+  discordBotUserId: string;
 }) {
   const operations = createPostgresGatewayEventOperationStore(options.database);
   const policy = new GuildServicePolicy(options.stores.guildServiceSuspensions);
   return new CommunityToolsService({
     store: new CommunityToolsStore(options.database),
-    discordForGuild: async (guildId) => {
-      const bot = await options.resolveGuildBotIdentity(guildId);
-      return createCommunityDiscord(guildId, bot.token, bot.userId);
-    },
+    discordForGuild: async (guildId) =>
+      createCommunityDiscord(guildId, options.discordBotToken, options.discordBotUserId),
     operationsFor: (eventKey) => createGatewayEventOperationRunner({ eventKey, store: operations }),
     isSuspended: (guildId) => policy.isGuildSuspended(guildId),
   });

@@ -1,5 +1,5 @@
 ---
-description: "Compare HAF Bot Free, Premium and Premium Plus. Check AUD prices, ticket and player-link limits, managed storage and shared white-label bot access."
+description: "Compare HAF Bot Free, Premium and Premium Plus. Check AUD prices, ticket and player-link limits and managed storage."
 ---
 
 # Compare Plans
@@ -8,21 +8,19 @@ These plans apply to the hosted HAF service. [Self-hosted mode](/self-hosting) i
 feature capabilities without a hosted subscription, with operator-owned infrastructure and external
 services. Existing resource and safety limits still apply; see the self-hosting guide for details.
 
-Free includes HAF Bot's core community, identity, moderation, and automation tools. Premium removes Free limits and unlocks features with higher processing or hosting costs. Premium Plus includes the same per-server features as Premium, but can cover up to three Discord servers and includes one shared White-Label Bot identity.
+Free includes HAF Bot's core community, identity, moderation, and automation tools. Premium removes Free limits and unlocks features with higher processing or hosting costs. Premium Plus includes the same per-server features as Premium, but can cover up to three Discord servers.
 
 - **Plan Owner** — the HAF account that buys and manages the subscription.
 - **Guild Assignment** — a Discord server selected to receive that subscription's paid features.
-- **White-Label Bot** — a custom bot name and brand shared across the Plan Owner's assigned Premium Plus servers.
 
 ## Plan Overview
 
-|                                   | Free                   | Premium                     | Premium Plus                                         |
-| --------------------------------- | ---------------------- | --------------------------- | ---------------------------------------------------- |
-| Standard price                    | $0                     | AU$4.99/month or AU$45/year | AU$8.99/month or AU$80/year                          |
-| Servers receiving plan features   | No subscription needed | 1 assigned server           | Up to 3 assigned servers                             |
-| Bot identity                      | HAF Bot                | HAF Bot                     | HAF Bot or one shared White-Label Bot identity       |
-| White-Label Bot installations     | Not included           | Not included                | Any or all assigned servers under one name and brand |
-| Managed object storage per server | 100 MB                 | 1 GB                        | 1 GB                                                 |
+|                                   | Free                   | Premium                     | Premium Plus                |
+| --------------------------------- | ---------------------- | --------------------------- | --------------------------- |
+| Standard price                    | $0                     | AU$4.99/month or AU$45/year | AU$8.99/month or AU$80/year |
+| Servers receiving plan features   | No subscription needed | 1 assigned server           | Up to 3 assigned servers    |
+| Bot identity                      | HAF Bot                | HAF Bot                     | HAF Bot                     |
+| Managed object storage per server | 100 MB                 | 1 GB                        | 1 GB                        |
 
 These are the standard subscription prices, with no launch-place limit. New and returning Plan
 Owners can choose the current offer. Check [hafbot.xyz](https://hafbot.xyz) or Billing for the

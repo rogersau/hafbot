@@ -33,7 +33,6 @@ import type {
   TicketPanelConfig,
   TimedRoleAssignment,
   WebhookProxyConfig,
-  WhiteLabelBot,
 } from "../src/types";
 import type { PlayerCountServer } from "../src/types/player-count";
 import type { PlatformLinkPlatform } from "../src/runtime/contracts/platform-link-store";
@@ -337,20 +336,6 @@ function configuredMentionProtection(): MentionProtectionConfig {
   return config;
 }
 
-function whiteLabelBot(status: WhiteLabelBot["status"]): WhiteLabelBot {
-  return {
-    guildId,
-    applicationId: "app-1",
-    botUserId: "bot-user-1",
-    displayName: "Guild Helper",
-    brandFooterText: "Guild Helper",
-    status,
-    tokenSecretRef: "secrets-store:store-1:WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 200,
-  };
-}
-
 function buildInput(
   overrides: {
     communityTools?: import("../src/runtime/admin-routes/guild-overview").GuildOverviewSummaryInput["communityTools"];
@@ -367,7 +352,6 @@ function buildInput(
     playerCount?: PlayerCountServer[];
     webhooks?: WebhookProxyConfig[];
     guildAuditLog?: GuildAuditLogConfig | null;
-    whiteLabelBot?: WhiteLabelBot | null;
     mentionProtection?: MentionProtectionConfig | null;
   } = {},
 ) {
@@ -387,7 +371,6 @@ function buildInput(
     playerCount: overrides.playerCount ?? emptyPlayerCount(),
     webhooks: overrides.webhooks ?? emptyWebhooks(),
     guildAuditLog: overrides.guildAuditLog ?? emptyGuildAuditLog(),
-    whiteLabelBot: overrides.whiteLabelBot ?? null,
     mentionProtection: overrides.mentionProtection ?? null,
   };
 }
@@ -416,42 +399,9 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
       "player-count",
       "webhooks",
       "ban-cases",
-      "white-label-bot",
       "guild-audit-log",
     ],
   );
-});
-
-test("buildGuildOverviewCards reports White-Label Bot status without exposing secret details", () => {
-  const cards = buildGuildOverviewCards(
-    buildInput({ tier: "premium_plus", whiteLabelBot: whiteLabelBot("pending_install") }),
-  );
-
-  const card = cards.find((c) => c.id === "white-label-bot");
-  assert.ok(card);
-  assert.equal(card.label, "White-Label Bot");
-  assert.equal(card.status, "configured");
-  assert.equal(card.detail, "Pending install");
-  assert.equal(card.locked, false);
-  assert.equal(card.path, "");
-  assert.doesNotMatch(JSON.stringify(card), /token|secret/i);
-});
-
-test("buildGuildOverviewCards reports no White-Label Bot and active or suspended states", () => {
-  const noBot = buildGuildOverviewCards(buildInput({ tier: "premium_plus" })).find(
-    (c) => c.id === "white-label-bot",
-  );
-  const active = buildGuildOverviewCards(
-    buildInput({ tier: "premium_plus", whiteLabelBot: whiteLabelBot("active") }),
-  ).find((c) => c.id === "white-label-bot");
-  const suspended = buildGuildOverviewCards(
-    buildInput({ tier: "premium_plus", whiteLabelBot: whiteLabelBot("suspended") }),
-  ).find((c) => c.id === "white-label-bot");
-
-  assert.equal(noBot?.status, "not-set-up");
-  assert.equal(noBot?.detail, "No White-Label Bot");
-  assert.equal(active?.detail, "Active");
-  assert.equal(suspended?.detail, "Suspended");
 });
 
 test("buildGuildOverviewCards marks only fully paid features as unavailable on Free", () => {
@@ -710,10 +660,6 @@ function createStubStores(tier: "free" | "premium" = "free"): RuntimeStores {
     },
     webhookProxy: {
       listWebhookProxyConfigs: async () => [],
-    },
-    whiteLabelBots: {
-      readWhiteLabelBot: async () => null,
-      listActiveWhiteLabelBots: async () => [],
     },
     guildAuditLog: {
       readConfig: async () => null,

@@ -137,7 +137,6 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
           <ul>
             <li>Paid features for up to 3 assigned Discord servers</li>
             <li>Same per-server features as Premium</li>
-            <li>1 shared white-label bot name and brand</li>
             <li>1 GB managed storage per assigned server</li>
           </ul>
           <a href={`/admin/billing?plan=premium_plus&frequency=${frequency}`}>

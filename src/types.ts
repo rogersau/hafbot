@@ -217,7 +217,6 @@ export interface GuildEntitlementLimits {
   ticketsMaxTypesPerPanel: GuildEntitlementNullableLimit;
   platformLinkMaxLinks: GuildEntitlementNullableLimit;
   managedMessagesMax: GuildEntitlementNullableLimit;
-  messageTemplatesMax?: GuildEntitlementNullableLimit;
   evidenceVaultMaxRecords: GuildEntitlementNullableLimit;
   r2MaxBytes: number;
   paidFeatures: boolean;
@@ -284,28 +283,6 @@ export interface ManagedMessageDraft {
   attemptCount: number;
   createdAtMs: number;
   updatedAtMs: number;
-}
-
-export interface MessageTemplate {
-  id: string;
-  guildId: string;
-  internalName: string;
-  embeds: ManagedMessageEmbed[];
-  availableForTicketReplies: boolean;
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
-export interface TicketTemplateReply {
-  interactionId: string;
-  guildId: string;
-  ticketChannelId: string;
-  templateId: string;
-  templateInternalName: string;
-  staffUserId: string;
-  botMessageId: string | null;
-  status: "pending" | "sent";
-  createdAtMs: number;
 }
 
 export interface EvidenceVaultConfig {
@@ -641,25 +618,6 @@ export interface GuildPlanProjection {
   updatedAtMs: number;
 }
 
-export type WhiteLabelBotStatus =
-  | "pending_install"
-  | "active"
-  | "suspended"
-  | "decommissioning"
-  | "decommissioned";
-
-export interface WhiteLabelBot {
-  guildId: string;
-  applicationId: string;
-  botUserId: string;
-  displayName: string;
-  brandFooterText: string | null;
-  status: WhiteLabelBotStatus;
-  tokenSecretRef: string;
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
 const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
   free: {
     blocklistMaxEmojis: 10,
@@ -668,7 +626,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: 1,
     platformLinkMaxLinks: 100,
     managedMessagesMax: 3,
-    messageTemplatesMax: 3,
     evidenceVaultMaxRecords: 30,
     r2MaxBytes: 100 * 1024 * 1024,
     paidFeatures: false,
@@ -680,7 +637,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1024 * 1024 * 1024,
     paidFeatures: true,
@@ -692,7 +648,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1024 * 1024 * 1024,
     paidFeatures: true,
@@ -1447,9 +1402,6 @@ export type AuditEventId =
   | "managed-message.publish"
   | "managed-message.publish-failed"
   | "managed-message.draft-delete"
-  | "message-template.create"
-  | "message-template.update"
-  | "message-template.delete"
   | "guild-audit-log.exclusion-policy-change"
   | "guild-audit-log.webhook-credential-reveal";
 
@@ -1583,9 +1535,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "managed-message.publish": "Managed Message Published",
   "managed-message.publish-failed": "Managed Message Publication Failed",
   "managed-message.draft-delete": "Managed Message Draft Deleted",
-  "message-template.create": "Message Template Created",
-  "message-template.update": "Message Template Updated",
-  "message-template.delete": "Message Template Deleted",
   "guild-audit-log.exclusion-policy-change": "Audit Exclusion Policy Changed",
   "guild-audit-log.webhook-credential-reveal": "Webhook Credential Revealed",
 };
@@ -1696,9 +1645,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "managed-message.publish",
     "managed-message.publish-failed",
     "managed-message.draft-delete",
-    "message-template.create",
-    "message-template.update",
-    "message-template.delete",
   ],
   "guild-audit-log": [
     "guild-audit-log.exclusion-policy-change",

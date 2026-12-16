@@ -1460,67 +1460,6 @@ test("Ticket Lifecycle resumes staff-thread persistence at its exact failed phas
   assert.equal(threadDeletes, 1);
 });
 
-test("Ticket Lifecycle resumes template completion after Discord delivery", async () => {
-  const store = createStore([createPanel()]);
-  const ticket = createTicket();
-  store.readOpenTicketByChannel = async () => ticket;
-  store.claimTicketTemplateReply = async () => true;
-  let completionAttempts = 0;
-  store.completeTicketTemplateReply = async () => {
-    completionAttempts += 1;
-    if (completionAttempts === 1) throw new Error("D1 unavailable");
-  };
-  const template = {
-    id: "template-1",
-    guildId: "guild-1",
-    internalName: "Greeting",
-    embeds: [],
-    availableForTicketReplies: true,
-    createdAtMs: 1,
-    updatedAtMs: 2,
-  };
-  const lifecycle = createTicketLifecycle({
-    tickets: store,
-    blocklist: blocklistFor(store),
-    entitlements: premiumEntitlements(),
-    messageTemplates: {
-      readById: async () => template,
-      listByGuild: async () => [template],
-      listTicketReplyTemplates: async () => [template],
-      countByGuild: async () => 1,
-      upsert: async () => {},
-      delete: async () => {},
-    },
-  });
-  let deliveries = 0;
-  const result = await lifecycle.deliverTemplateReply(
-    {
-      deliver: async () => {
-        deliveries += 1;
-        return "message-1";
-      },
-    },
-    {
-      guildId: "guild-1",
-      channelId: "ticket-channel",
-      actorRoleIds: ["support-role"],
-      isAdmin: false,
-      templateId: "template-1",
-      templateUpdatedAtMs: 2,
-      interactionId: "interaction-1",
-      staffUserId: "staff",
-      nowMs: 3,
-    },
-  );
-
-  assert.equal(result.ok, false);
-  if (!result.ok && result.recovery) {
-    assert.equal(result.code, "partial-success");
-    assert.equal((await lifecycle.resumeTemplateReplyCompletion(result.recovery)).ok, true);
-  }
-  assert.equal(deliveries, 1);
-});
-
 test("Ticket Lifecycle durably defers unresolved recovery", async () => {
   const queued: unknown[] = [];
   const tickets = createStore([createPanel()]);

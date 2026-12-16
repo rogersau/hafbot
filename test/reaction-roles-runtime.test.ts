@@ -145,12 +145,8 @@ test("reaction-role API publishes through Discord, enforces guild/workspace acce
   const routes = createReactionRolesAdminRoutes({
     stores: f.stores,
     services: composeTestServices(f.stores),
-    discordBotToken: "unused-standard-token",
-    discordBotUserId: "unused-standard-bot",
-    resolveGuildBotIdentity: async (guildId) => {
-      assert.equal(guildId, "100");
-      return { token: "test-token", userId: "900" };
-    },
+    discordBotToken: "test-token",
+    discordBotUserId: "900",
     adminAccess: allowAllAdminAccess,
   });
   const options = {
@@ -303,12 +299,12 @@ test("Discord reaction lookup checks the exact member across normal and super re
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
     calls.push(url);
-    assert.equal(new Headers(init?.headers).get("authorization"), "Bot white-label-token");
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bot test-token");
     assert.equal(url.searchParams.get("after"), "799");
     assert.equal(url.searchParams.get("limit"), "1");
     return Response.json(url.searchParams.get("type") === "1" ? [{ id: "800" }] : [{ id: "801" }]);
   };
-  const discord = createDiscordReactionRoleOperations("white-label-token");
+  const discord = createDiscordReactionRoleOperations("test-token");
   assert.equal(await discord.hasReaction("200", "500", "game:123", "800"), true);
   assert.equal(calls.length, 2);
   assert.match(calls[0].pathname, /game%3A123/);
