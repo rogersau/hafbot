@@ -7,18 +7,8 @@ import {
   modifyThread,
   removeThreadMember,
 } from "../discord/threads";
-import {
-  addThreadMember,
-  createLfgPrivateVoiceChannel,
-  modifyChannel,
-  updateLfgPrivateVoiceChannelAccess,
-} from "../discord/channels";
-import {
-  createUserDmMessage,
-  deleteChannel,
-  deleteChannelMessage,
-  editChannelMessage,
-} from "../discord/messages";
+import { addThreadMember, modifyChannel } from "../discord/channels";
+import { createUserDmMessage, deleteChannelMessage, editChannelMessage } from "../discord/messages";
 import { fetchGuildSummary, listGuildRoles } from "../discord/guilds";
 import {
   createDiscordGuildResourceValidator,
@@ -184,12 +174,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       removeGuildMemberRole(guildId, userId, roleId, options.discordBotToken),
     modifyChannel: (channelId: string, body: { name: string }) =>
       modifyChannel(channelId, body, options.discordBotToken),
-    deleteChannel: (channelId: string) => deleteChannel(channelId, options.discordBotToken),
-    createPrivateVoiceChannel: (input: Parameters<typeof createLfgPrivateVoiceChannel>[0]) =>
-      createLfgPrivateVoiceChannel(input, options.discordBotToken),
-    updatePrivateVoiceChannelAccess: (
-      input: Parameters<typeof updateLfgPrivateVoiceChannelAccess>[0],
-    ) => updateLfgPrivateVoiceChannelAccess(input, options.discordBotToken),
     waitUntil: options.waitUntil,
   };
 

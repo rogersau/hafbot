@@ -33,13 +33,12 @@ export function createPostgresReactionRoleStore(
         ) ?? null
       );
     },
-    async savePanel(panel, lease) {
+    async savePanel(panel) {
       const row = await database
         .query<{ guild_id: string }>(
           `INSERT INTO reaction_role_panels
         (${panelColumns}, sort_order)
         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, COALESCE((SELECT MAX(sort_order) + 1 FROM reaction_role_panels WHERE guild_id = $16), 0)
-        WHERE EXISTS (SELECT 1 FROM reaction_role_leases WHERE guild_id = $17 AND token = $18 AND expires_at_ms > $19)
         ON CONFLICT(guild_id, id) DO UPDATE SET id = excluded.id, bot_user_id = excluded.bot_user_id,
           channel_id = excluded.channel_id, message_id = excluded.message_id, title = excluded.title,
           description = excluded.description, options_json = excluded.options_json,
@@ -66,14 +65,12 @@ export function createPostgresReactionRoleStore(
             JSON.stringify(panel.blockedRoleIds ?? []),
             panel.guildId,
             panel.guildId,
-            lease.token,
-            lease.nowMs,
           ],
         )
         .then((rows) => rows[0] ?? null);
       return row !== null;
     },
-    async deletePanel(guildId, lease, panelId) {
+    async deletePanel(guildId, panelId) {
       const panel =
         panelId === undefined
           ? (await listPanels(guildId))[0]
@@ -81,10 +78,8 @@ export function createPostgresReactionRoleStore(
       if (!panel) return false;
       const row = await database
         .query<{ guild_id: string }>(
-          `DELETE FROM reaction_role_panels WHERE guild_id = $1 AND id = $2
-        AND EXISTS (SELECT 1 FROM reaction_role_leases WHERE guild_id = $3 AND token = $4 AND expires_at_ms > $5)
-        RETURNING guild_id`,
-          [guildId, panel.id, guildId, lease.token, lease.nowMs],
+          `DELETE FROM reaction_role_panels WHERE guild_id = $1 AND id = $2 RETURNING guild_id`,
+          [guildId, panel.id],
         )
         .then((rows) => rows[0] ?? null);
       return row !== null;
@@ -117,36 +112,6 @@ export function createPostgresReactionRoleStore(
           return ids.includes(roleId);
         }),
       );
-    },
-    async claimLease(guildId, token, nowMs) {
-      await database.execute(
-        `INSERT INTO reaction_role_leases (guild_id, token, expires_at_ms)
-        VALUES ($1, $2, $3) ON CONFLICT(guild_id) DO UPDATE SET token = excluded.token, expires_at_ms = excluded.expires_at_ms
-        WHERE reaction_role_leases.expires_at_ms <= $4 OR reaction_role_leases.token = $5`,
-        [guildId, token, nowMs + 120_000, nowMs, token],
-      );
-      const row = await database
-        .query<{ token: string }>("SELECT token FROM reaction_role_leases WHERE guild_id = $1", [
-          guildId,
-        ])
-        .then((rows) => rows[0] ?? null);
-      return row?.token === token;
-    },
-    async releaseLease(guildId, token) {
-      await database.execute(
-        "DELETE FROM reaction_role_leases WHERE guild_id = $1 AND token = $2",
-        [guildId, token],
-      );
-    },
-    async renewLease(guildId, token, nowMs) {
-      const row = await database
-        .query<{ token: string }>(
-          `UPDATE reaction_role_leases SET expires_at_ms = $1
-        WHERE guild_id = $2 AND token = $3 AND expires_at_ms > $4 RETURNING token`,
-          [nowMs + 120_000, guildId, token, nowMs],
-        )
-        .then((rows) => rows[0] ?? null);
-      return row !== null;
     },
   };
 }

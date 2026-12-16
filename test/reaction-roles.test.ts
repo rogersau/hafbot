@@ -474,20 +474,17 @@ test("reaction removal respects role management, panel lifecycle, member, and id
   }
 });
 
-test("reaction removal cannot change roles after losing the guild lease", async (t) => {
-  let now = 1000;
-  const f = fixture(() => now);
+test("reaction removal does not change roles when the panel is paused mid-reconcile", async (t) => {
+  const f = fixture();
   t.after(() => f.database.close());
   await f.service.save("100", settings);
   await f.service.publish("100");
   f.roles.add("300");
-  f.context.roles[2].permissions = "8";
   f.discord.hasReaction = async () => {
-    now += 120_001;
     await f.service.setEnabled("100", false);
     return false;
   };
-  await assert.rejects(() => f.service.reconcile(event()), /lease expired/);
+  await f.service.reconcile(event());
   assert.deepEqual(f.changes, []);
   assert.equal((await f.store.readPanel("100"))?.enabled, false);
 });
@@ -554,17 +551,17 @@ test("custom emoji match by ID even when renamed or animated", async (t) => {
   assert.deepEqual(f.changes, ["add:300"]);
 });
 
-test("per-guild leases prevent concurrent panel and role mutations and can recover after expiry", async (t) => {
+test("in-memory lock serializes concurrent panel updates for a guild", async (t) => {
   const f = fixture();
   t.after(() => f.database.close());
-  assert.equal(await f.store.claimLease("100", "first", 1000), true);
-  assert.equal(await f.store.claimLease("100", "second", 1001), false);
-  await f.store.releaseLease("100", "second");
-  assert.equal(await f.store.claimLease("100", "second", 1002), false);
-  assert.equal(await f.store.claimLease("101", "other-guild", 1002), true);
-  assert.equal(await f.store.claimLease("100", "second", 121001), true);
-  await f.store.releaseLease("100", "first");
-  assert.equal(await f.store.claimLease("100", "third", 121002), false);
+  await Promise.all([
+    f.service.save("100", settings),
+    f.service.save("100", { ...settings, title: "Second update" }),
+  ]);
+  assert.equal((await f.store.readPanel("100"))?.title, "Second update");
+  // Panels in other guilds are not blocked by guild 100 state.
+  await f.service.save("101", settings);
+  assert.ok(await f.store.readPanel("101"));
 });
 
 test("a bot identity change can reset configuration without editing the previous bot's message", async (t) => {
@@ -665,38 +662,29 @@ test("saved but unpublished appended choices can still be corrected or removed",
   );
 });
 
-test("a publisher that loses its lease cannot undo a concurrent pause", async (t) => {
-  let now = 1000;
-  const f = fixture(() => now);
+test("a pause requested during publish is queued behind it and applies after publish", async (t) => {
+  const f = fixture();
   t.after(() => f.database.close());
   await f.service.save("100", settings);
   await f.service.publish("100");
+  let pause: Promise<unknown> | undefined;
   f.discord.seedReaction = async (_channel, _message, emoji) => {
-    if (emoji !== "🔵") return;
-    now += 120_001;
-    await f.service.setEnabled("100", false);
+    if (emoji !== "\u{1F535}") return;
+    pause = f.service.setEnabled("100", false);
   };
-  await assert.rejects(() => f.service.publish("100"), /lease expired/);
+  await f.service.publish("100");
+  await pause;
   assert.equal((await f.store.readPanel("100"))?.enabled, false);
 });
 
-test("panel writes and deletes reject an obsolete lease even after the successor releases it", async (t) => {
+test("panel writes and deletes persist directly", async (t) => {
   const f = fixture();
   t.after(() => f.database.close());
   const panel = await f.service.save("100", settings);
-  await f.store.claimLease("100", "old", 1000);
-  await f.store.claimLease("100", "new", 121001);
-  await f.store.releaseLease("100", "new");
-  assert.equal(await f.store.renewLease("100", "old", 121002), false);
-  assert.equal(
-    await f.store.savePanel(
-      { ...panel, title: "Stale publisher" },
-      { token: "old", nowMs: 121002 },
-    ),
-    false,
-  );
-  assert.equal(await f.store.deletePanel("100", { token: "old", nowMs: 121002 }), false);
-  assert.equal((await f.store.readPanel("100"))?.title, settings.title);
+  assert.equal(await f.store.savePanel({ ...panel, title: "Direct update" }), true);
+  assert.equal((await f.store.readPanel("100"))?.title, "Direct update");
+  assert.equal(await f.store.deletePanel("100", panel.id), true);
+  assert.equal(await f.store.readPanel("100"), null);
 });
 
 test("queued events from a paused period do not grant roles after resume", async (t) => {

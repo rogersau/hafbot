@@ -106,7 +106,6 @@ export const lfgConfigs = sqliteTable("lfg_configs", {
   counterDisplayFormat: text("counter_display_format").notNull().default("LFG ({count})"),
   approvalFlowEnabled: integer("approval_flow_enabled").notNull().default(0),
   approvalAuditChannelId: text("approval_audit_channel_id"),
-  approvalVoiceCategoryId: text("approval_voice_category_id"),
   expiryAction: text("expiry_action").notNull().default("close"),
   expiryDurationHours: integer("expiry_duration_hours").notNull().default(24),
   serverOptionsJson: text("server_options_json").notNull(),
@@ -165,21 +164,6 @@ export const lfgApplications = sqliteTable(
       table.status,
       sql`${table.createdAtMs} DESC`,
     ),
-  ],
-);
-
-export const lfgVoiceChannels = sqliteTable(
-  "lfg_voice_channels",
-  {
-    guildId: text("guild_id").notNull(),
-    postId: text("post_id").notNull(),
-    channelId: text("channel_id").notNull(),
-    createdAtMs: integer("created_at_ms").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.postId] }),
-    index("lfg_voice_channels_by_channel").on(table.channelId),
   ],
 );
 
@@ -1537,27 +1521,6 @@ export const managedMessageMediaRefs = sqliteTable(
   ],
 );
 
-export const managedMessageAuditOutbox = sqliteTable(
-  "managed_message_audit_outbox",
-  {
-    eventKey: text("event_key").primaryKey().notNull(),
-    guildId: text("guild_id").notNull(),
-    channelId: text("channel_id").notNull(),
-    messageId: text("message_id").notNull(),
-    internalName: text("internal_name").notNull(),
-    claimedAtMs: integer("claimed_at_ms"),
-    deliveredAtMs: integer("delivered_at_ms"),
-    createdAtMs: integer("created_at_ms").notNull(),
-  },
-  (table) => [
-    uniqueIndex("managed_message_audit_outbox_by_canonical_message").on(
-      table.guildId,
-      table.channelId,
-      table.messageId,
-    ),
-  ],
-);
-
 export const guildServiceSuspensions = sqliteTable(
   "guild_service_suspensions",
   {
@@ -1716,9 +1679,3 @@ export const reactionRolePanels = sqliteTable(
     ),
   ],
 );
-
-export const reactionRoleLeases = sqliteTable("reaction_role_leases", {
-  guildId: text("guild_id").primaryKey().notNull(),
-  token: text("token").notNull(),
-  expiresAtMs: integer("expires_at_ms").notNull(),
-});

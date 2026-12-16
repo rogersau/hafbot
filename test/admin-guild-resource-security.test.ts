@@ -271,7 +271,6 @@ function createDefaultLfgConfig(guildId: string) {
     counterDisplayFormat: "LFG ({count})",
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close" as const,
     expiryDurationHours: 24,
     serverOptions: [{ id: "server", label: "Server", emoji: null }],

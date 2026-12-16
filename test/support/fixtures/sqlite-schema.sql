@@ -1623,7 +1623,7 @@ CREATE TABLE lfg_configs (
   expiry_duration_hours INTEGER NOT NULL DEFAULT 24,
   server_options_json TEXT NOT NULL,
   updated_at_ms INTEGER NOT NULL
-, approval_flow_enabled INTEGER NOT NULL DEFAULT 0, approval_audit_channel_id TEXT, approval_voice_category_id TEXT, notice_color INTEGER NOT NULL DEFAULT 2829617, enabled INTEGER NOT NULL DEFAULT 1);
+, approval_flow_enabled INTEGER NOT NULL DEFAULT 0, approval_audit_channel_id TEXT, notice_color INTEGER NOT NULL DEFAULT 2829617, enabled INTEGER NOT NULL DEFAULT 1);
 
 CREATE TABLE lfg_posts (
   guild_id TEXT NOT NULL,
@@ -1648,25 +1648,7 @@ CREATE TABLE lfg_posts (
   PRIMARY KEY (guild_id, post_id)
 );
 
-CREATE TABLE lfg_voice_channels (
-  guild_id TEXT NOT NULL,
-  post_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, post_id)
-);
 
-CREATE TABLE managed_message_audit_outbox (
-  event_key TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  message_id TEXT NOT NULL,
-  internal_name TEXT NOT NULL,
-  claimed_at_ms INTEGER,
-  delivered_at_ms INTEGER,
-  created_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE managed_message_drafts (
   id TEXT PRIMARY KEY NOT NULL,
@@ -2012,11 +1994,6 @@ CREATE TABLE reaction_limit_user_message_reaction_counts (
   PRIMARY KEY (guild_id, channel_id, message_id, user_id)
 );
 
-CREATE TABLE reaction_role_leases (
-  guild_id TEXT PRIMARY KEY NOT NULL,
-  token TEXT NOT NULL,
-  expires_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE reaction_role_panels (
   guild_id TEXT NOT NULL,
@@ -2595,11 +2572,7 @@ CREATE INDEX lfg_posts_by_expiry
 CREATE INDEX lfg_posts_by_owner_active
   ON lfg_posts(guild_id, owner_id, active);
 
-CREATE INDEX lfg_voice_channels_by_channel
-  ON lfg_voice_channels(channel_id);
 
-CREATE UNIQUE INDEX managed_message_audit_outbox_by_canonical_message
-  ON managed_message_audit_outbox (guild_id, channel_id, message_id);
 
 CREATE INDEX managed_message_drafts_by_guild_updated
   ON managed_message_drafts (guild_id, updated_at_ms DESC);
@@ -2960,30 +2933,6 @@ BEGIN
   SELECT RAISE(ABORT, 'Event Team proposal is no longer pending at the expected version');
 END;
 
-CREATE TRIGGER managed_message_deleted_out_of_band_outbox
-AFTER UPDATE OF status ON managed_messages
-WHEN OLD.status = 'published' AND NEW.status = 'missing'
-BEGIN
-  INSERT OR IGNORE INTO managed_message_audit_outbox (
-    event_key,
-    guild_id,
-    channel_id,
-    message_id,
-    internal_name,
-    claimed_at_ms,
-    delivered_at_ms,
-    created_at_ms
-  ) VALUES (
-    'managed-message.deleted-out-of-band:' || NEW.guild_id || ':' || NEW.message_id,
-    NEW.guild_id,
-    NEW.channel_id,
-    NEW.message_id,
-    NEW.internal_name,
-    NULL,
-    NULL,
-    NEW.updated_at_ms
-  );
-END;
 
 INSERT INTO identity_patterns
   (id, platform, pattern, capture_group, "position", disabled, created_at_ms)

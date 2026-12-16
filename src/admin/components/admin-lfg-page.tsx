@@ -363,7 +363,6 @@ function LfgEditor({
             resource.config.counterVoiceChannelId ||
             resource.config.approvalFlowEnabled ||
             resource.config.approvalAuditChannelId ||
-            resource.config.approvalVoiceCategoryId ||
             resource.config.expiryDurationHours !== 24 ||
             resource.config.expiryAction !== "close",
           )}
@@ -372,7 +371,7 @@ function LfgEditor({
             Advanced automation
             <span className="ml-2 text-xs font-normal text-muted-foreground">
               {resource.config.approvalFlowEnabled
-                ? "Approval required · private rooms enabled"
+                ? "Approval required"
                 : "Counters, approvals, expiry and audit"}
             </span>
           </summary>
@@ -431,7 +430,7 @@ function LfgEditor({
             <FormField
               label="Approval flow"
               htmlFor="lfg-approval-flow-enabled"
-              hint="Require the LFG post owner to approve someone before a private voice room is shared."
+              hint="Require the LFG post owner to approve someone before they are accepted into the group."
             >
               <label className="flex min-h-10 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm">
                 <Checkbox
@@ -447,14 +446,14 @@ function LfgEditor({
                     })
                   }
                 />
-                Require poster approval before sharing a private voice room
+                Require poster approval before someone is accepted
               </label>
             </FormField>
             {resource.config.approvalFlowEnabled ? (
               <FormField
                 label="LFG audit channel"
                 htmlFor="lfg-approval-audit-channel"
-                hint="Optional channel where LFG approvals and private room actions are logged."
+                hint="Optional channel where LFG applications and approval decisions are logged."
               >
                 <ChannelSelect
                   allowClear
@@ -477,36 +476,6 @@ function LfgEditor({
                     dependencyKey: "approval_audit_channel",
                     label: "audit channel",
                     recommendedName: "lfg-approvals",
-                  }}
-                />
-              </FormField>
-            ) : null}
-            {resource.config.approvalFlowEnabled ? (
-              <FormField
-                label="Private voice category"
-                htmlFor="lfg-approval-voice-category"
-                hint="Category where the bot creates temporary private voice rooms."
-              >
-                <ChannelSelect
-                  id="lfg-approval-voice-category"
-                  channels={resources?.categories ?? []}
-                  value={resource.config.approvalVoiceCategoryId ?? ""}
-                  onChange={(value) =>
-                    setResource({
-                      ...resource,
-                      config: {
-                        ...resource.config,
-                        approvalVoiceCategoryId: value || null,
-                      },
-                    })
-                  }
-                  placeholder="Category for private rooms"
-                  creation={{
-                    guildId: selectedGuildId,
-                    surfaceKey: "lfg",
-                    dependencyKey: "approval_voice_category",
-                    label: "voice category",
-                    recommendedName: "LFG Voice",
                   }}
                 />
               </FormField>

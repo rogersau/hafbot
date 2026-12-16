@@ -162,7 +162,6 @@ function configuredLfg(published = false): LfgConfig {
     counterDisplayFormat: "LFG ({count})",
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close",
     expiryDurationHours: 24,
     serverOptions: [{ id: "namalsk", label: "Namalsk", emoji: "🧊" }],

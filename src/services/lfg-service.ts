@@ -1,4 +1,3 @@
-import { isRecord } from "../unknown-parse";
 import {
   buildLfgApplicationModal,
   buildLfgApplicationAuditMessage,
@@ -27,21 +26,6 @@ import type { GuildAuditLogStore, LfgStore } from "../runtime/contracts";
 import { resolveAuditChannelId } from "./guild-audit-log-service";
 import { createInsertionId, type ProductAnalyticsReporter } from "../product-analytics";
 
-export interface CreateLfgPrivateVoiceChannelInput {
-  guildId: string;
-  name: string;
-  parentId: string;
-  ownerUserId: string;
-  acceptedUserIds: string[];
-}
-
-export interface UpdateLfgPrivateVoiceChannelAccessInput {
-  guildId: string;
-  channelId: string;
-  ownerUserId: string;
-  acceptedUserIds: string[];
-}
-
 export interface LfgDiscordApi {
   createChannelMessage(
     channelId: string,
@@ -60,9 +44,6 @@ export interface LfgDiscordApi {
   addGuildMemberRole(guildId: string, userId: string, roleId: string): Promise<void>;
   removeGuildMemberRole(guildId: string, userId: string, roleId: string): Promise<void>;
   modifyChannel(channelId: string, body: { name: string }): Promise<void>;
-  deleteChannel?(channelId: string): Promise<void>;
-  createPrivateVoiceChannel?(input: CreateLfgPrivateVoiceChannelInput): Promise<{ id: string }>;
-  updatePrivateVoiceChannelAccess?(input: UpdateLfgPrivateVoiceChannelAccessInput): Promise<void>;
   waitUntil?(promise: Promise<unknown>): void;
 }
 
@@ -312,7 +293,6 @@ export class LfgService {
         buildLfgPostMessage(closedPost),
       );
     }
-    await this.deletePrivateVoiceChannel(input.guildId, input.postId);
     await this.postAuditFallback("lfg.post-close", closedPost);
     await this.updateCounterChannel(input.guildId);
     void this.productAnalytics?.report({
@@ -688,9 +668,6 @@ export class LfgService {
       reviewedAtMs: nowMs,
     };
     await this.store.updateLfgApplication(reviewed);
-    if (reviewed.status === "accepted") {
-      await this.ensurePrivateVoiceChannel(post, reviewed);
-    }
     await this.discord.createUserDmMessage(
       reviewed.applicantId,
       buildLfgApplicationOutcomeMessage(reviewed, post),
@@ -720,75 +697,6 @@ export class LfgService {
     }
   }
 
-  private async ensurePrivateVoiceChannel(
-    post: LfgPost,
-    application: LfgApplication,
-  ): Promise<void> {
-    if (!this.discord.createPrivateVoiceChannel) return;
-    const config = await this.getConfig(post.guildId);
-    if (!config.approvalVoiceCategoryId) return;
-    const resources = await this.readGuildResources(post.guildId);
-    resources?.requireCategory(config.approvalVoiceCategoryId);
-    const existing = await this.store.readLfgVoiceChannel(post.guildId, post.id);
-    const acceptedApplications = await this.store.listLfgApplicationsForPost(
-      post.guildId,
-      post.id,
-      {
-        status: "accepted",
-      },
-    );
-    const acceptedUserIds = unique([
-      application.applicantId,
-      ...acceptedApplications.map((entry) => entry.applicantId),
-    ]);
-    if (existing) {
-      try {
-        resources?.requireVoiceChannel(existing.channelId);
-        await this.discord.updatePrivateVoiceChannelAccess?.({
-          guildId: post.guildId,
-          channelId: existing.channelId,
-          ownerUserId: post.ownerId,
-          acceptedUserIds,
-        });
-        await this.store.upsertLfgVoiceChannel({ ...existing, updatedAtMs: Date.now() });
-        return;
-      } catch (error) {
-        if (!isDiscordNotFound(error)) throw error;
-        await this.store.deleteLfgVoiceChannel(post.guildId, post.id);
-      }
-    }
-
-    const channel = await this.discord.createPrivateVoiceChannel({
-      guildId: post.guildId,
-      name: buildPrivateVoiceChannelName(post, acceptedApplications),
-      parentId: config.approvalVoiceCategoryId,
-      ownerUserId: post.ownerId,
-      acceptedUserIds,
-    });
-    const nowMs = Date.now();
-    await this.store.upsertLfgVoiceChannel({
-      guildId: post.guildId,
-      postId: post.id,
-      channelId: channel.id,
-      createdAtMs: nowMs,
-      updatedAtMs: nowMs,
-    });
-    await this.postAuditFallback("lfg.voice-channel-create", post);
-  }
-
-  private async deletePrivateVoiceChannel(guildId: string, postId: string): Promise<void> {
-    if (!this.discord.deleteChannel) return;
-    const existing = await this.store.readLfgVoiceChannel(guildId, postId);
-    if (!existing) return;
-    (await this.readGuildResources(guildId))?.requireVoiceChannel(existing.channelId);
-    await this.discord.deleteChannel(existing.channelId).catch(() => undefined);
-    await this.store.deleteLfgVoiceChannel(guildId, postId);
-    const post = await this.store.readLfgPost(guildId, postId);
-    if (post) {
-      await this.postAuditFallback("lfg.voice-channel-cleanup", post);
-    }
-  }
-
   async updateCounterChannel(guildId: string): Promise<void> {
     const config = await this.getConfig(guildId);
     if (!config.counterVoiceChannelId) {
@@ -805,19 +713,6 @@ export class LfgService {
     );
   }
 
-  async deletePrivateVoiceChannelForDiscordChannel(channelId: string): Promise<void> {
-    if (!this.discord.deleteChannel) return;
-    const existing = await this.store.readLfgVoiceChannelByChannelId(channelId);
-    if (!existing) return;
-    (await this.readGuildResources(existing.guildId))?.requireVoiceChannel(existing.channelId);
-    await this.discord.deleteChannel(existing.channelId).catch(() => undefined);
-    await this.store.deleteLfgVoiceChannel(existing.guildId, existing.postId);
-    const post = await this.store.readLfgPost(existing.guildId, existing.postId);
-    if (post) {
-      await this.postAuditFallback("lfg.voice-channel-cleanup", post);
-    }
-  }
-
   private async readGuildResources(guildId: string): Promise<GuildResourceScope | null> {
     return this.guildResources ? await this.guildResources.forGuild(guildId) : null;
   }
@@ -828,7 +723,6 @@ export class LfgService {
     if (config.notificationRoleId) resources.requireRole(config.notificationRoleId);
     if (config.counterVoiceChannelId) resources.requireVoiceChannel(config.counterVoiceChannelId);
     if (config.approvalAuditChannelId) resources.requireTextChannel(config.approvalAuditChannelId);
-    if (config.approvalVoiceCategoryId) resources.requireCategory(config.approvalVoiceCategoryId);
   }
 
   private async postAuditFallback(eventId: AuditEventId, post: LfgPost): Promise<void> {
@@ -919,10 +813,7 @@ function buildLfgAuditMessage(eventId: AuditEventId, post: LfgPost): CreateChann
     embeds: [
       buildAuditEmbed({
         title: AUDIT_EVENT_LABELS[eventId] ?? eventId,
-        color:
-          eventId === "lfg.post-close" || eventId === "lfg.voice-channel-cleanup"
-            ? 0xed4245
-            : 0x5865f2,
+        color: eventId === "lfg.post-close" ? 0xed4245 : 0x5865f2,
         fields: [
           { name: "Post", value: post.id },
           { name: "Owner", value: `<@${post.ownerId}>` },
@@ -935,34 +826,6 @@ function buildLfgAuditMessage(eventId: AuditEventId, post: LfgPost): CreateChann
   };
 }
 
-function buildPrivateVoiceChannelName(
-  post: LfgPost,
-  acceptedApplications: LfgApplication[],
-): string {
-  const owner = slugifyChannelPart(post.ownerDisplayName || post.ownerId);
-  const firstApplicant = acceptedApplications[0];
-  const applicant = slugifyChannelPart(
-    firstApplicant?.applicantDisplayName || firstApplicant?.applicantId || "squad",
-  );
-  return `lfg-${owner}-${applicant}`.slice(0, 100);
-}
-
-function slugifyChannelPart(value: string): string {
-  const slug = value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug || "player";
-}
-
-function unique(values: string[]): string[] {
-  return Array.from(new Set(values));
-}
-
-function isDiscordNotFound(error: unknown): boolean {
-  return isRecord(error) && "status" in error && error.status === 404;
-}
-
 function defaultLfgConfig(guildId: string): LfgConfig {
   return {
     guildId,
@@ -973,7 +836,6 @@ function defaultLfgConfig(guildId: string): LfgConfig {
     counterDisplayFormat: DEFAULT_LFG_COUNTER_DISPLAY_FORMAT,
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close",
     expiryDurationHours: 24,
     serverOptions: [

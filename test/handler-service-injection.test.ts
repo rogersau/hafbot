@@ -79,7 +79,6 @@ const LFG_CONFIG: LfgConfig = {
   counterDisplayFormat: "{count}",
   approvalFlowEnabled: false,
   approvalAuditChannelId: null,
-  approvalVoiceCategoryId: null,
   expiryAction: "close",
   expiryDurationHours: 24,
   serverOptions: [],

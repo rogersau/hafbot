@@ -145,7 +145,7 @@ ${legalHeader({ href: "/privacy", label: "Privacy Policy" })}
 <ul>
   <li><strong>Reaction Rules</strong> — blocklist of forbidden emoji and per-user reaction limits, enforced automatically.</li>
   <li><strong>Image Rules</strong> — classification of image attachments against a guild-defined topic, with auto-deletion, a staff review queue, and dry-run tuning.</li>
-  <li><strong>LFG</strong> — a looking-for-group noticeboard with auto-expiring posts, renewals, notification roles, and optional private voice channels.</li>
+  <li><strong>LFG</strong> — a looking-for-group noticeboard with auto-expiring posts, renewals, notification roles, and optional poster approval.</li>
   <li><strong>Marketplace</strong> — a member-authored trade offer board with have/want listings.</li>
   <li><strong>Tickets</strong> — private support channels with ticket panels, transcripts, and AI transcript summaries.</li>
   <li><strong>Timed Roles</strong> — time-limited role assignments that expire automatically.</li>

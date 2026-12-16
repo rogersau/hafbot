@@ -7,7 +7,6 @@ import type {
 } from "./contracts";
 import { auditGatewayHandlers } from "./handlers/audit";
 import { guildLifecycleGatewayHandler } from "./handlers/guild-lifecycle";
-import { lfgGatewayHandler } from "./handlers/lfg";
 import { memberGatewayHandlers } from "./handlers/members";
 import { moderationGatewayHandlers } from "./handlers/moderation";
 import { reactionLimitGatewayHandler } from "./handlers/reaction-limits";
@@ -26,7 +25,6 @@ export const gatewayEventHandlers: readonly GatewayEventHandler<
   ...memberGatewayHandlers,
   ...auditGatewayHandlers,
   guildLifecycleGatewayHandler,
-  lfgGatewayHandler,
   reactionRoleGatewayHandler,
 ];
 

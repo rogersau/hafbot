@@ -140,7 +140,7 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
   GUILD_ROLE_DELETE: [],
   GUILD_CREATE: ["guild-lifecycle"],
   GUILD_DELETE: ["guild-lifecycle", "commerce-paid-role-membership"],
-  VOICE_STATE_UPDATE: ["lfg-voice-cleanup"],
+  VOICE_STATE_UPDATE: [],
   UNSUPPORTED: [],
 };
 
@@ -160,7 +160,6 @@ test("production Gateway feature gates remove only their characterized handlers"
     tickets: ["tickets"],
     timedRoles: ["timed-roles"],
     memberVerification: ["member-verification"],
-    lfg: ["lfg-voice-cleanup"],
     reactionRoles: ["reaction-roles"],
   };
   for (const [feature, removedKeys] of Object.entries(handlerKeysByFeature) as Array<
@@ -245,7 +244,6 @@ test("every production handler declares its least-capability scope", () => {
       ["env", "operations", "discord", "productAnalytics"],
       ["knownGuild", "guildServiceSuspensions"],
     ),
-    "lfg-voice-cleanup": scope(["env", "features", "discord", "operations"], ["lfg"]),
   });
 });
 

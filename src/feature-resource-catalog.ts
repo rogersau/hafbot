@@ -21,7 +21,6 @@ const entries: FeatureResourceCatalogEntry[] = [
   role("lfg", "notification_role", "LFG notification role", "LFG Notifications"),
   voice("lfg", "counter_voice_channel", "LFG counter voice channel", "LFG (0)"),
   channel("lfg", "approval_audit_channel", "LFG approval audit channel", "lfg-approvals", true),
-  category("lfg", "approval_voice_category", "LFG voice category", "LFG Voice", true),
   channel("marketplace", "notice_channel", "Marketplace noticeboard channel", "marketplace"),
   channel("marketplace", "log_channel", "Marketplace log channel", "marketplace-log", true),
   channel(

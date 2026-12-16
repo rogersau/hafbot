@@ -12,8 +12,8 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import { lfgApplications, lfgConfigs, lfgPosts, lfgVoiceChannels } from "../db/app-schema";
-import type { LfgApplication, LfgConfig, LfgPost, LfgVoiceChannel } from "../../../../src/types";
+import { lfgApplications, lfgConfigs, lfgPosts } from "../db/app-schema";
+import type { LfgApplication, LfgConfig, LfgPost } from "../../../../src/types";
 import type { LfgStore } from "../../../../src/runtime/contracts";
 import { createD1DrizzleDatabase } from "./drizzle-db";
 
@@ -259,47 +259,6 @@ export function createSqliteLfgStore(database: D1Database): LfgStore {
         .run();
     },
 
-    async readLfgVoiceChannel(guildId, postId) {
-      const row = await drizzleDb
-        .select()
-        .from(lfgVoiceChannels)
-        .where(and(eq(lfgVoiceChannels.guildId, guildId), eq(lfgVoiceChannels.postId, postId)))
-        .limit(1)
-        .get();
-      return row ? drizzleVoiceChannelToVoiceChannel(row) : null;
-    },
-
-    async readLfgVoiceChannelByChannelId(channelId) {
-      const row = await drizzleDb
-        .select()
-        .from(lfgVoiceChannels)
-        .where(eq(lfgVoiceChannels.channelId, channelId))
-        .limit(1)
-        .get();
-      return row ? drizzleVoiceChannelToVoiceChannel(row) : null;
-    },
-
-    async upsertLfgVoiceChannel(channel) {
-      await drizzleDb
-        .insert(lfgVoiceChannels)
-        .values(channel)
-        .onConflictDoUpdate({
-          target: [lfgVoiceChannels.guildId, lfgVoiceChannels.postId],
-          set: {
-            channelId: channel.channelId,
-            updatedAtMs: channel.updatedAtMs,
-          },
-        })
-        .run();
-    },
-
-    async deleteLfgVoiceChannel(guildId, postId) {
-      await drizzleDb
-        .delete(lfgVoiceChannels)
-        .where(and(eq(lfgVoiceChannels.guildId, guildId), eq(lfgVoiceChannels.postId, postId)))
-        .run();
-    },
-
     async listDueLfgPostExpiries(nowMs, limit, excludedGuildIds = []) {
       const rows = await drizzleDb
         .select(postSelect)
@@ -362,7 +321,6 @@ function drizzleConfigToConfig(row: typeof lfgConfigs.$inferSelect): LfgConfig {
     counterDisplayFormat: row.counterDisplayFormat ?? "LFG ({count})",
     approvalFlowEnabled: row.approvalFlowEnabled === 1,
     approvalAuditChannelId: row.approvalAuditChannelId,
-    approvalVoiceCategoryId: row.approvalVoiceCategoryId,
     expiryAction: row.expiryAction as LfgConfig["expiryAction"],
     expiryDurationHours: row.expiryDurationHours,
     serverOptions: JSON.parse(row.serverOptionsJson) as LfgConfig["serverOptions"],
@@ -382,7 +340,6 @@ function configToDrizzleConfig(config: LfgConfig): typeof lfgConfigs.$inferInser
     counterDisplayFormat: config.counterDisplayFormat,
     approvalFlowEnabled: config.approvalFlowEnabled ? 1 : 0,
     approvalAuditChannelId: config.approvalAuditChannelId,
-    approvalVoiceCategoryId: config.approvalVoiceCategoryId,
     expiryAction: config.expiryAction,
     expiryDurationHours: config.expiryDurationHours,
     serverOptionsJson: JSON.stringify(config.serverOptions),
@@ -401,12 +358,6 @@ function drizzleApplicationToApplication(row: typeof lfgApplications.$inferSelec
     ...row,
     status: row.status as LfgApplication["status"],
   };
-}
-
-function drizzleVoiceChannelToVoiceChannel(
-  row: typeof lfgVoiceChannels.$inferSelect,
-): LfgVoiceChannel {
-  return row;
 }
 
 function postToDrizzlePost(post: LfgPost): LfgPostInsert {

@@ -133,7 +133,6 @@ export const commonResponses = {
       counterDisplayFormat: "LFG Posts: {count}",
       approvalFlowEnabled: false,
       approvalAuditChannelId: null,
-      approvalVoiceCategoryId: "category-lfg",
       expiryAction: "close",
       expiryDurationHours: 24,
       serverOptions: [

@@ -17,21 +17,6 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.haf_enqueue_missing_managed_message() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  INSERT INTO managed_message_audit_outbox (
-    event_key, guild_id, channel_id, message_id, internal_name,
-    claimed_at_ms, delivered_at_ms, created_at_ms
-  ) VALUES (
-    'managed-message.deleted-out-of-band:' || NEW.guild_id || ':' || NEW.message_id,
-    NEW.guild_id, NEW.channel_id, NEW.message_id, NEW.internal_name,
-    NULL, NULL, NEW.updated_at_ms
-  ) ON CONFLICT DO NOTHING;
-  RETURN NEW;
-END;
-$$;
 
 CREATE FUNCTION public.haf_guard_event_lifecycle_transition() RETURNS trigger
     LANGUAGE plpgsql
@@ -2044,7 +2029,6 @@ CREATE TABLE public.lfg_configs (
     updated_at_ms bigint NOT NULL,
     approval_flow_enabled bigint DEFAULT 0 NOT NULL,
     approval_audit_channel_id text,
-    approval_voice_category_id text,
     notice_color bigint DEFAULT 2829617 NOT NULL,
     enabled bigint DEFAULT 1 NOT NULL
 );
@@ -2071,24 +2055,7 @@ CREATE TABLE public.lfg_posts (
     closed_by_user_id text
 );
 
-CREATE TABLE public.lfg_voice_channels (
-    guild_id text NOT NULL,
-    post_id text NOT NULL,
-    channel_id text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.managed_message_audit_outbox (
-    event_key text NOT NULL,
-    guild_id text NOT NULL,
-    channel_id text NOT NULL,
-    message_id text NOT NULL,
-    internal_name text NOT NULL,
-    claimed_at_ms bigint,
-    delivered_at_ms bigint,
-    created_at_ms bigint NOT NULL
-);
 
 CREATE TABLE public.managed_message_drafts (
     id text NOT NULL,
@@ -2454,11 +2421,6 @@ CREATE TABLE public.reaction_limit_user_message_reaction_counts (
     updated_at_ms bigint DEFAULT 0 NOT NULL
 );
 
-CREATE TABLE public.reaction_role_leases (
-    guild_id text NOT NULL,
-    token text NOT NULL,
-    expires_at_ms bigint NOT NULL
-);
 
 CREATE TABLE public.reaction_role_panels (
     guild_id text NOT NULL,
@@ -3244,11 +3206,7 @@ ALTER TABLE ONLY public.lfg_configs
 ALTER TABLE ONLY public.lfg_posts
     ADD CONSTRAINT lfg_posts_pkey PRIMARY KEY (guild_id, post_id);
 
-ALTER TABLE ONLY public.lfg_voice_channels
-    ADD CONSTRAINT lfg_voice_channels_pkey PRIMARY KEY (guild_id, post_id);
 
-ALTER TABLE ONLY public.managed_message_audit_outbox
-    ADD CONSTRAINT managed_message_audit_outbox_pkey PRIMARY KEY (event_key);
 
 ALTER TABLE ONLY public.managed_message_drafts
     ADD CONSTRAINT managed_message_drafts_guild_id_internal_name_key UNIQUE (guild_id, internal_name);
@@ -3350,8 +3308,6 @@ ALTER TABLE ONLY public.reaction_limit_message_reaction_counts
 ALTER TABLE ONLY public.reaction_limit_user_message_reaction_counts
     ADD CONSTRAINT reaction_limit_user_message_reaction_counts_pkey PRIMARY KEY (guild_id, channel_id, message_id, user_id);
 
-ALTER TABLE ONLY public.reaction_role_leases
-    ADD CONSTRAINT reaction_role_leases_pkey PRIMARY KEY (guild_id);
 
 ALTER TABLE ONLY public.reaction_role_panels
     ADD CONSTRAINT reaction_role_panels_guild_id_channel_id_message_id_key UNIQUE (guild_id, channel_id, message_id);
@@ -3699,9 +3655,7 @@ CREATE INDEX lfg_posts_by_expiry ON public.lfg_posts USING btree (active, expire
 
 CREATE INDEX lfg_posts_by_owner_active ON public.lfg_posts USING btree (guild_id, owner_id, active);
 
-CREATE INDEX lfg_voice_channels_by_channel ON public.lfg_voice_channels USING btree (channel_id);
 
-CREATE UNIQUE INDEX managed_message_audit_outbox_by_canonical_message ON public.managed_message_audit_outbox USING btree (guild_id, channel_id, message_id);
 
 CREATE INDEX managed_message_drafts_by_guild_updated ON public.managed_message_drafts USING btree (guild_id, updated_at_ms DESC);
 
@@ -3840,7 +3794,6 @@ CREATE TRIGGER event_team_memberships_size_guard BEFORE INSERT ON public.event_t
 
 CREATE TRIGGER event_team_proposal_acceptance_guard BEFORE INSERT ON public.event_team_proposal_acceptance_guards FOR EACH ROW EXECUTE FUNCTION public.haf_guard_event_team_proposal_acceptance();
 
-CREATE TRIGGER managed_message_deleted_out_of_band_outbox AFTER UPDATE OF status ON public.managed_messages FOR EACH ROW WHEN (((old.status = 'published'::text) AND (new.status = 'missing'::text))) EXECUTE FUNCTION public.haf_enqueue_missing_managed_message();
 
 ALTER TABLE ONLY public."Account"
     ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."User"(id) ON UPDATE CASCADE ON DELETE CASCADE;

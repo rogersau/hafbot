@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
 import {
-  managedMessageAuditOutbox,
   managedMessageDrafts,
   managedMessageMediaAssets,
   managedMessageMediaRefs,
@@ -21,9 +20,7 @@ type ManagedMessageRow = typeof managedMessages.$inferSelect;
 type ManagedMessageInsert = typeof managedMessages.$inferInsert;
 type ManagedMessageDraftRow = typeof managedMessageDrafts.$inferSelect;
 type ManagedMessageDraftInsert = typeof managedMessageDrafts.$inferInsert;
-type ManagedMessageAuditOutboxRow = typeof managedMessageAuditOutbox.$inferSelect;
 
-const AUDIT_CLAIM_LEASE_MS = 30_000;
 const PUBLICATION_CLAIM_LEASE_MS = 60_000;
 
 const storeCache = new WeakMap<D1Database, ManagedMessageStore>();
@@ -519,80 +516,6 @@ export function createSqliteManagedMessageStore(database: D1Database): ManagedMe
         : null;
     },
 
-    async claimCanonicalMessageDeleteAudit(
-      guildId,
-      channelId,
-      messageId,
-      claimedAtMs = Date.now(),
-    ) {
-      const eventKey = canonicalDeleteAuditEventKey(guildId, messageId);
-      const claimed = await db
-        .update(managedMessageAuditOutbox)
-        .set({ claimedAtMs })
-        .where(
-          and(
-            eq(managedMessageAuditOutbox.eventKey, eventKey),
-            eq(managedMessageAuditOutbox.channelId, channelId),
-            isNull(managedMessageAuditOutbox.deliveredAtMs),
-            or(
-              isNull(managedMessageAuditOutbox.claimedAtMs),
-              lte(managedMessageAuditOutbox.claimedAtMs, claimedAtMs - AUDIT_CLAIM_LEASE_MS),
-            ),
-          ),
-        )
-        .returning()
-        .get();
-      if (claimed) {
-        return { status: "claimed", event: mapAuditOutboxRow(claimed), claimedAtMs };
-      }
-
-      const existing = await db
-        .select()
-        .from(managedMessageAuditOutbox)
-        .where(
-          and(
-            eq(managedMessageAuditOutbox.eventKey, eventKey),
-            eq(managedMessageAuditOutbox.channelId, channelId),
-          ),
-        )
-        .limit(1)
-        .get();
-      if (!existing) return { status: "missing" };
-      return existing.deliveredAtMs === null ? { status: "busy" } : { status: "delivered" };
-    },
-
-    async markCanonicalMessageDeleteAuditDelivered(
-      eventKey,
-      claimedAtMs,
-      deliveredAtMs = Date.now(),
-    ) {
-      await db
-        .update(managedMessageAuditOutbox)
-        .set({ deliveredAtMs, claimedAtMs: null })
-        .where(
-          and(
-            eq(managedMessageAuditOutbox.eventKey, eventKey),
-            eq(managedMessageAuditOutbox.claimedAtMs, claimedAtMs),
-            isNull(managedMessageAuditOutbox.deliveredAtMs),
-          ),
-        )
-        .run();
-    },
-
-    async releaseCanonicalMessageDeleteAuditClaim(eventKey, claimedAtMs) {
-      await db
-        .update(managedMessageAuditOutbox)
-        .set({ claimedAtMs: null })
-        .where(
-          and(
-            eq(managedMessageAuditOutbox.eventKey, eventKey),
-            eq(managedMessageAuditOutbox.claimedAtMs, claimedAtMs),
-            isNull(managedMessageAuditOutbox.deliveredAtMs),
-          ),
-        )
-        .run();
-    },
-
     async delete(guildId, id) {
       const existingMediaFilenames = await readOwnedMediaFilenames(db, guildId, "message", id);
       await db.batch([
@@ -696,20 +619,6 @@ function toDraftRow(draft: ManagedMessageDraft): ManagedMessageDraftInsert {
     createdAtMs: draft.createdAtMs,
     updatedAtMs: draft.updatedAtMs,
   };
-}
-
-function mapAuditOutboxRow(row: ManagedMessageAuditOutboxRow) {
-  return {
-    eventKey: row.eventKey,
-    guildId: row.guildId,
-    channelId: row.channelId,
-    messageId: row.messageId,
-    internalName: row.internalName,
-  };
-}
-
-function canonicalDeleteAuditEventKey(guildId: string, messageId: string): string {
-  return `managed-message.deleted-out-of-band:${guildId}:${messageId}`;
 }
 
 function parseEmbeds(json: string): ManagedMessageEmbed[] {

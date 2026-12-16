@@ -97,7 +97,6 @@ export function buildLfgCloseConfirmation(post: LfgPost) {
       content: [
         "**Close this LFG post?**",
         "The post will be marked closed and stop accepting interest or applications.",
-        "Any temporary private voice room for this post will be deleted, disconnecting members in it.",
         "This cannot be undone. Select Cancel to keep the post open.",
       ].join("\n\n"),
       allowed_mentions: suppressMentions(),

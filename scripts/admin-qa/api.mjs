@@ -516,7 +516,6 @@ function updateLfg(state, body) {
     "counterDisplayFormat",
     "approvalFlowEnabled",
     "approvalAuditChannelId",
-    "approvalVoiceCategoryId",
     "expiryAction",
     "expiryDurationHours",
     "serverOptions",
@@ -529,7 +528,6 @@ function updateLfg(state, body) {
     "notificationRoleId",
     "counterVoiceChannelId",
     "approvalAuditChannelId",
-    "approvalVoiceCategoryId",
   ]) {
     const value = body[field] ?? null;
     requireNullableString(value, field);

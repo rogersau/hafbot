@@ -903,7 +903,6 @@ export interface LfgConfig {
   counterDisplayFormat: string;
   approvalFlowEnabled: boolean;
   approvalAuditChannelId: string | null;
-  approvalVoiceCategoryId: string | null;
   expiryAction: "close" | "delete" | "nothing";
   expiryDurationHours: number;
   serverOptions: LfgServerOption[];
@@ -945,14 +944,6 @@ export interface LfgApplication {
   updatedAtMs: number;
   reviewedByUserId: string | null;
   reviewedAtMs: number | null;
-}
-
-export interface LfgVoiceChannel {
-  guildId: string;
-  postId: string;
-  channelId: string;
-  createdAtMs: number;
-  updatedAtMs: number;
 }
 
 export type EventStatus = "draft" | "scheduled" | "live" | "ended" | "cancelled" | "archived";
@@ -1348,8 +1339,6 @@ export type AuditEventId =
   | "lfg.post-create"
   | "lfg.post-close"
   | "lfg.application-decision"
-  | "lfg.voice-channel-create"
-  | "lfg.voice-channel-cleanup"
   | "marketplace.post-create"
   | "marketplace.post-close"
   | "marketplace.trade"
@@ -1481,8 +1470,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "lfg.post-create": "LFG Post Creation",
   "lfg.post-close": "LFG Post Closure",
   "lfg.application-decision": "LFG Application Decision",
-  "lfg.voice-channel-create": "LFG Voice Channel Creation",
-  "lfg.voice-channel-cleanup": "LFG Voice Channel Cleanup",
   "marketplace.post-create": "Marketplace Post Creation",
   "marketplace.post-close": "Marketplace Post Closure",
   "marketplace.trade": "Marketplace Trade",
@@ -1579,13 +1566,7 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "event.reminder",
     "event.lifecycle",
   ],
-  lfg: [
-    "lfg.post-create",
-    "lfg.post-close",
-    "lfg.application-decision",
-    "lfg.voice-channel-create",
-    "lfg.voice-channel-cleanup",
-  ],
+  lfg: ["lfg.post-create", "lfg.post-close", "lfg.application-decision"],
   marketplace: ["marketplace.post-create", "marketplace.post-close", "marketplace.trade"],
   "evidence-vault": [
     "evidence-vault.hide",

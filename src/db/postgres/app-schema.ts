@@ -305,7 +305,6 @@ export const lfgConfigs = pgTable("lfg_configs", {
   counterDisplayFormat: text("counter_display_format").notNull().default("LFG ({count})"),
   approvalFlowEnabled: bigInteger("approval_flow_enabled").notNull().default(0),
   approvalAuditChannelId: text("approval_audit_channel_id"),
-  approvalVoiceCategoryId: text("approval_voice_category_id"),
   expiryAction: text("expiry_action").notNull().default("close"),
   expiryDurationHours: bigInteger("expiry_duration_hours").notNull().default(24),
   serverOptionsJson: text("server_options_json").notNull(),
@@ -364,21 +363,6 @@ export const lfgApplications = pgTable(
       table.status,
       sql`${table.createdAtMs} DESC`,
     ),
-  ],
-);
-
-export const lfgVoiceChannels = pgTable(
-  "lfg_voice_channels",
-  {
-    guildId: text("guild_id").notNull(),
-    postId: text("post_id").notNull(),
-    channelId: text("channel_id").notNull(),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.postId] }),
-    index("lfg_voice_channels_by_channel").on(table.channelId),
   ],
 );
 
@@ -1535,27 +1519,6 @@ export const managedMessageMediaRefs = pgTable(
   ],
 );
 
-export const managedMessageAuditOutbox = pgTable(
-  "managed_message_audit_outbox",
-  {
-    eventKey: text("event_key").primaryKey().notNull(),
-    guildId: text("guild_id").notNull(),
-    channelId: text("channel_id").notNull(),
-    messageId: text("message_id").notNull(),
-    internalName: text("internal_name").notNull(),
-    claimedAtMs: bigInteger("claimed_at_ms"),
-    deliveredAtMs: bigInteger("delivered_at_ms"),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-  },
-  (table) => [
-    uniqueIndex("managed_message_audit_outbox_by_canonical_message").on(
-      table.guildId,
-      table.channelId,
-      table.messageId,
-    ),
-  ],
-);
-
 export const guildServiceSuspensions = pgTable(
   "guild_service_suspensions",
   {
@@ -1710,9 +1673,3 @@ export const reactionRolePanels = pgTable(
     ),
   ],
 );
-
-export const reactionRoleLeases = pgTable("reaction_role_leases", {
-  guildId: text("guild_id").primaryKey().notNull(),
-  token: text("token").notNull(),
-  expiresAtMs: bigInteger("expires_at_ms").notNull(),
-});

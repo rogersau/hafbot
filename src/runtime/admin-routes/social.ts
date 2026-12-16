@@ -192,7 +192,6 @@ const lfgConfigSchema = z
     counterDisplayFormat: lfgCounterDisplayFormatSchema,
     approvalFlowEnabled: z.boolean().default(false),
     approvalAuditChannelId: optionalNullableString,
-    approvalVoiceCategoryId: optionalNullableString,
     expiryAction: z.enum(["close", "delete", "nothing"]).default("close"),
     expiryDurationHours: z.coerce
       .number()
@@ -244,7 +243,6 @@ function defaultLfgConfig(guildId: string) {
     counterDisplayFormat: LFG_COUNTER_FORMAT_DEFAULT,
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close" as const,
     expiryDurationHours: LFG_EXPIRY_DURATION_HOURS_DEFAULT,
     serverOptions: [
@@ -568,7 +566,6 @@ export function createSocialAdminRoutes(
           counterDisplayFormat: body.counterDisplayFormat ?? LFG_COUNTER_FORMAT_DEFAULT,
           approvalFlowEnabled: body.approvalFlowEnabled ?? false,
           approvalAuditChannelId: normalizeOptionalString(body.approvalAuditChannelId),
-          approvalVoiceCategoryId: normalizeOptionalString(body.approvalVoiceCategoryId),
           expiryAction: body.expiryAction ?? "close",
           expiryDurationHours: body.expiryDurationHours ?? LFG_EXPIRY_DURATION_HOURS_DEFAULT,
           serverOptions: body.serverOptions.map((option) => ({

@@ -375,7 +375,7 @@ test("gateway member updates apply Audit Exclusion Policy roles using post-event
   }
 });
 
-test("Managed Message deletion retries a failed pending audit after the record is Missing", async () => {
+test("Managed Message deletion marks Missing and posts its audit best-effort without an outbox retry", async () => {
   const clock = mockDateNow(1_000);
   const database = new SqliteD1Database();
   const managedMessages = createSqliteManagedMessageStore(database as unknown as D1Database);
@@ -398,12 +398,13 @@ test("Managed Message deletion retries a failed pending audit after the record i
     eventStates: { groups: {}, overrides: {} },
     updatedAtMs: 1,
   });
-  let attempts = 0;
-  const { restore } = interceptDiscordFetch(async () => {
-    attempts += 1;
-    return attempts === 1
-      ? new Response("unavailable", { status: 503 })
-      : Response.json({ id: "audit-message-1" });
+  let auditAttempts = 0;
+  const { restore } = interceptDiscordFetch(async (_input, init) => {
+    if (String(init?.body ?? "").includes("Managed Message Deleted Outside HAF")) {
+      auditAttempts += 1;
+      if (auditAttempts === 1) return new Response("unavailable", { status: 503 });
+    }
+    return Response.json({ id: "audit-message-1" });
   });
   const envelope = gatewayEnvelope({
     type: "MESSAGE_DELETE",
@@ -411,22 +412,21 @@ test("Managed Message deletion retries a failed pending audit after the record i
   });
 
   try {
-    await assert.rejects(
-      processGatewayEventQueueMessages(
-        [envelope],
-        createGatewayConsumerEnv({ HAF_DB: database as unknown as D1Database }),
-      ),
-      /Discord API error: 503/,
+    // The audit post is best-effort: a Discord 503 is logged, not retried
+    // through an outbox, and the record still becomes Missing.
+    await processGatewayEventQueueMessages(
+      [envelope],
+      createGatewayConsumerEnv({ HAF_DB: database as unknown as D1Database }),
     );
     const missing = await managedMessages.readById("guild-1", "managed-1");
-    assert.ok(missing);
+    assert.equal(missing?.status, "missing");
+    assert.equal(auditAttempts, 1);
     await managedMessages.upsert({
-      ...missing,
+      ...missing!,
       messageId: "message-2",
       status: "published",
       updatedAtMs: 2,
     });
-    clock.set(121_001);
     await processGatewayEventQueueMessages(
       [envelope],
       createGatewayConsumerEnv({ HAF_DB: database as unknown as D1Database }),
@@ -436,7 +436,8 @@ test("Managed Message deletion retries a failed pending audit after the record i
       createGatewayConsumerEnv({ HAF_DB: database as unknown as D1Database }),
     );
 
-    assert.equal(attempts, 2);
+    assert.equal(auditAttempts, 1, "no outbox retry reposts the deleted-out-of-band audit");
+    assert.equal((await managedMessages.readById("guild-1", "managed-1"))?.status, "published");
   } finally {
     clock.restore();
     restore();
@@ -1440,64 +1441,6 @@ test("replaying a member-add Gateway Event does not repeat its verified role gra
     assert.deepEqual(roleAssignments, [
       { guildId: "guild-1", userId: "user-1", roleId: "verified-role-1" },
     ]);
-  } finally {
-    restore();
-  }
-});
-
-test("processGatewayEventQueueMessages deletes mapped LFG voice channels when they empty", async () => {
-  const deletedChannels: string[] = [];
-  const voiceChannels = [
-    {
-      guildId: "guild-1",
-      postId: "post-1",
-      channelId: "voice-channel-1",
-      createdAtMs: 1,
-      updatedAtMs: 1,
-    },
-  ];
-  const { restore } = interceptDiscordFetch(async (input, init) => {
-    if (init?.method === "DELETE") {
-      deletedChannels.push(String(input));
-    }
-    return new Response(null, { status: 204 });
-  });
-
-  try {
-    await processGatewayEventQueueMessages(
-      [
-        gatewayEnvelope({
-          type: "VOICE_STATE_UPDATE",
-          data: { guild_id: "guild-1", user_id: "user-1", channel_id: null },
-          emptiedVoiceChannelId: "voice-channel-1",
-        }),
-      ],
-      createGatewayConsumerEnv({
-        moderationStoreFetch(input: Request | string | URL, init?: RequestInit) {
-          const url = new URL(String(input));
-          const method = init?.method ?? "GET";
-          if (method === "GET" && url.pathname === "/lfg/voice-channel/by-channel-id") {
-            return Response.json(
-              voiceChannels.find(
-                (channel) => channel.channelId === url.searchParams.get("channelId"),
-              ) ?? null,
-            );
-          }
-          if (method === "POST" && url.pathname === "/lfg/voice-channel/delete") {
-            const body = JSON.parse(String(init?.body)) as { guildId: string; postId: string };
-            const index = voiceChannels.findIndex(
-              (channel) => channel.guildId === body.guildId && channel.postId === body.postId,
-            );
-            if (index >= 0) voiceChannels.splice(index, 1);
-            return Response.json({ ok: true });
-          }
-          return Response.json({ ok: true });
-        },
-      }),
-    );
-
-    assert.deepEqual(deletedChannels, ["https://discord.com/api/v10/channels/voice-channel-1"]);
-    assert.deepEqual(voiceChannels, []);
   } finally {
     restore();
   }

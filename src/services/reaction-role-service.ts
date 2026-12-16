@@ -65,6 +65,8 @@ export function reactionRoleSafetyError(
 }
 
 export class ReactionRoleService {
+  private readonly locks = new Map<string, Promise<void>>();
+
   constructor(
     private readonly store: ReactionRoleStore,
     private readonly discord: ReactionRoleDiscord,
@@ -78,7 +80,7 @@ export class ReactionRoleService {
     panelId?: string | null,
   ): Promise<ReactionRolePanel> {
     const settings = reactionRoleSettingsSchema.parse(input);
-    return this.withLease(guildId, async (lease) => {
+    return this.withGuildLock(guildId, async () => {
       const current = panelId === null ? null : await this.store.readPanel(guildId, panelId);
       if (panelId && !current)
         throw new ReactionRoleError("This panel no longer exists. Refresh the page.");
@@ -116,16 +118,15 @@ export class ReactionRoleService {
         enabled: false,
         updatedAtMs: this.now(),
       };
-      await lease.save(panel);
+      await this.store.savePanel(panel);
       return panel;
     });
   }
 
   async publish(guildId: string, panelId?: string): Promise<ReactionRolePanel> {
-    return this.withLease(guildId, async (lease) => {
+    return this.withGuildLock(guildId, async () => {
       let panel = await this.requirePanel(guildId, panelId);
       await this.validate(guildId, panel, panel.id);
-      await lease.renew();
       const body = reactionRoleMessage(panel);
       if (panel.messageId) {
         await this.discord.editMessage(panel.channelId, panel.messageId, body);
@@ -140,9 +141,8 @@ export class ReactionRoleService {
       // Only choices actually written to Discord become immutable. Keep the message
       // checkpoint even if seeding later fails, so retries continue in place.
       panel = { ...panel, publishedOptions: panel.options };
-      await lease.save(panel);
+      await this.store.savePanel(panel);
       for (const option of panel.options) {
-        await lease.renew();
         await this.discord.seedReaction(
           panel.channelId,
           panel.messageId!,
@@ -150,13 +150,13 @@ export class ReactionRoleService {
         );
       }
       panel = { ...panel, enabled: true, activatedAtMs: this.now(), updatedAtMs: this.now() };
-      await lease.save(panel);
+      await this.store.savePanel(panel);
       return panel;
     });
   }
 
   async setEnabled(guildId: string, enabled: boolean, panelId?: string) {
-    return this.withLease(guildId, async (lease) => {
+    return this.withGuildLock(guildId, async () => {
       const panel = await this.store.readPanel(guildId, panelId);
       if (!panel) throw new ReactionRoleError("Save a panel first.");
       if (enabled) {
@@ -176,16 +176,16 @@ export class ReactionRoleService {
         activatedAtMs: enabled ? this.now() : panel.activatedAtMs,
         updatedAtMs: this.now(),
       };
-      await lease.save(next);
+      await this.store.savePanel(next);
       return next;
     });
   }
 
   async delete(guildId: string, panelId?: string) {
-    return this.withLease(guildId, async (lease) => {
+    return this.withGuildLock(guildId, async () => {
       const panel = await this.store.readPanel(guildId, panelId);
       if (!panel) return;
-      await lease.save({ ...panel, enabled: false, updatedAtMs: this.now() });
+      await this.store.savePanel({ ...panel, enabled: false, updatedAtMs: this.now() });
       // A new bot cannot delete another identity's Discord message, but Guild
       // administrators must still be able to reset the saved configuration.
       if (panel.messageId && panel.botUserId === this.botUserId) {
@@ -195,7 +195,7 @@ export class ReactionRoleService {
           if (!(error instanceof DiscordApiError && error.status === 404)) throw error;
         }
       }
-      await lease.delete(panel.id);
+      await this.store.deletePanel(guildId, panel.id);
     });
   }
 
@@ -233,79 +233,88 @@ export class ReactionRoleService {
       !initial?.options.some((option) => parseReactionRoleEmoji(option.emoji)!.key === key)
     )
       return;
-    await this.withLease(guildId, async (lease) => {
-      const panel = await this.store.readPanel(guildId, initial.id);
-      if (!panel || !matches(panel)) return;
-      const option = panel.options.find(
-        (entry) => parseReactionRoleEmoji(entry.emoji)!.key === key,
-      );
-      if (!option) return;
-      const member = await this.discord.fetchMember(guildId, userId);
-      if (!member || member.user?.bot) return;
-      const context = await this.discord.loadPermissionContext(guildId, this.botUserId);
-      if (roleManagementError(context, option.roleId)) return;
-      // Read current Discord state rather than trusting delivery order or old event payloads.
-      let selected: boolean;
-      try {
-        selected = await this.discord.hasReaction(
-          panel.channelId,
-          panel.messageId!,
-          parseReactionRoleEmoji(option.emoji)!.api,
-          userId,
+    await this.withLock(
+      `reaction-role:guild:${guildId}:panel:${initial.id}:user:${userId}`,
+      async () => {
+        const panel = await this.store.readPanel(guildId, initial.id);
+        if (!panel || !matches(panel)) return;
+        const option = panel.options.find(
+          (entry) => parseReactionRoleEmoji(entry.emoji)!.key === key,
         );
-      } catch (error) {
-        if (error instanceof DiscordApiError && error.status === 404) return;
-        throw error;
-      }
-      const hasRole = member.roles?.includes(option.roleId) ?? false;
-      if (selected) {
-        const memberRoles = new Set(member.roles ?? []);
-        if (
-          (panel.requiredRoleIds ?? []).some((id) => !memberRoles.has(id)) ||
-          (panel.blockedRoleIds ?? []).some((id) => memberRoles.has(id))
-        )
-          return;
-        const restricted = await this.store.readRestrictedRoleIds(guildId);
-        if (reactionRoleSafetyError(context, option.roleId, restricted)) return;
-        if (await this.store.isRoleSuspended(guildId, userId, option.roleId)) return;
-        if (panel.mode === "single") {
-          const channel = context.channels.find((entry) => entry.id === panel.channelId);
-          if (!channel || !hasPermission(getChannelPermissions(context, channel), 1n << 13n))
+        if (!option) return;
+        const member = await this.discord.fetchMember(guildId, userId);
+        if (!member || member.user?.bot) return;
+        const context = await this.discord.loadPermissionContext(guildId, this.botUserId);
+        if (roleManagementError(context, option.roleId)) return;
+        // Read current Discord state rather than trusting delivery order or old event payloads.
+        let selected: boolean;
+        try {
+          selected = await this.discord.hasReaction(
+            panel.channelId,
+            panel.messageId!,
+            parseReactionRoleEmoji(option.emoji)!.api,
+            userId,
+          );
+        } catch (error) {
+          if (error instanceof DiscordApiError && error.status === 404) return;
+          throw error;
+        }
+        // A pause/delete that landed while Discord state was being read wins:
+        // never apply a role change from a panel that no longer matches.
+        const latest = await this.store.readPanel(guildId, panel.id);
+        if (!latest || !matches(latest)) return;
+        const hasRole = member.roles?.includes(option.roleId) ?? false;
+        if (selected) {
+          const memberRoles = new Set(member.roles ?? []);
+          if (
+            (panel.requiredRoleIds ?? []).some((id) => !memberRoles.has(id)) ||
+            (panel.blockedRoleIds ?? []).some((id) => memberRoles.has(id))
+          )
             return;
-          for (const other of panel.options) {
-            if (other.roleId === option.roleId) continue;
-            const emoji = parseReactionRoleEmoji(other.emoji)!;
-            if (
-              await this.discord.hasReaction(panel.channelId, panel.messageId!, emoji.api, userId)
-            ) {
-              await lease.renew();
-              await this.discord.clearReaction(
-                panel.channelId,
-                panel.messageId!,
-                { id: emoji.id, name: emoji.id ? emoji.api.split(":")[0] : emoji.api },
-                userId,
-              );
-              // Do not grant a second role if Discord could not clear the previous selection.
+          const restricted = await this.store.readRestrictedRoleIds(guildId);
+          if (reactionRoleSafetyError(context, option.roleId, restricted)) return;
+          if (await this.store.isRoleSuspended(guildId, userId, option.roleId)) return;
+          if (panel.mode === "single") {
+            const channel = context.channels.find((entry) => entry.id === panel.channelId);
+            if (!channel || !hasPermission(getChannelPermissions(context, channel), 1n << 13n))
+              return;
+            for (const other of panel.options) {
+              if (other.roleId === option.roleId) continue;
+              const emoji = parseReactionRoleEmoji(other.emoji)!;
               if (
                 await this.discord.hasReaction(panel.channelId, panel.messageId!, emoji.api, userId)
-              )
-                throw new ReactionRoleError(
-                  "Remove your previous reaction before choosing another role.",
+              ) {
+                await this.discord.clearReaction(
+                  panel.channelId,
+                  panel.messageId!,
+                  { id: emoji.id, name: emoji.id ? emoji.api.split(":")[0] : emoji.api },
+                  userId,
                 );
-            }
-            if (memberRoles.has(other.roleId)) {
-              if (roleManagementError(context, other.roleId)) return;
-              await lease.renew();
-              await this.discord.removeRole(guildId, userId, other.roleId);
+                // Do not grant a second role if Discord could not clear the previous selection.
+                if (
+                  await this.discord.hasReaction(
+                    panel.channelId,
+                    panel.messageId!,
+                    emoji.api,
+                    userId,
+                  )
+                )
+                  throw new ReactionRoleError(
+                    "Remove your previous reaction before choosing another role.",
+                  );
+              }
+              if (memberRoles.has(other.roleId)) {
+                if (roleManagementError(context, other.roleId)) return;
+                await this.discord.removeRole(guildId, userId, other.roleId);
+              }
             }
           }
         }
-      }
-      if (selected === hasRole) return;
-      await lease.renew();
-      if (selected) await this.discord.addRole(guildId, userId, option.roleId);
-      else await this.discord.removeRole(guildId, userId, option.roleId);
-    });
+        if (selected === hasRole) return;
+        if (selected) await this.discord.addRole(guildId, userId, option.roleId);
+        else await this.discord.removeRole(guildId, userId, option.roleId);
+      },
+    );
   }
 
   private async validate(guildId: string, settings: ReactionRoleSettings, panelId?: string) {
@@ -365,37 +374,29 @@ export class ReactionRoleService {
     return panel;
   }
 
-  private async withLease<T>(
-    guildId: string,
-    run: (lease: {
-      renew(): Promise<void>;
-      save(panel: ReactionRolePanel): Promise<void>;
-      delete(panelId: string): Promise<void>;
-    }) => Promise<T>,
-  ): Promise<T> {
-    const token = crypto.randomUUID();
-    const renew = async () => {
-      if (!(await this.store.renewLease(guildId, token, this.now())))
-        throw new ReactionRoleError("The reaction-role update lease expired. Try again.");
-    };
-    if (!(await this.store.claimLease(guildId, token, this.now())))
-      throw new ReactionRoleError("A reaction-role update is in progress. Try again shortly.");
+  private withGuildLock<T>(guildId: string, run: () => Promise<T>): Promise<T> {
+    return this.withLock(`reaction-role:guild:${guildId}`, run);
+  }
+
+  /**
+   * In-memory per-key async lock for this single VM: operations sharing a key
+   * run one at a time (queued in call order), while unrelated keys proceed in
+   * parallel. Replaces the former distributed DB lease.
+   */
+  private async withLock<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const previous = this.locks.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tail = previous.then(() => current);
+    this.locks.set(key, tail);
+    await previous;
     try {
-      return await run({
-        renew,
-        save: async (panel) => {
-          await renew();
-          if (!(await this.store.savePanel(panel, { token, nowMs: this.now() })))
-            throw new ReactionRoleError("The reaction-role update lease expired. Try again.");
-        },
-        delete: async (panelId) => {
-          await renew();
-          if (!(await this.store.deletePanel(guildId, { token, nowMs: this.now() }, panelId)))
-            throw new ReactionRoleError("The reaction-role update lease expired. Try again.");
-        },
-      });
+      return await run();
     } finally {
-      await this.store.releaseLease(guildId, token);
+      release();
+      if (this.locks.get(key) === tail) this.locks.delete(key);
     }
   }
 }

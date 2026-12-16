@@ -452,29 +452,23 @@ test("ticket-panel storage allows publication and queued grant/removal after a r
 test("the Gateway handler forwards event receipt time before reconciling a resumed panel", async (t) => {
   const f = createProductionRuntimeStores();
   t.after(f.close);
-  const seedLease = { token: "seed", nowMs: Date.now() };
-  await f.stores.reactionRoles!.claimLease("100", seedLease.token, seedLease.nowMs);
-  await f.stores.reactionRoles!.savePanel(
-    {
-      ...settings,
-      guildId: "100",
-      id: "panel",
-      botUserId: "900",
-      messageId: "500",
-      enabled: true,
-      updatedAtMs: 3000,
-      activatedAtMs: 3000,
-      publishedOptions: settings.options,
-    },
-    seedLease,
-  );
-  await f.stores.reactionRoles!.releaseLease("100", seedLease.token);
-  const leaseClaims: string[] = [];
+  await f.stores.reactionRoles!.savePanel({
+    ...settings,
+    guildId: "100",
+    id: "panel",
+    botUserId: "900",
+    messageId: "500",
+    enabled: true,
+    updatedAtMs: 3000,
+    activatedAtMs: 3000,
+    publishedOptions: settings.options,
+  });
+  const panelReads: string[] = [];
   const fetchedMembers: string[] = [];
   const reactionRoles = withStoreOverrides(f.stores.reactionRoles!, {
-    async claimLease(guildId: string, token: string, nowMs: number) {
-      leaseClaims.push(guildId);
-      return f.stores.reactionRoles!.claimLease(guildId, token, nowMs);
+    async readPanel(guildId: string, panelId?: string) {
+      panelReads.push(guildId);
+      return f.stores.reactionRoles!.readPanel(guildId, panelId);
     },
   });
   const capabilities = {
@@ -514,7 +508,7 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
   };
   await reactionRoleGatewayHandler.handle(capabilities, envelope);
 
-  assert.deepEqual(leaseClaims, [], "an event received before activation must not reconcile");
+  assert.deepEqual(panelReads, [], "an event received before activation must not reconcile");
   assert.deepEqual(fetchedMembers, []);
 
   await reactionRoleGatewayHandler.handle(capabilities, {
@@ -523,6 +517,6 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
     receivedAtMs: 3500,
   });
 
-  assert.deepEqual(leaseClaims, ["100"], "an event received after activation reconciles");
+  assert.deepEqual(panelReads, ["100"], "an event received after activation reconciles");
   assert.deepEqual(fetchedMembers, ["800"]);
 });
