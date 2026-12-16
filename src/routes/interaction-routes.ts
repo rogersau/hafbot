@@ -20,9 +20,6 @@ export type InteractionRouteServices = InteractionServices;
 
 export interface InteractionRouteOptions {
   communityTools?: import("../community-tools/service").CommunityToolsService;
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../reputation/service").ReputationService>;
   discordPublicKey: string;
   discordBotToken: string;
   selfHostedSite?: RuntimeAppOptions["selfHostedSite"];
@@ -34,7 +31,6 @@ export interface InteractionRouteOptions {
   ticketTranscriptBlobs?: TicketTranscriptBlobStore;
   ticketTranscriptCapabilities?: TicketTranscriptCapabilityAccess;
   evidenceVaultBlobs?: EvidenceVaultBlobStore;
-  wardogsCommunity?: RuntimeAppOptions["wardogsCommunity"];
   services: InteractionRouteServices;
   features?: FeatureFlags;
   workspaceStore?: WorkspaceStore;

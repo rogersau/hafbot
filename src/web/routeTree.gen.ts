@@ -21,8 +21,6 @@ import { Route as AdminDashboardRouteImport } from './routes/admin/_dashboard'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminLogoutRouteImport } from './routes/admin_.logout'
 import { Route as ApiAuthRouteImport } from './routes/api.auth'
-import { Route as AssetsBanAppealsDotjsRouteImport } from './routes/assets.ban-appeals[.]js'
-import { Route as BanAppealsGuildIdRouteImport } from './routes/ban-appeals.$guildId'
 import { Route as BanCasesPublicIdRouteImport } from './routes/ban-cases.$publicId'
 import { Route as CommerceCheckoutRouteImport } from './routes/commerce.checkout'
 import { Route as CommercePortalRouteImport } from './routes/commerce.portal'
@@ -35,13 +33,10 @@ import { Route as AdminDashboardBillingRouteImport } from './routes/admin/_dashb
 import { Route as AdminDashboardProfileRouteImport } from './routes/admin/_dashboard/profile'
 import { Route as AdminApiSplatRouteImport } from './routes/admin/api/$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
-import { Route as ApiBanAppealsGuildIdRouteImport } from './routes/api.ban-appeals.$guildId'
 import { Route as ApiBillingStripeWebhookRouteImport } from './routes/api.billing.stripe-webhook'
 import { Route as ApiCommerceStripeWebhookRouteImport } from './routes/api.commerce.stripe-webhook'
 import { Route as AuthSteamCallbackRouteImport } from './routes/auth.steam.callback'
 import { Route as AuthSteamStartRouteImport } from './routes/auth.steam.start'
-import { Route as AuthWardogsCallbackRouteImport } from './routes/auth.wardogs.callback'
-import { Route as AuthWardogsStartRouteImport } from './routes/auth.wardogs.start'
 import { Route as AuthXboxCallbackRouteImport } from './routes/auth.xbox.callback'
 import { Route as AuthXboxStartRouteImport } from './routes/auth.xbox.start'
 import { Route as CommerceOffersOfferingIdRouteImport } from './routes/commerce.offers.$offeringId'
@@ -57,10 +52,8 @@ import { Route as AdminDashboardGuildIdBanCasesRouteImport } from './routes/admi
 import { Route as AdminDashboardGuildIdBlocklistRouteImport } from './routes/admin/_dashboard/$guildId/blocklist'
 import { Route as AdminDashboardGuildIdBotDefenseRouteImport } from './routes/admin/_dashboard/$guildId/bot-defense'
 import { Route as AdminDashboardGuildIdChannelPermissionsRouteImport } from './routes/admin/_dashboard/$guildId/channel-permissions'
-import { Route as AdminDashboardGuildIdChatModerationRouteImport } from './routes/admin/_dashboard/$guildId/chat-moderation'
 import { Route as AdminDashboardGuildIdClansRouteImport } from './routes/admin/_dashboard/$guildId/clans'
 import { Route as AdminDashboardGuildIdCommerceRouteImport } from './routes/admin/_dashboard/$guildId/commerce'
-import { Route as AdminDashboardGuildIdContentFeedsRouteImport } from './routes/admin/_dashboard/$guildId/content-feeds'
 import { Route as AdminDashboardGuildIdEventsRouteImport } from './routes/admin/_dashboard/$guildId/events'
 import { Route as AdminDashboardGuildIdEvidenceVaultRouteImport } from './routes/admin/_dashboard/$guildId/evidence-vault'
 import { Route as AdminDashboardGuildIdGuildSettingsRouteImport } from './routes/admin/_dashboard/$guildId/guild-settings'
@@ -73,12 +66,10 @@ import { Route as AdminDashboardGuildIdMentionProtectionRouteImport } from './ro
 import { Route as AdminDashboardGuildIdPlayerLinkRouteImport } from './routes/admin/_dashboard/$guildId/player-link'
 import { Route as AdminDashboardGuildIdPlayercountRouteImport } from './routes/admin/_dashboard/$guildId/playercount'
 import { Route as AdminDashboardGuildIdReactionRolesRouteImport } from './routes/admin/_dashboard/$guildId/reaction-roles'
-import { Route as AdminDashboardGuildIdReputationRouteImport } from './routes/admin/_dashboard/$guildId/reputation'
 import { Route as AdminDashboardGuildIdServerLevelsRouteImport } from './routes/admin/_dashboard/$guildId/server-levels'
 import { Route as AdminDashboardGuildIdTicketsRouteImport } from './routes/admin/_dashboard/$guildId/tickets'
 import { Route as AdminDashboardGuildIdTimedRolesRouteImport } from './routes/admin/_dashboard/$guildId/timed-roles'
 import { Route as AdminDashboardGuildIdTroubleshootingRouteImport } from './routes/admin/_dashboard/$guildId/troubleshooting'
-import { Route as AdminDashboardGuildIdWardogsCommunityRouteImport } from './routes/admin/_dashboard/$guildId/wardogs-community'
 import { Route as AdminDashboardGuildIdWebhooksRouteImport } from './routes/admin/_dashboard/$guildId/webhooks'
 import { Route as EvidenceVaultImagesRecordIdImageIdRouteImport } from './routes/evidence-vault.images.$recordId.$imageId'
 import { Route as TranscriptsGuildIdChannelIdTokenRouteImport } from './routes/transcripts.$guildId.$channelId.$token'
@@ -175,16 +166,6 @@ const ApiAuthRoute = ApiAuthRouteImport.update({
   path: '/api/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AssetsBanAppealsDotjsRoute = AssetsBanAppealsDotjsRouteImport.update({
-  id: '/assets/ban-appeals.js',
-  path: '/assets/ban-appeals.js',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BanAppealsGuildIdRoute = BanAppealsGuildIdRouteImport.update({
-  id: '/ban-appeals/$guildId',
-  path: '/ban-appeals/$guildId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const BanCasesPublicIdRoute = BanCasesPublicIdRouteImport.update({
   id: '/ban-cases/$publicId',
   path: '/ban-cases/$publicId',
@@ -245,11 +226,6 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => ApiAuthRoute,
 } as any)
-const ApiBanAppealsGuildIdRoute = ApiBanAppealsGuildIdRouteImport.update({
-  id: '/api/ban-appeals/$guildId',
-  path: '/api/ban-appeals/$guildId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiBillingStripeWebhookRoute = ApiBillingStripeWebhookRouteImport.update({
   id: '/api/billing/stripe-webhook',
   path: '/api/billing/stripe-webhook',
@@ -269,16 +245,6 @@ const AuthSteamCallbackRoute = AuthSteamCallbackRouteImport.update({
 const AuthSteamStartRoute = AuthSteamStartRouteImport.update({
   id: '/auth/steam/start',
   path: '/auth/steam/start',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthWardogsCallbackRoute = AuthWardogsCallbackRouteImport.update({
-  id: '/auth/wardogs/callback',
-  path: '/auth/wardogs/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthWardogsStartRoute = AuthWardogsStartRouteImport.update({
-  id: '/auth/wardogs/start',
-  path: '/auth/wardogs/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthXboxCallbackRoute = AuthXboxCallbackRouteImport.update({
@@ -365,12 +331,6 @@ const AdminDashboardGuildIdChannelPermissionsRoute =
     path: '/channel-permissions',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
-const AdminDashboardGuildIdChatModerationRoute =
-  AdminDashboardGuildIdChatModerationRouteImport.update({
-    id: '/chat-moderation',
-    path: '/chat-moderation',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
 const AdminDashboardGuildIdClansRoute =
   AdminDashboardGuildIdClansRouteImport.update({
     id: '/clans',
@@ -381,12 +341,6 @@ const AdminDashboardGuildIdCommerceRoute =
   AdminDashboardGuildIdCommerceRouteImport.update({
     id: '/commerce',
     path: '/commerce',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
-const AdminDashboardGuildIdContentFeedsRoute =
-  AdminDashboardGuildIdContentFeedsRouteImport.update({
-    id: '/content-feeds',
-    path: '/content-feeds',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
 const AdminDashboardGuildIdEventsRoute =
@@ -461,12 +415,6 @@ const AdminDashboardGuildIdReactionRolesRoute =
     path: '/reaction-roles',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
-const AdminDashboardGuildIdReputationRoute =
-  AdminDashboardGuildIdReputationRouteImport.update({
-    id: '/reputation',
-    path: '/reputation',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
 const AdminDashboardGuildIdServerLevelsRoute =
   AdminDashboardGuildIdServerLevelsRouteImport.update({
     id: '/server-levels',
@@ -489,12 +437,6 @@ const AdminDashboardGuildIdTroubleshootingRoute =
   AdminDashboardGuildIdTroubleshootingRouteImport.update({
     id: '/troubleshooting',
     path: '/troubleshooting',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
-const AdminDashboardGuildIdWardogsCommunityRoute =
-  AdminDashboardGuildIdWardogsCommunityRouteImport.update({
-    id: '/wardogs-community',
-    path: '/wardogs-community',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
 const AdminDashboardGuildIdWebhooksRoute =
@@ -546,8 +488,6 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/logout': typeof AdminLogoutRoute
   '/api/auth': typeof ApiAuthRouteWithChildren
-  '/assets/ban-appeals.js': typeof AssetsBanAppealsDotjsRoute
-  '/ban-appeals/$guildId': typeof BanAppealsGuildIdRoute
   '/ban-cases/$publicId': typeof BanCasesPublicIdRoute
   '/commerce/checkout': typeof CommerceCheckoutRoute
   '/commerce/portal': typeof CommercePortalRoute
@@ -559,13 +499,10 @@ export interface FileRoutesByFullPath {
   '/admin/profile': typeof AdminDashboardProfileRoute
   '/admin/api/$': typeof AdminApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/ban-appeals/$guildId': typeof ApiBanAppealsGuildIdRoute
   '/api/billing/stripe-webhook': typeof ApiBillingStripeWebhookRoute
   '/api/commerce/stripe-webhook': typeof ApiCommerceStripeWebhookRoute
   '/auth/steam/callback': typeof AuthSteamCallbackRoute
   '/auth/steam/start': typeof AuthSteamStartRoute
-  '/auth/wardogs/callback': typeof AuthWardogsCallbackRoute
-  '/auth/wardogs/start': typeof AuthWardogsStartRoute
   '/auth/xbox/callback': typeof AuthXboxCallbackRoute
   '/auth/xbox/start': typeof AuthXboxStartRoute
   '/commerce/offers/$offeringId': typeof CommerceOffersOfferingIdRoute
@@ -581,10 +518,8 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/blocklist': typeof AdminDashboardGuildIdBlocklistRoute
   '/admin/$guildId/bot-defense': typeof AdminDashboardGuildIdBotDefenseRoute
   '/admin/$guildId/channel-permissions': typeof AdminDashboardGuildIdChannelPermissionsRoute
-  '/admin/$guildId/chat-moderation': typeof AdminDashboardGuildIdChatModerationRoute
   '/admin/$guildId/clans': typeof AdminDashboardGuildIdClansRoute
   '/admin/$guildId/commerce': typeof AdminDashboardGuildIdCommerceRoute
-  '/admin/$guildId/content-feeds': typeof AdminDashboardGuildIdContentFeedsRoute
   '/admin/$guildId/events': typeof AdminDashboardGuildIdEventsRoute
   '/admin/$guildId/evidence-vault': typeof AdminDashboardGuildIdEvidenceVaultRoute
   '/admin/$guildId/guild-settings': typeof AdminDashboardGuildIdGuildSettingsRoute
@@ -597,12 +532,10 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/player-link': typeof AdminDashboardGuildIdPlayerLinkRoute
   '/admin/$guildId/playercount': typeof AdminDashboardGuildIdPlayercountRoute
   '/admin/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
-  '/admin/$guildId/reputation': typeof AdminDashboardGuildIdReputationRoute
   '/admin/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
-  '/admin/$guildId/wardogs-community': typeof AdminDashboardGuildIdWardogsCommunityRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
@@ -628,8 +561,6 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/logout': typeof AdminLogoutRoute
   '/api/auth': typeof ApiAuthRouteWithChildren
-  '/assets/ban-appeals.js': typeof AssetsBanAppealsDotjsRoute
-  '/ban-appeals/$guildId': typeof BanAppealsGuildIdRoute
   '/ban-cases/$publicId': typeof BanCasesPublicIdRoute
   '/commerce/checkout': typeof CommerceCheckoutRoute
   '/commerce/portal': typeof CommercePortalRoute
@@ -640,13 +571,10 @@ export interface FileRoutesByTo {
   '/admin/profile': typeof AdminDashboardProfileRoute
   '/admin/api/$': typeof AdminApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/ban-appeals/$guildId': typeof ApiBanAppealsGuildIdRoute
   '/api/billing/stripe-webhook': typeof ApiBillingStripeWebhookRoute
   '/api/commerce/stripe-webhook': typeof ApiCommerceStripeWebhookRoute
   '/auth/steam/callback': typeof AuthSteamCallbackRoute
   '/auth/steam/start': typeof AuthSteamStartRoute
-  '/auth/wardogs/callback': typeof AuthWardogsCallbackRoute
-  '/auth/wardogs/start': typeof AuthWardogsStartRoute
   '/auth/xbox/callback': typeof AuthXboxCallbackRoute
   '/auth/xbox/start': typeof AuthXboxStartRoute
   '/commerce/offers/$offeringId': typeof CommerceOffersOfferingIdRoute
@@ -661,10 +589,8 @@ export interface FileRoutesByTo {
   '/admin/$guildId/blocklist': typeof AdminDashboardGuildIdBlocklistRoute
   '/admin/$guildId/bot-defense': typeof AdminDashboardGuildIdBotDefenseRoute
   '/admin/$guildId/channel-permissions': typeof AdminDashboardGuildIdChannelPermissionsRoute
-  '/admin/$guildId/chat-moderation': typeof AdminDashboardGuildIdChatModerationRoute
   '/admin/$guildId/clans': typeof AdminDashboardGuildIdClansRoute
   '/admin/$guildId/commerce': typeof AdminDashboardGuildIdCommerceRoute
-  '/admin/$guildId/content-feeds': typeof AdminDashboardGuildIdContentFeedsRoute
   '/admin/$guildId/events': typeof AdminDashboardGuildIdEventsRoute
   '/admin/$guildId/evidence-vault': typeof AdminDashboardGuildIdEvidenceVaultRoute
   '/admin/$guildId/guild-settings': typeof AdminDashboardGuildIdGuildSettingsRoute
@@ -677,12 +603,10 @@ export interface FileRoutesByTo {
   '/admin/$guildId/player-link': typeof AdminDashboardGuildIdPlayerLinkRoute
   '/admin/$guildId/playercount': typeof AdminDashboardGuildIdPlayercountRoute
   '/admin/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
-  '/admin/$guildId/reputation': typeof AdminDashboardGuildIdReputationRoute
   '/admin/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
-  '/admin/$guildId/wardogs-community': typeof AdminDashboardGuildIdWardogsCommunityRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
@@ -710,8 +634,6 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin_/logout': typeof AdminLogoutRoute
   '/api/auth': typeof ApiAuthRouteWithChildren
-  '/assets/ban-appeals.js': typeof AssetsBanAppealsDotjsRoute
-  '/ban-appeals/$guildId': typeof BanAppealsGuildIdRoute
   '/ban-cases/$publicId': typeof BanCasesPublicIdRoute
   '/commerce/checkout': typeof CommerceCheckoutRoute
   '/commerce/portal': typeof CommercePortalRoute
@@ -723,13 +645,10 @@ export interface FileRoutesById {
   '/admin/_dashboard/profile': typeof AdminDashboardProfileRoute
   '/admin/api/$': typeof AdminApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/ban-appeals/$guildId': typeof ApiBanAppealsGuildIdRoute
   '/api/billing/stripe-webhook': typeof ApiBillingStripeWebhookRoute
   '/api/commerce/stripe-webhook': typeof ApiCommerceStripeWebhookRoute
   '/auth/steam/callback': typeof AuthSteamCallbackRoute
   '/auth/steam/start': typeof AuthSteamStartRoute
-  '/auth/wardogs/callback': typeof AuthWardogsCallbackRoute
-  '/auth/wardogs/start': typeof AuthWardogsStartRoute
   '/auth/xbox/callback': typeof AuthXboxCallbackRoute
   '/auth/xbox/start': typeof AuthXboxStartRoute
   '/commerce/offers/$offeringId': typeof CommerceOffersOfferingIdRoute
@@ -745,10 +664,8 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/blocklist': typeof AdminDashboardGuildIdBlocklistRoute
   '/admin/_dashboard/$guildId/bot-defense': typeof AdminDashboardGuildIdBotDefenseRoute
   '/admin/_dashboard/$guildId/channel-permissions': typeof AdminDashboardGuildIdChannelPermissionsRoute
-  '/admin/_dashboard/$guildId/chat-moderation': typeof AdminDashboardGuildIdChatModerationRoute
   '/admin/_dashboard/$guildId/clans': typeof AdminDashboardGuildIdClansRoute
   '/admin/_dashboard/$guildId/commerce': typeof AdminDashboardGuildIdCommerceRoute
-  '/admin/_dashboard/$guildId/content-feeds': typeof AdminDashboardGuildIdContentFeedsRoute
   '/admin/_dashboard/$guildId/events': typeof AdminDashboardGuildIdEventsRoute
   '/admin/_dashboard/$guildId/evidence-vault': typeof AdminDashboardGuildIdEvidenceVaultRoute
   '/admin/_dashboard/$guildId/guild-settings': typeof AdminDashboardGuildIdGuildSettingsRoute
@@ -761,12 +678,10 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/player-link': typeof AdminDashboardGuildIdPlayerLinkRoute
   '/admin/_dashboard/$guildId/playercount': typeof AdminDashboardGuildIdPlayercountRoute
   '/admin/_dashboard/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
-  '/admin/_dashboard/$guildId/reputation': typeof AdminDashboardGuildIdReputationRoute
   '/admin/_dashboard/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
   '/admin/_dashboard/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/_dashboard/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/_dashboard/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
-  '/admin/_dashboard/$guildId/wardogs-community': typeof AdminDashboardGuildIdWardogsCommunityRoute
   '/admin/_dashboard/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
@@ -794,8 +709,6 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/logout'
     | '/api/auth'
-    | '/assets/ban-appeals.js'
-    | '/ban-appeals/$guildId'
     | '/ban-cases/$publicId'
     | '/commerce/checkout'
     | '/commerce/portal'
@@ -807,13 +720,10 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/api/$'
     | '/api/auth/$'
-    | '/api/ban-appeals/$guildId'
     | '/api/billing/stripe-webhook'
     | '/api/commerce/stripe-webhook'
     | '/auth/steam/callback'
     | '/auth/steam/start'
-    | '/auth/wardogs/callback'
-    | '/auth/wardogs/start'
     | '/auth/xbox/callback'
     | '/auth/xbox/start'
     | '/commerce/offers/$offeringId'
@@ -829,10 +739,8 @@ export interface FileRouteTypes {
     | '/admin/$guildId/blocklist'
     | '/admin/$guildId/bot-defense'
     | '/admin/$guildId/channel-permissions'
-    | '/admin/$guildId/chat-moderation'
     | '/admin/$guildId/clans'
     | '/admin/$guildId/commerce'
-    | '/admin/$guildId/content-feeds'
     | '/admin/$guildId/events'
     | '/admin/$guildId/evidence-vault'
     | '/admin/$guildId/guild-settings'
@@ -845,12 +753,10 @@ export interface FileRouteTypes {
     | '/admin/$guildId/player-link'
     | '/admin/$guildId/playercount'
     | '/admin/$guildId/reaction-roles'
-    | '/admin/$guildId/reputation'
     | '/admin/$guildId/server-levels'
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
-    | '/admin/$guildId/wardogs-community'
     | '/admin/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
@@ -876,8 +782,6 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/logout'
     | '/api/auth'
-    | '/assets/ban-appeals.js'
-    | '/ban-appeals/$guildId'
     | '/ban-cases/$publicId'
     | '/commerce/checkout'
     | '/commerce/portal'
@@ -888,13 +792,10 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/api/$'
     | '/api/auth/$'
-    | '/api/ban-appeals/$guildId'
     | '/api/billing/stripe-webhook'
     | '/api/commerce/stripe-webhook'
     | '/auth/steam/callback'
     | '/auth/steam/start'
-    | '/auth/wardogs/callback'
-    | '/auth/wardogs/start'
     | '/auth/xbox/callback'
     | '/auth/xbox/start'
     | '/commerce/offers/$offeringId'
@@ -909,10 +810,8 @@ export interface FileRouteTypes {
     | '/admin/$guildId/blocklist'
     | '/admin/$guildId/bot-defense'
     | '/admin/$guildId/channel-permissions'
-    | '/admin/$guildId/chat-moderation'
     | '/admin/$guildId/clans'
     | '/admin/$guildId/commerce'
-    | '/admin/$guildId/content-feeds'
     | '/admin/$guildId/events'
     | '/admin/$guildId/evidence-vault'
     | '/admin/$guildId/guild-settings'
@@ -925,12 +824,10 @@ export interface FileRouteTypes {
     | '/admin/$guildId/player-link'
     | '/admin/$guildId/playercount'
     | '/admin/$guildId/reaction-roles'
-    | '/admin/$guildId/reputation'
     | '/admin/$guildId/server-levels'
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
-    | '/admin/$guildId/wardogs-community'
     | '/admin/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
@@ -957,8 +854,6 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin_/logout'
     | '/api/auth'
-    | '/assets/ban-appeals.js'
-    | '/ban-appeals/$guildId'
     | '/ban-cases/$publicId'
     | '/commerce/checkout'
     | '/commerce/portal'
@@ -970,13 +865,10 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/profile'
     | '/admin/api/$'
     | '/api/auth/$'
-    | '/api/ban-appeals/$guildId'
     | '/api/billing/stripe-webhook'
     | '/api/commerce/stripe-webhook'
     | '/auth/steam/callback'
     | '/auth/steam/start'
-    | '/auth/wardogs/callback'
-    | '/auth/wardogs/start'
     | '/auth/xbox/callback'
     | '/auth/xbox/start'
     | '/commerce/offers/$offeringId'
@@ -992,10 +884,8 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/blocklist'
     | '/admin/_dashboard/$guildId/bot-defense'
     | '/admin/_dashboard/$guildId/channel-permissions'
-    | '/admin/_dashboard/$guildId/chat-moderation'
     | '/admin/_dashboard/$guildId/clans'
     | '/admin/_dashboard/$guildId/commerce'
-    | '/admin/_dashboard/$guildId/content-feeds'
     | '/admin/_dashboard/$guildId/events'
     | '/admin/_dashboard/$guildId/evidence-vault'
     | '/admin/_dashboard/$guildId/guild-settings'
@@ -1008,12 +898,10 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/player-link'
     | '/admin/_dashboard/$guildId/playercount'
     | '/admin/_dashboard/$guildId/reaction-roles'
-    | '/admin/_dashboard/$guildId/reputation'
     | '/admin/_dashboard/$guildId/server-levels'
     | '/admin/_dashboard/$guildId/tickets'
     | '/admin/_dashboard/$guildId/timed-roles'
     | '/admin/_dashboard/$guildId/troubleshooting'
-    | '/admin/_dashboard/$guildId/wardogs-community'
     | '/admin/_dashboard/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
@@ -1039,21 +927,16 @@ export interface RootRouteChildren {
   DotwellKnownMicrosoftIdentityAssociationDotjsonRoute: typeof DotwellKnownMicrosoftIdentityAssociationDotjsonRoute
   AdminLogoutRoute: typeof AdminLogoutRoute
   ApiAuthRoute: typeof ApiAuthRouteWithChildren
-  AssetsBanAppealsDotjsRoute: typeof AssetsBanAppealsDotjsRoute
-  BanAppealsGuildIdRoute: typeof BanAppealsGuildIdRoute
   BanCasesPublicIdRoute: typeof BanCasesPublicIdRoute
   CommerceCheckoutRoute: typeof CommerceCheckoutRoute
   CommercePortalRoute: typeof CommercePortalRoute
   CommerceReturnRoute: typeof CommerceReturnRoute
   VerifyAttemptIdRoute: typeof VerifyAttemptIdRoute
   WebhooksPublicIdRoute: typeof WebhooksPublicIdRoute
-  ApiBanAppealsGuildIdRoute: typeof ApiBanAppealsGuildIdRoute
   ApiBillingStripeWebhookRoute: typeof ApiBillingStripeWebhookRoute
   ApiCommerceStripeWebhookRoute: typeof ApiCommerceStripeWebhookRoute
   AuthSteamCallbackRoute: typeof AuthSteamCallbackRoute
   AuthSteamStartRoute: typeof AuthSteamStartRoute
-  AuthWardogsCallbackRoute: typeof AuthWardogsCallbackRoute
-  AuthWardogsStartRoute: typeof AuthWardogsStartRoute
   AuthXboxCallbackRoute: typeof AuthXboxCallbackRoute
   AuthXboxStartRoute: typeof AuthXboxStartRoute
   CommerceOffersOfferingIdRoute: typeof CommerceOffersOfferingIdRoute
@@ -1195,20 +1078,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/assets/ban-appeals.js': {
-      id: '/assets/ban-appeals.js'
-      path: '/assets/ban-appeals.js'
-      fullPath: '/assets/ban-appeals.js'
-      preLoaderRoute: typeof AssetsBanAppealsDotjsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ban-appeals/$guildId': {
-      id: '/ban-appeals/$guildId'
-      path: '/ban-appeals/$guildId'
-      fullPath: '/ban-appeals/$guildId'
-      preLoaderRoute: typeof BanAppealsGuildIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ban-cases/$publicId': {
       id: '/ban-cases/$publicId'
       path: '/ban-cases/$publicId'
@@ -1293,13 +1162,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof ApiAuthRoute
     }
-    '/api/ban-appeals/$guildId': {
-      id: '/api/ban-appeals/$guildId'
-      path: '/api/ban-appeals/$guildId'
-      fullPath: '/api/ban-appeals/$guildId'
-      preLoaderRoute: typeof ApiBanAppealsGuildIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/billing/stripe-webhook': {
       id: '/api/billing/stripe-webhook'
       path: '/api/billing/stripe-webhook'
@@ -1326,20 +1188,6 @@ declare module '@tanstack/react-router' {
       path: '/auth/steam/start'
       fullPath: '/auth/steam/start'
       preLoaderRoute: typeof AuthSteamStartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/wardogs/callback': {
-      id: '/auth/wardogs/callback'
-      path: '/auth/wardogs/callback'
-      fullPath: '/auth/wardogs/callback'
-      preLoaderRoute: typeof AuthWardogsCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/wardogs/start': {
-      id: '/auth/wardogs/start'
-      path: '/auth/wardogs/start'
-      fullPath: '/auth/wardogs/start'
-      preLoaderRoute: typeof AuthWardogsStartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/xbox/callback': {
@@ -1447,13 +1295,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdChannelPermissionsRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
-    '/admin/_dashboard/$guildId/chat-moderation': {
-      id: '/admin/_dashboard/$guildId/chat-moderation'
-      path: '/chat-moderation'
-      fullPath: '/admin/$guildId/chat-moderation'
-      preLoaderRoute: typeof AdminDashboardGuildIdChatModerationRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
     '/admin/_dashboard/$guildId/clans': {
       id: '/admin/_dashboard/$guildId/clans'
       path: '/clans'
@@ -1466,13 +1307,6 @@ declare module '@tanstack/react-router' {
       path: '/commerce'
       fullPath: '/admin/$guildId/commerce'
       preLoaderRoute: typeof AdminDashboardGuildIdCommerceRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
-    '/admin/_dashboard/$guildId/content-feeds': {
-      id: '/admin/_dashboard/$guildId/content-feeds'
-      path: '/content-feeds'
-      fullPath: '/admin/$guildId/content-feeds'
-      preLoaderRoute: typeof AdminDashboardGuildIdContentFeedsRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
     '/admin/_dashboard/$guildId/events': {
@@ -1559,13 +1393,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdReactionRolesRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
-    '/admin/_dashboard/$guildId/reputation': {
-      id: '/admin/_dashboard/$guildId/reputation'
-      path: '/reputation'
-      fullPath: '/admin/$guildId/reputation'
-      preLoaderRoute: typeof AdminDashboardGuildIdReputationRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
     '/admin/_dashboard/$guildId/server-levels': {
       id: '/admin/_dashboard/$guildId/server-levels'
       path: '/server-levels'
@@ -1592,13 +1419,6 @@ declare module '@tanstack/react-router' {
       path: '/troubleshooting'
       fullPath: '/admin/$guildId/troubleshooting'
       preLoaderRoute: typeof AdminDashboardGuildIdTroubleshootingRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
-    '/admin/_dashboard/$guildId/wardogs-community': {
-      id: '/admin/_dashboard/$guildId/wardogs-community'
-      path: '/wardogs-community'
-      fullPath: '/admin/$guildId/wardogs-community'
-      preLoaderRoute: typeof AdminDashboardGuildIdWardogsCommunityRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
     '/admin/_dashboard/$guildId/webhooks': {
@@ -1646,10 +1466,8 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdBlocklistRoute: typeof AdminDashboardGuildIdBlocklistRoute
   AdminDashboardGuildIdBotDefenseRoute: typeof AdminDashboardGuildIdBotDefenseRoute
   AdminDashboardGuildIdChannelPermissionsRoute: typeof AdminDashboardGuildIdChannelPermissionsRoute
-  AdminDashboardGuildIdChatModerationRoute: typeof AdminDashboardGuildIdChatModerationRoute
   AdminDashboardGuildIdClansRoute: typeof AdminDashboardGuildIdClansRoute
   AdminDashboardGuildIdCommerceRoute: typeof AdminDashboardGuildIdCommerceRoute
-  AdminDashboardGuildIdContentFeedsRoute: typeof AdminDashboardGuildIdContentFeedsRoute
   AdminDashboardGuildIdEventsRoute: typeof AdminDashboardGuildIdEventsRoute
   AdminDashboardGuildIdEvidenceVaultRoute: typeof AdminDashboardGuildIdEvidenceVaultRoute
   AdminDashboardGuildIdGuildSettingsRoute: typeof AdminDashboardGuildIdGuildSettingsRoute
@@ -1662,12 +1480,10 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdPlayerLinkRoute: typeof AdminDashboardGuildIdPlayerLinkRoute
   AdminDashboardGuildIdPlayercountRoute: typeof AdminDashboardGuildIdPlayercountRoute
   AdminDashboardGuildIdReactionRolesRoute: typeof AdminDashboardGuildIdReactionRolesRoute
-  AdminDashboardGuildIdReputationRoute: typeof AdminDashboardGuildIdReputationRoute
   AdminDashboardGuildIdServerLevelsRoute: typeof AdminDashboardGuildIdServerLevelsRoute
   AdminDashboardGuildIdTicketsRoute: typeof AdminDashboardGuildIdTicketsRoute
   AdminDashboardGuildIdTimedRolesRoute: typeof AdminDashboardGuildIdTimedRolesRoute
   AdminDashboardGuildIdTroubleshootingRoute: typeof AdminDashboardGuildIdTroubleshootingRoute
-  AdminDashboardGuildIdWardogsCommunityRoute: typeof AdminDashboardGuildIdWardogsCommunityRoute
   AdminDashboardGuildIdWebhooksRoute: typeof AdminDashboardGuildIdWebhooksRoute
   AdminDashboardGuildIdIndexRoute: typeof AdminDashboardGuildIdIndexRoute
 }
@@ -1680,12 +1496,8 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdBotDefenseRoute: AdminDashboardGuildIdBotDefenseRoute,
   AdminDashboardGuildIdChannelPermissionsRoute:
     AdminDashboardGuildIdChannelPermissionsRoute,
-  AdminDashboardGuildIdChatModerationRoute:
-    AdminDashboardGuildIdChatModerationRoute,
   AdminDashboardGuildIdClansRoute: AdminDashboardGuildIdClansRoute,
   AdminDashboardGuildIdCommerceRoute: AdminDashboardGuildIdCommerceRoute,
-  AdminDashboardGuildIdContentFeedsRoute:
-    AdminDashboardGuildIdContentFeedsRoute,
   AdminDashboardGuildIdEventsRoute: AdminDashboardGuildIdEventsRoute,
   AdminDashboardGuildIdEvidenceVaultRoute:
     AdminDashboardGuildIdEvidenceVaultRoute,
@@ -1704,15 +1516,12 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdPlayercountRoute: AdminDashboardGuildIdPlayercountRoute,
   AdminDashboardGuildIdReactionRolesRoute:
     AdminDashboardGuildIdReactionRolesRoute,
-  AdminDashboardGuildIdReputationRoute: AdminDashboardGuildIdReputationRoute,
   AdminDashboardGuildIdServerLevelsRoute:
     AdminDashboardGuildIdServerLevelsRoute,
   AdminDashboardGuildIdTicketsRoute: AdminDashboardGuildIdTicketsRoute,
   AdminDashboardGuildIdTimedRolesRoute: AdminDashboardGuildIdTimedRolesRoute,
   AdminDashboardGuildIdTroubleshootingRoute:
     AdminDashboardGuildIdTroubleshootingRoute,
-  AdminDashboardGuildIdWardogsCommunityRoute:
-    AdminDashboardGuildIdWardogsCommunityRoute,
   AdminDashboardGuildIdWebhooksRoute: AdminDashboardGuildIdWebhooksRoute,
   AdminDashboardGuildIdIndexRoute: AdminDashboardGuildIdIndexRoute,
 }
@@ -1798,21 +1607,16 @@ const rootRouteChildren: RootRouteChildren = {
     DotwellKnownMicrosoftIdentityAssociationDotjsonRoute,
   AdminLogoutRoute: AdminLogoutRoute,
   ApiAuthRoute: ApiAuthRouteWithChildren,
-  AssetsBanAppealsDotjsRoute: AssetsBanAppealsDotjsRoute,
-  BanAppealsGuildIdRoute: BanAppealsGuildIdRoute,
   BanCasesPublicIdRoute: BanCasesPublicIdRoute,
   CommerceCheckoutRoute: CommerceCheckoutRoute,
   CommercePortalRoute: CommercePortalRoute,
   CommerceReturnRoute: CommerceReturnRoute,
   VerifyAttemptIdRoute: VerifyAttemptIdRoute,
   WebhooksPublicIdRoute: WebhooksPublicIdRoute,
-  ApiBanAppealsGuildIdRoute: ApiBanAppealsGuildIdRoute,
   ApiBillingStripeWebhookRoute: ApiBillingStripeWebhookRoute,
   ApiCommerceStripeWebhookRoute: ApiCommerceStripeWebhookRoute,
   AuthSteamCallbackRoute: AuthSteamCallbackRoute,
   AuthSteamStartRoute: AuthSteamStartRoute,
-  AuthWardogsCallbackRoute: AuthWardogsCallbackRoute,
-  AuthWardogsStartRoute: AuthWardogsStartRoute,
   AuthXboxCallbackRoute: AuthXboxCallbackRoute,
   AuthXboxStartRoute: AuthXboxStartRoute,
   CommerceOffersOfferingIdRoute: CommerceOffersOfferingIdRoute,

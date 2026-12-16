@@ -15,10 +15,7 @@ export interface ReactionRoleStore {
   ): Promise<ReactionRolePanel | null>;
   savePanel(panel: ReactionRolePanel, lease: ReactionRoleWriteLease): Promise<boolean>;
   deletePanel(guildId: string, lease: ReactionRoleWriteLease, panelId?: string): Promise<boolean>;
-  readRestrictedRoleIds(
-    guildId: string,
-    options?: { excludeReputationRewards?: boolean },
-  ): Promise<Set<string>>;
+  readRestrictedRoleIds(guildId: string): Promise<Set<string>>;
   isRoleSuspended(guildId: string, userId: string, roleId: string): Promise<boolean>;
   claimLease(guildId: string, token: string, nowMs: number): Promise<boolean>;
   renewLease(guildId: string, token: string, nowMs: number): Promise<boolean>;

@@ -298,10 +298,8 @@ const runtimeRoutes = createAdminRoutes({
     operationalIncidentService: configuredDependency,
   },
   adminRouteServices: configuredDependency,
-  banAppealServiceForGuild: configuredDependency,
   communityTools: configuredDependency,
   readCustomerAdminSession: configuredDependency,
-  reputationServiceForGuild: configuredDependency,
 });
 checkRouteCollisions(runtimeRoutes);
 const routeTablePath = resolve(root, "src/web/admin-api-routes.ts");

@@ -54,22 +54,12 @@ test("Guild Overview distinguishes enabled community tools from saved disabled s
     buildInput({
       communityTools: {
         automation: { configured: true, enabled: true },
-        "chat-moderation": { configured: true, enabled: false },
-        "content-feeds": { configured: false, enabled: false },
-        reputation: { configured: true, enabled: true },
-        "wardogs-community": { configured: true, enabled: true },
       },
     }),
   );
-  assert.equal(cards.find(({ id }) => id === "wardogs-community")?.status, "configured");
   assert.deepEqual(
-    cards.slice(0, 4).map(({ id, status, detail, locked }) => ({ id, status, detail, locked })),
-    [
-      { id: "automation", status: "configured", detail: "Enabled", locked: false },
-      { id: "chat-moderation", status: "configured", detail: "Paused / draft", locked: false },
-      { id: "content-feeds", status: "not-set-up", detail: null, locked: false },
-      { id: "reputation", status: "configured", detail: "Enabled", locked: false },
-    ],
+    cards.slice(0, 1).map(({ id, status, detail, locked }) => ({ id, status, detail, locked })),
+    [{ id: "automation", status: "configured", detail: "Enabled", locked: false }],
   );
 });
 
@@ -408,9 +398,6 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
     cards.map((card) => card.id),
     [
       "automation",
-      "chat-moderation",
-      "content-feeds",
-      "reputation",
       "reaction-roles",
       "reaction-rules",
       "mention-protection",
@@ -429,7 +416,6 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
       "bot-defense",
       "member-verification",
       "player-count",
-      "wardogs-community",
       "webhooks",
       "ban-cases",
       "white-label-bot",
@@ -590,7 +576,6 @@ test("buildGuildOverviewCards exposes correct dashboard paths for click-through"
     "bot-defense": "/admin/bot-defense",
     "member-verification": "/admin/member-verification",
     "player-count": "/admin/playercount",
-    "wardogs-community": "/admin/wardogs-community",
     webhooks: "/admin/webhooks",
     "ban-cases": "/admin/ban-cases",
     "guild-audit-log": "/admin/audit-log",

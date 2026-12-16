@@ -51,7 +51,6 @@ const CUSTOMER_NAV_GROUPS = [
     label: "Moderation",
     items: [
       "Reaction Rules",
-      dashboardRoute("/admin/chat-moderation"),
       { path: "/admin/evidence-vault", label: "Evidence Vault" },
       { path: "/admin/ban-cases", label: "Ban Cases" },
       { path: "/admin/image-rules", label: "Image Rules" },
@@ -70,7 +69,6 @@ const CUSTOMER_NAV_GROUPS = [
       { path: "/admin/tickets", label: "Tickets" },
       { path: "/admin/managed-messages", label: "Managed Messages" },
       dashboardRoute("/admin/automation"),
-      dashboardRoute("/admin/reputation"),
     ],
   },
   {
@@ -84,11 +82,9 @@ const CUSTOMER_NAV_GROUPS = [
   {
     label: "Integrations",
     items: [
-      dashboardRoute("/admin/content-feeds"),
       "Player Link",
       { path: "/admin/webhooks", label: "Webhooks" },
       { path: "/admin/playercount", label: "Player Count" },
-      dashboardRoute("/admin/wardogs-community"),
     ],
   },
   {

@@ -19,7 +19,6 @@ export interface FeatureFlags {
   mentionProtection: boolean;
   clans?: boolean;
   serverLevels?: boolean;
-  wardogsCommunity?: boolean;
 }
 
 export const ALL_FEATURES_ENABLED: FeatureFlags = {
@@ -43,7 +42,6 @@ export const ALL_FEATURES_ENABLED: FeatureFlags = {
   mentionProtection: true,
   clans: true,
   serverLevels: true,
-  wardogsCommunity: true,
 };
 
 function isDisabled(value: unknown): boolean {
@@ -73,7 +71,6 @@ export function parseFeatureFlags(env: {
   DISABLE_MENTION_PROTECTION?: string;
   DISABLE_CLANS?: string;
   DISABLE_SERVER_LEVELS?: string;
-  DISABLE_WARDOGS_COMMUNITY?: string;
   ENABLE_WEBHOOK_PROXY_LOGS?: string;
 }): FeatureFlags {
   return {
@@ -97,7 +94,6 @@ export function parseFeatureFlags(env: {
     mentionProtection: !isDisabled(env.DISABLE_MENTION_PROTECTION),
     clans: !isDisabled(env.DISABLE_CLANS),
     serverLevels: !isDisabled(env.DISABLE_SERVER_LEVELS),
-    wardogsCommunity: !isDisabled(env.DISABLE_WARDOGS_COMMUNITY),
   };
 }
 

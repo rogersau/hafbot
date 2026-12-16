@@ -9,13 +9,9 @@ import {
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
 import { resetPostgresTestDatabase } from "./support/postgres";
 import { InMemoryObjectStore } from "./support/in-memory-object-store";
-import { moderationConfigSchema } from "../src/community-tools/config";
 import { ReactionRoleService } from "../src/services/reaction-role-service";
 import type { ReactionRoleDiscord } from "../src/discord/reaction-roles";
 import type { GuildPermissionContext } from "../src/runtime/admin-permissions";
-import { ReputationService } from "../src/reputation/service";
-import { defaultReputationConfig } from "../src/reputation/types";
-import { createReputationDiscord } from "../src/reputation/discord";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 
@@ -179,115 +175,54 @@ test(
         },
       );
 
-      await t.test(
-        "Chat Moderation staff roles cannot be configured or delivered through self-service role features",
-        async () => {
-          const rolePolicy = app.stores.reactionRoles!;
-          const context: GuildPermissionContext = {
-            guildId: "100",
-            botUserId: "900",
-            member: { roles: ["400"] },
-            channels: [{ id: "200", name: "roles", type: 0, parent_id: null, position: 0 }],
-            roles: [
-              {
-                id: "100",
-                name: "@everyone",
-                position: 0,
-                permissions: String((1n << 10n) | (1n << 11n) | (1n << 6n) | (1n << 16n)),
-              },
-              { id: "400", name: "HAF", position: 10, permissions: String(1n << 28n) },
-              { id: "300", name: "Selectable role", position: 1, permissions: "0" },
-              { id: "301", name: "Reward role", position: 2, permissions: "0" },
-            ],
-          };
-          let grants = 0;
-          const discord: ReactionRoleDiscord = {
-            loadPermissionContext: async () => context,
-            createMessage: async () => ({ id: "500", channel_id: "200", content: "" }),
-            editMessage: async () => ({ id: "500", channel_id: "200", content: "" }),
-            deleteMessage: async () => {},
-            seedReaction: async () => {},
-            clearReaction: async () => {},
-            fetchMember: async () => ({ user: { id: "800" }, roles: [] }),
-            hasReaction: async () => true,
-            addRole: async () => {
-              grants++;
+      await t.test("self-service role features publish and reconcile reaction roles", async () => {
+        const rolePolicy = app.stores.reactionRoles!;
+        const context: GuildPermissionContext = {
+          guildId: "100",
+          botUserId: "900",
+          member: { roles: ["400"] },
+          channels: [{ id: "200", name: "roles", type: 0, parent_id: null, position: 0 }],
+          roles: [
+            {
+              id: "100",
+              name: "@everyone",
+              position: 0,
+              permissions: String((1n << 10n) | (1n << 11n) | (1n << 6n) | (1n << 16n)),
             },
-            removeRole: async () => {},
-          };
-          const roles = new ReactionRoleService(rolePolicy, discord, "900");
-          const settings = {
-            channelId: "200",
-            title: "Choose a game",
-            description: "Choose your game role.",
-            options: [{ emoji: "🟢", roleId: "300", label: "Game" }],
-          };
-          await roles.save("100", settings);
-          await roles.publish("100");
-          const reputationStore = (await app.reputationServiceForGuild!("100")).store;
-          const reputationSettings = {
-            ...defaultReputationConfig("100"),
-            enabled: true,
-            rewards: [{ threshold: 1, roleId: "301" }],
-          };
-          await reputationStore.saveConfig("100", reputationSettings, 0);
-          await reputationStore.award({
-            guildId: "100",
-            interactionId: "501",
-            nowMs: Date.now(),
-            reason: null,
-            giver: { userId: "801", displayName: "Giver", bot: false, roleIds: [] },
-            recipient: { userId: "800", displayName: "Recipient", bot: false, roleIds: [] },
-          });
-          await app.communityTools!.store.save(
-            "100",
-            "moderation",
-            moderationConfigSchema.parse({ enabled: true, moderatorRoleIds: ["300", "301"] }),
-            0,
-          );
-          assert.equal(
-            (await rolePolicy.readRestrictedRoleIds("100", { excludeReputationRewards: true })).has(
-              "301",
-            ),
-            true,
-          );
-          assert.equal((await rolePolicy.readRestrictedRoleIds("101")).has("300"), false);
-          await assert.rejects(() => roles.save("100", settings), /protected|staff|verification/);
-          await roles.reconcile({
-            guild_id: "100",
-            channel_id: "200",
-            message_id: "500",
-            user_id: "800",
-            emoji: { name: "🟢", id: null },
-          });
-          const reputation = new ReputationService(reputationStore, {
-            ...createReputationDiscord({ token: "test-token", botUserId: "900", rolePolicy }),
-            loadPermissionContext: async () => context,
-            fetchMember: async (_guild, userId) => ({
-              userId,
-              displayName: "Member",
-              bot: false,
-              roleIds: [],
-            }),
-            addRole: async () => {
-              grants++;
-            },
-          });
-          await assert.rejects(
-            () => reputation.saveConfig("100", reputationSettings, 1),
-            /protected|staff|verification/,
-          );
-          assert.deepEqual(await reputation.processRewards(20, "100"), {
-            delivered: 0,
-            deferred: 1,
-          });
-          assert.equal(
-            grants,
-            0,
-            "zero-permission staff roles remain protected after prior panels and rewards were configured",
-          );
-        },
-      );
+            { id: "400", name: "HAF", position: 10, permissions: String(1n << 28n) },
+            { id: "300", name: "Selectable role", position: 1, permissions: "0" },
+            { id: "301", name: "Reward role", position: 2, permissions: "0" },
+          ],
+        };
+        const discord: ReactionRoleDiscord = {
+          loadPermissionContext: async () => context,
+          createMessage: async () => ({ id: "500", channel_id: "200", content: "" }),
+          editMessage: async () => ({ id: "500", channel_id: "200", content: "" }),
+          deleteMessage: async () => {},
+          seedReaction: async () => {},
+          clearReaction: async () => {},
+          fetchMember: async () => ({ user: { id: "800" }, roles: [] }),
+          hasReaction: async () => true,
+          addRole: async () => {},
+          removeRole: async () => {},
+        };
+        const roles = new ReactionRoleService(rolePolicy, discord, "900");
+        const settings = {
+          channelId: "200",
+          title: "Choose a game",
+          description: "Choose your game role.",
+          options: [{ emoji: "🟢", roleId: "300", label: "Game" }],
+        };
+        await roles.save("100", settings);
+        await roles.publish("100");
+        await roles.reconcile({
+          guild_id: "100",
+          channel_id: "200",
+          message_id: "500",
+          user_id: "800",
+          emoji: { name: "🟢", id: null },
+        });
+      });
 
       assert.equal(
         await app.stores.oneTimeTokens.consume({

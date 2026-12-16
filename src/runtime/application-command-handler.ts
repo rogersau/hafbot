@@ -29,7 +29,7 @@ import {
   handleXboxRequestCommand,
 } from "./xbox-link-interaction-handler";
 import { handleTicketSlashCommandInteraction } from "./ticket-interaction-handler";
-import type { DiscordInteraction, RuntimeAppOptions, RuntimeStores } from "./app-types";
+import type { DiscordInteraction, RuntimeStores } from "./app-types";
 import type { FeatureFlags } from "./features";
 import type { ApplicationCommandServices } from "./handler-services";
 import { assertGuildPremiumTier, QuantityLimitError } from "./entitlement-checks";
@@ -56,20 +56,14 @@ import {
 } from "../server-levels/policy";
 import { postMemberAuditEvent } from "../services/guild-audit-log-service";
 import type { SelfHostedSite } from "./self-hosted-site";
-import { handleWardogsCommunityCommand } from "./wardogs-community-command";
-import { CommunityToolsError } from "../community-tools/config";
 
 const DISCORD_MESSAGE_CONTENT_LIMIT = 2_000;
 
 export interface ApplicationCommandHandlerOptions {
   communityTools?: Pick<
     import("../community-tools/service").CommunityToolsService,
-    "handleInteraction" | "configureWardogsGold"
+    "handleInteraction"
   >;
-  wardogsCommunity?: RuntimeAppOptions["wardogsCommunity"];
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../reputation/service").ReputationService>;
   hafAdminGuildId?: string;
   hafAdminRoleId?: string;
   services: ApplicationCommandServices;
@@ -141,17 +135,6 @@ export async function handleApplicationCommand(
     const response = await options.communityTools.handleInteraction(interaction);
     if (response) return response;
   }
-  if (
-    options.reputationServiceForGuild &&
-    isRecord(interaction.data) &&
-    interaction.data.name === "rep"
-  ) {
-    const { handleReputationInteraction } = await import("../reputation/interaction");
-    return handleReputationInteraction(
-      interaction,
-      await options.reputationServiceForGuild(interaction.guild_id),
-    );
-  }
   if (invocation?.commandName === "haf-admin") {
     return handleHafAdminCommand(interaction, invocation, stores, discordBotToken, options);
   }
@@ -160,41 +143,6 @@ export async function handleApplicationCommand(
     return Response.json(buildEphemeralMessage("Unsupported command."));
   }
 
-  if (invocation.commandName === "wardogs") {
-    if (features.wardogsCommunity === false || !options.wardogsCommunity) {
-      return Response.json(buildEphemeralMessage("WARDOGS community commands are unavailable."));
-    }
-    if (invocation.subcommandName === "gold-daily") {
-      if (!options.communityTools) {
-        return Response.json(buildEphemeralMessage("Daily WARDOGS gold updates are unavailable."));
-      }
-      if (!(await hasInteractionAdminAccess(interaction, stores))) {
-        return Response.json(buildEphemeralMessage(INTERACTION_ADMIN_DENIAL_MESSAGE));
-      }
-      if (invocation.channelId && invocation.off) {
-        return Response.json(buildEphemeralMessage("Choose a channel or turn daily updates off."));
-      }
-      try {
-        const channel = invocation.off ? null : (invocation.channelId ?? undefined);
-        const message = await options.communityTools.configureWardogsGold(
-          interaction.guild_id,
-          channel,
-        );
-        return Response.json(buildEphemeralMessage(message));
-      } catch (error) {
-        if (error instanceof CommunityToolsError)
-          return Response.json(buildEphemeralMessage(error.message));
-        throw error;
-      }
-    }
-    return handleWardogsCommunityCommand(invocation, {
-      ...options.wardogsCommunity,
-      guildId: interaction.guild_id,
-      actorUserId: interaction.member?.user?.id ?? interaction.user?.id,
-      platformLink: stores.platformLink,
-      steamLinkEnabled: features.steamLink,
-    });
-  }
 
   const services = options.services;
 
@@ -1076,7 +1024,7 @@ async function handleHafAdminCommand(
   discordBotToken: string,
   options: Pick<
     ApplicationCommandHandlerOptions,
-    "reputationServiceForGuild" | "hafAdminGuildId" | "hafAdminRoleId" | "services"
+    "hafAdminGuildId" | "hafAdminRoleId" | "services"
   >,
 ): Promise<Response> {
   if (!options.hafAdminGuildId || interaction.guild_id !== options.hafAdminGuildId) {
@@ -1183,26 +1131,6 @@ async function handleHafAdminCommand(
     );
   }
 
-  if (invocation.subcommandName === "erase-reputation-data") {
-    const actorUserId = interaction.member?.user?.id;
-    if (!actorUserId || !options.reputationServiceForGuild)
-      return Response.json(buildEphemeralMessage("Reputation storage is unavailable."));
-    await (
-      await options.reputationServiceForGuild(invocation.guildId)
-    ).eraseMember(invocation.guildId, invocation.userId);
-    await postMemberAuditEvent(
-      "reputation.personal-erasure",
-      {
-        guildId: invocation.guildId,
-        user: { id: actorUserId },
-        reason: invocation.reason.slice(0, 500),
-        context: { "Erased member": invocation.userId },
-      },
-      stores.guildAuditLog,
-      discordBotToken,
-    );
-    return Response.json(buildEphemeralMessage("Reputation personal data erased."));
-  }
   if (invocation.subcommandName === "erase-server-level-data") {
     if (!stores.serverLevels) {
       return Response.json(buildEphemeralMessage("Server Levels storage is unavailable."));

@@ -120,7 +120,6 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
   MESSAGE_DELETE: ["tickets", "managed-message-delete", "message-audit"],
   GUILD_MEMBER_ADD: [
     "server-level-membership",
-    "community-tools",
     "platform-link-restore",
     "timed-roles",
     "commerce-paid-role-membership",
@@ -131,7 +130,6 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
   GUILD_MEMBER_REMOVE: [
     "server-level-membership",
     "platform-link-deactivate",
-    "community-tools",
     "clan-reconciliation",
     "commerce-paid-role-membership",
     "member-audit",
@@ -211,7 +209,7 @@ test("every production handler declares its least-capability scope", () => {
     gatewayEventHandlers.map((handler) => [handler.key, handler.scope]),
   );
   assert.deepEqual(scopes, {
-    "community-tools": scope(["operations"], ["communityTools", "reputationServiceForGuild"]),
+    "community-tools": scope(["operations"], ["communityTools"]),
     "reaction-roles": scope(["env", "features", "discord", "operations"], ["reactionRole"]),
     "reaction-blocklist": scope(
       ["botEnv", "features", "operations", "productAnalytics"],

@@ -42,10 +42,6 @@ import { createPostgresWebhookCredentialStore } from "../security/webhook-creden
 import { SteamBanLookupService } from "../services/steam-ban-lookup-service";
 import { createRuntimeApp } from "../runtime/app";
 import { createCommunityToolsRuntime } from "../community-tools/runtime";
-import { createPostgresReputationStore } from "../reputation/store";
-import { createReputationRuntime } from "../reputation/runtime";
-import { createPostgresBanAppealStore } from "../moderation-appeals/store";
-import { createBanAppealRuntime } from "../moderation-appeals/runtime";
 import { createNodeApplicationContext, type NodeSelectedRuntimes } from "./application-context";
 import { resolveWhiteLabelBotToken } from "../runtime/white-label-bot-token";
 import type { RuntimeAppContext } from "../runtime/app-context";
@@ -310,17 +306,6 @@ export async function createPostgresNodeRuntime(
                   },
                 ]
               : []),
-            ...(context.app.sweepReputationRewards
-              ? [
-                  {
-                    name: "reputation-rewards",
-                    intervalMs: 60_000,
-                    run: async () => {
-                      await context.app.sweepReputationRewards!();
-                    },
-                  },
-                ]
-              : []),
             {
               name: "application-maintenance",
               intervalMs: readPositiveInteger(
@@ -533,45 +518,10 @@ function createNodeContext(input: {
   );
   const resolveCommunityBot = app.resolveGuildBotIdentity;
   app.communityTools = createCommunityToolsRuntime({
-    environment: input.environment,
     database: input.database,
     stores: app.stores,
     resolveGuildBotIdentity: resolveCommunityBot,
-    twitchClientId: input.environment.TWITCH_CLIENT_ID,
-    twitchClientSecret: input.environment.TWITCH_CLIENT_SECRET,
-    wardogsGold: app.wardogsCommunity?.data,
   });
-  const reputationStore = createPostgresReputationStore(input.database);
-  app.banAppealServiceForGuild = createBanAppealRuntime({
-    store: createPostgresBanAppealStore(input.database),
-    resolveGuildBotIdentity: resolveCommunityBot,
-    isSuspended: (guildId) =>
-      new GuildServicePolicy(app.stores.guildServiceSuspensions).isGuildSuspended(guildId),
-  }).serviceForGuild;
-  if (app.stores.reactionRoles) {
-    const rolePolicy = app.stores.reactionRoles;
-    const readRestrictedRoleIds = rolePolicy.readRestrictedRoleIds.bind(rolePolicy);
-    rolePolicy.readRestrictedRoleIds = async (guildId, options) => {
-      const restricted = await readRestrictedRoleIds(guildId, options);
-      const { config } = await app.communityTools!.read(guildId, "moderation");
-      if ("moderatorRoleIds" in config)
-        for (const roleId of config.moderatorRoleIds) restricted.add(roleId);
-      if (!options?.excludeReputationRewards)
-        for (const reward of (await reputationStore.getConfig(guildId)).rewards)
-          restricted.add(reward.roleId);
-      return restricted;
-    };
-    const reputation = createReputationRuntime({
-      store: reputationStore,
-      resolveGuildBotIdentity: resolveCommunityBot,
-      rolePolicy,
-      isSuspended: (guildId) =>
-        new GuildServicePolicy(app.stores.guildServiceSuspensions).isGuildSuspended(guildId),
-    });
-    app.reputationServiceForGuild = reputation.serviceForGuild;
-    app.sweepReputationRewards = reputation.processRewards;
-  }
-
   if (input.objects) {
     const blobOptions = { objects: input.objects, guildEntitlements, guildObjects };
     app.ticketTranscriptBlobs = createPortableTicketTranscriptBlobStore(blobOptions);
@@ -885,7 +835,6 @@ function createGatewayDependencies(input: {
   const context = input.context;
   const gatewayStores: GatewayEventStores = {
     communityTools: context.communityTools,
-    reputationServiceForGuild: context.reputationServiceForGuild,
     audit: context.stores.guildAuditLog,
     blocklist: context.stores.blocklist,
     guildServiceSuspensions: context.stores.guildServiceSuspensions!,

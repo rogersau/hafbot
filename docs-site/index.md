@@ -45,14 +45,12 @@ features:
 
 - [Set up a Discord ticket bot](/guides/discord-ticket-bot) — create a private player-support queue and understand what is included on Free.
 - [Run the Discord side of a DayZ community](/guides/dayz-discord-bot) — connect player identities, handle reports and choose one workflow to start with.
-- [Set up a WARDOGS Discord community](/guides/wardogs-discord-community) — start with current Discord workflows and check the boundary around game-server integrations.
 
 ## Game Server Integrations
 
 - [Live Player Counts](/features/player-count) shows how to post server status and player counts in Discord.
 - [Server Levels (Beta)](/features/server-levels) connects DayZ attendance to Discord through CFTools.
 - [Webhooks](/features/webhook-proxy) routes updates from external services to a Discord channel.
-- [WARDOGS community setup](/guides/wardogs-discord-community) covers current Discord workflows and the game-server integration boundary.
 
 ## Explore the Documentation
 

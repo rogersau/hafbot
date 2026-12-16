@@ -88,7 +88,7 @@ test("no-source-read-in-tests blocks reading src files outside architecture test
       },
       {
         filename: TEST_FILENAME,
-        code: 'readFile("test/fixtures/wardogs/reads.json", "utf8");',
+        code: 'readFile("test/fixtures/example/reads.json", "utf8");',
       },
       {
         filename: TEST_FILENAME,

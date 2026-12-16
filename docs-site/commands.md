@@ -16,32 +16,6 @@ the server in the dashboard still requires the appropriate admin access.
 
 Use `/custom name:<command-name>` to run a server's configured reply. Replies can also respond to configured message triggers. Channel restrictions, required roles and member cooldowns apply. See [Custom Replies and Schedules](/features/automation).
 
-## Chat Moderation
-
-These commands require configured staff access. Account actions also require the actor's corresponding Discord permissions and a lower target role. All command responses are private.
-
-| Command        | Result                                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/mod warn`    | Records a warning with a private staff reason                                                                    |
-| `/mod history` | Shows a member's recent moderation history                                                                       |
-| `/mod timeout` | Applies a timeout without shortening an existing longer timeout                                                  |
-| `/mod kick`    | Removes a member                                                                                                 |
-| `/mod ban`     | Bans a member without deleting message history                                                                   |
-| `/mod unban`   | Unbans a Discord account by ID                                                                                   |
-| `/mod purge`   | Inspects up to 100 recent channel messages and removes matching messages; optional member and text filters apply |
-
-Members can use **Report Message** in a message's Apps menu to send its link privately to the configured staff channel. See [Chat Moderation](/features/chat-moderation).
-
-## Reputation
-
-| Command            | Result                                                        |
-| ------------------ | ------------------------------------------------------------- |
-| `/rep give`        | Thanks another current member and awards one reputation point |
-| `/rep profile`     | Shows the selected current member's reputation                |
-| `/rep leaderboard` | Shows reputation leaders who are still members                |
-
-Reputation must be enabled by the server admin. Self awards, bot awards, role eligibility and the configured member cooldown are enforced. See [Reputation](/features/reputation).
-
 ## Reaction Rules
 
 These commands require server-management access.
@@ -145,26 +119,6 @@ Server Levels is a paid beta. Commands publish aggregate progression only; atten
 | `/serverlevel leaderboard` | None            | Shows the current-member Server XP leaders      |
 
 Only members who are currently in the Discord server appear. A targeted profile also requires the target to be a current member.
-
-## WARDOGS
-
-Replies are visible only to the member who ran the command. WARDOGS Tracker supplies public
-career snapshots. WARDOGS Server List supplies the game-wide Gold Exchange price.
-
-| Command               | Parameters                   | Result                                                                                                            |
-| --------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/wardogs stats`      | Optional `user` or `steamid` | Shows a public progression snapshot and its sync time. With neither option, uses your verified Steam Player Link. |
-| `/wardogs sync`       | Optional `steamid`           | Opens an opt-in sync with WARDOGS Tracker. Close WARDOGS before signing in through Steam.                         |
-| `/wardogs gold`       | None                         | Shows the latest cash price per gold bar and up to seven UTC days of price history.                               |
-| `/wardogs gold-daily` | Optional `channel` or `off`  | Sets the channel for daily updates, turns updates off, or shows the current setup. Requires HAF admin access.     |
-
-Run `/wardogs gold-daily channel:#gold` to enable the daily post. It appears after the feed reports
-that UTC day's price and includes the latest rate, the change since the previous day when available,
-and the same price history as `/wardogs gold`. Run `/wardogs gold-daily off:true` to stop posts.
-The operator must configure the price feed and run the scheduler for daily posts.
-
-For an account with multiple Steam links, use `steamid` to select the account. Members control which
-stats appear publicly through their WARDOGS Tracker profile settings.
 
 ## Player Link
 

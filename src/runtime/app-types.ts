@@ -153,12 +153,7 @@ export type ApplicationServices = ServiceFactory & {
 };
 
 export interface RuntimeAppOptions {
-  banAppealServiceForGuild?: import("../moderation-appeals/routes").BanAppealServiceFactory;
   communityTools?: import("../community-tools/service").CommunityToolsService;
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../reputation/service").ReputationService>;
-  sweepReputationRewards?: () => Promise<unknown>;
   resolveGuildBotIdentity?: (guildId: string) => Promise<{ token: string; userId: string }>;
   reportOperationalEvent?: typeof reportOperationalEvent;
   productAnalytics?: ProductAnalyticsReporter;
@@ -224,10 +219,6 @@ export interface RuntimeAppOptions {
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
   serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
-  wardogsCommunity?: {
-    data: import("../wardogs/community-data").WardogsCommunityData;
-    connect?: import("../wardogs/tracker-connect").WardogsTrackerConnect;
-  };
   serverLevelCredentialService?: ServerLevelCredentialService;
   serverLevelProcessingAvailable?: boolean;
   publicWebhookSourceCaches?: {

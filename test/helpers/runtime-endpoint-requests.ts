@@ -6,7 +6,6 @@ import { createCommerceBuyerEndpoints } from "../../src/routes/commerce-buyer-ro
 import { createCommerceSupportEndpoints } from "../../src/routes/commerce-support-routes";
 import { createMemberVerificationRoutes as createVerificationEndpoints } from "../../src/routes/member-verification-routes";
 import { createPlatformLinkEndpoints } from "../../src/routes/platform-link-routes";
-import { createBanAppealPublicEndpoints } from "../../src/moderation-appeals/routes";
 
 type Endpoint = (
   request: Request,
@@ -161,33 +160,4 @@ export function createMemberVerificationRoutes(
       return handler(request, attemptId);
     },
   ]);
-}
-
-export function createBanAppealPublicRoutes(
-  options: Parameters<typeof createBanAppealPublicEndpoints>[0],
-) {
-  const endpoints = createBanAppealPublicEndpoints(options);
-  return dispatch(
-    [
-      /^\/assets\/ban-appeals\.js$/,
-      (request) =>
-        request.method === "GET"
-          ? endpoints.banAppealScript()
-          : endpoints.banAppealScriptMethodNotAllowed(),
-    ],
-    [
-      /^\/ban-appeals\/([^/]+)$/,
-      (request, guildId) =>
-        request.method === "GET"
-          ? endpoints.banAppealPage(request, guildId)
-          : endpoints.banAppealMethodNotAllowed(request, guildId),
-    ],
-    [
-      /^\/api\/ban-appeals\/([^/]+)$/,
-      (request, guildId) =>
-        request.method === "POST"
-          ? endpoints.banAppealSubmission(request, guildId)
-          : endpoints.banAppealMethodNotAllowed(request, guildId),
-    ],
-  );
 }

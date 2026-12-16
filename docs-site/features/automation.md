@@ -12,7 +12,7 @@ Add a reply, choose a unique lowercase command name, enter the message trigger a
 
 Members can also invoke a configured reply with `/custom name:<command-name>`. Set optional allowed channels and required roles. When several required roles are selected, any one is sufficient. The persisted cooldown applies per member and command, across both message and slash invocation.
 
-Replies do not execute scripts or call arbitrary APIs. Use Webhooks for inbound integration and Content Feeds for supported subscriptions.
+Replies do not execute scripts or call arbitrary APIs. Use Webhooks for inbound integration.
 
 ## Recurring Messages
 

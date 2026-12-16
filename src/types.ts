@@ -1363,7 +1363,6 @@ export type AuditEventGroupId =
   | "platform-link"
   | "player-count"
   | "server-level"
-  | "reputation"
   | "image-rule"
   | "ban-case"
   | "member-verification"
@@ -1438,7 +1437,6 @@ export type AuditEventId =
   | "server-level.webhook-verified"
   | "server-level.support-adjustment"
   | "server-level.personal-erasure"
-  | "reputation.personal-erasure"
   | "image-rule.on-topic"
   | "image-rule.off-topic-delete"
   | "image-rule.classification-failed"
@@ -1526,7 +1524,6 @@ export const AUDIT_EVENT_GROUP_LABELS: Record<AuditEventGroupId, string> = {
   "platform-link": "Play Link Events",
   "player-count": "Player Count Events",
   "server-level": "Server Levels Events",
-  reputation: "Reputation Events",
   "image-rule": "Image Rule Events",
   "ban-case": "Ban Case Events",
   "member-verification": "Member Verification Events",
@@ -1602,7 +1599,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "server-level.webhook-verified": "Server Levels Webhook Verified",
   "server-level.support-adjustment": "Server XP Support Adjustment",
   "server-level.personal-erasure": "Server Levels Personal Data Erased",
-  "reputation.personal-erasure": "Reputation Personal Data Erased",
   "image-rule.on-topic": "On-Topic Image Classified",
   "image-rule.off-topic-delete": "Off-Topic Image Deleted",
   "image-rule.classification-failed": "Image Classification Failed",
@@ -1663,7 +1659,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
 };
 
 export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly AuditEventId[]> = {
-  reputation: ["reputation.personal-erasure"],
   member: [
     "member.join",
     "member.leave",

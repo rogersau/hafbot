@@ -461,16 +461,6 @@ function simpleRouteLoader<T>(path: string) {
 export const loadAutomationRoute = simpleRouteLoader<
   import("../components/admin-community-tools-page").CommunityToolsLoaderData
 >("/admin/api/community-automation");
-export const loadChatModerationRoute = simpleRouteLoader<
-  import("../components/admin-community-tools-page").CommunityToolsLoaderData
->("/admin/api/community-moderation");
-export const loadContentFeedsRoute = simpleRouteLoader<
-  import("../components/admin-community-tools-page").CommunityToolsLoaderData
->("/admin/api/community-feeds");
-export const loadReputationRoute =
-  simpleRouteLoader<import("../components/admin-reputation-page").ReputationLoaderData>(
-    "/admin/api/reputation",
-  );
 
 const evidenceVaultRoute: AdminRouteTableRow<
   Omit<EvidenceVaultLoaderData, "entitlement">,
@@ -761,8 +751,3 @@ function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" {
   const searchPlatform = new URLSearchParams(ctx.location?.searchStr ?? "").get("platform");
   return searchPlatform === "xbox" ? searchPlatform : "steam";
 }
-
-export const loadWardogsCommunityRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute<
-    import("../../runtime/admin-routes/wardogs-community").WardogsCommunityDashboard
-  >({ path: "/admin/api/wardogs/community" }, ctx, loadOptionalEntitlement);

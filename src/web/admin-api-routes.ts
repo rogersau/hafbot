@@ -8,10 +8,6 @@ export type AdminApiRouteEntry = readonly [
 ];
 
 export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
-  ["GET", "/admin/api/ban-appeals", "banAppeals.get", false],
-  ["POST", "/admin/api/ban-appeals/config", "banAppealsConfig.post", false],
-  ["GET", "/admin/api/ban-appeals/detail", "banAppealsDetail.get", false],
-  ["POST", "/admin/api/ban-appeals/review", "banAppealsReview.post", false],
   ["GET", "/admin/api/ban-cases", "banCases.get", false],
   ["POST", "/admin/api/ban-cases/config", "banCasesConfig.post", false],
   ["POST", "/admin/api/ban-cases/config/forum-channel", "banCasesConfigForumChannel.post", false],
@@ -91,11 +87,6 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ["POST", "/admin/api/commerce/support/refund", "commerceSupportRefund.post", false],
   ["GET", "/admin/api/community-automation", "communityAutomation.get", false],
   ["POST", "/admin/api/community-automation", "communityAutomation.post", false],
-  ["GET", "/admin/api/community-feeds", "communityFeeds.get", false],
-  ["POST", "/admin/api/community-feeds", "communityFeeds.post", false],
-  ["GET", "/admin/api/community-moderation", "communityModeration.get", false],
-  ["POST", "/admin/api/community-moderation", "communityModeration.post", false],
-  ["GET", "/admin/api/community-moderation/history", "communityModerationHistory.get", false],
   ["GET", "/admin/api/configuration-revisions", "configurationRevisions.get", false],
   ["GET", "/admin/api/configuration-revisions/compare", "configurationRevisionsCompare.get", false],
   ["GET", "/admin/api/configuration-revisions/detail", "configurationRevisionsDetail.get", false],
@@ -261,8 +252,6 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ["POST", "/admin/api/reaction-roles/enabled", "reactionRolesEnabled.post", false],
   ["POST", "/admin/api/reaction-roles/publish", "reactionRolesPublish.post", false],
   ["GET", "/admin/api/reaction-roles/resources", "reactionRolesResources.get", false],
-  ["GET", "/admin/api/reputation", "reputation.get", false],
-  ["POST", "/admin/api/reputation/config", "reputation.config.post", false],
   ["DELETE", "/admin/api/server-levels", "serverLevels.delete", false],
   ["GET", "/admin/api/server-levels", "serverLevels.get", false],
   ["POST", "/admin/api/server-levels/config", "serverLevelsConfig.post", false],
@@ -335,9 +324,6 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ],
   ["POST", "/admin/api/timed-roles/new-member-config", "timedRolesNewMemberConfig.post", false],
   ["GET", "/admin/api/timed-roles/resources", "timedRolesResources.get", false],
-  ["GET", "/admin/api/wardogs/community", "wardogsCommunity.get", false],
-  ["POST", "/admin/api/wardogs/community", "wardogsCommunity.post", false],
-  ["GET", "/admin/api/wardogs/community/player", "wardogsCommunityPlayer.get", false],
   ["GET", "/admin/api/webhook-proxy", "webhookProxy.get", false],
   [
     "POST",

@@ -4,8 +4,6 @@ import type { DiscordE2eActors } from "./runtime/discord-e2e-actors";
 export interface Env {
   [key: string]: unknown;
   DISCORD_BOT_TOKEN: string;
-  TWITCH_CLIENT_ID?: string;
-  TWITCH_CLIENT_SECRET?: string;
   BOT_USER_ID: string;
   DISCORD_PUBLIC_KEY: string;
   DISCORD_APPLICATION_ID?: string;
@@ -58,7 +56,6 @@ export interface Env {
   DISABLE_BOT_DEFENSE?: string;
   DISABLE_MENTION_PROTECTION?: string;
   DISABLE_SERVER_LEVELS?: string;
-  DISABLE_WARDOGS_COMMUNITY?: string;
 
   BILLING_SYNC_QUEUE?: QueueProducer<unknown>;
   BILLING_DELIVERY_QUEUE?: QueueProducer<unknown>;
@@ -96,9 +93,6 @@ export interface Env {
   TICKET_RECOVERY_QUEUE?: QueueProducer<
     import("./services/tickets/ticket-lifecycle").TicketRecoveryEnvelope
   >;
-  WARDOGS_SERVER_LIST_API_KEY?: string;
-  WARDOGS_TRACKER_CONNECT_CLIENT_ID?: string;
-  WARDOGS_TRACKER_CONNECT_KEY?: string;
   SERVER_LEVELS_QUEUE?: QueueProducer<import("./server-levels/ingress").ServerLevelIngressMessage>;
   discordCache?: Cache<string>;
 

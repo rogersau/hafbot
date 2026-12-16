@@ -45,17 +45,5 @@ export function createCommunityToolsAdminRoutes(
         }
       },
     }),
-    ...(feature === "moderation"
-      ? [
-          defineRoute({
-            method: "GET",
-            path: "/admin/api/community-moderation/history",
-            query: scope.extend({ userId: snowflake.optional() }),
-            access: guildScopedAccess("read"),
-            handler: async ({ query }) =>
-              Response.json({ cases: await service.store.history(query.guildId, query.userId) }),
-          }),
-        ]
-      : []),
   ]);
 }

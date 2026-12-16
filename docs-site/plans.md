@@ -83,10 +83,6 @@ Admin Mention Protection is available on every plan. Free can warn, delete, or d
 | Timed Roles                  | Included                                 | Included                         | Included                         |
 | Reaction Roles               | 10 panels, up to 20 choices each         | 10 panels, up to 20 choices each | 10 panels, up to 20 choices each |
 | Custom Replies and Schedules | 50 replies and 10 schedules              | Same as Free                     | Same as Free                     |
-| Chat Moderation              | Included, up to 25 rules                 | Same as Free                     | Same as Free                     |
-| Content Feeds                | Up to 10 subscriptions                   | Same as Free                     | Same as Free                     |
-| Reputation                   | Included                                 | Included                         | Included                         |
-| Discord Ban Appeals          | Included                                 | Included                         | Included                         |
 | Guild Audit Log              | Included                                 | Included                         | Included                         |
 | Player Count                 | Not included                             | Included                         | Included                         |
 | Server Levels (Beta)         | Not included                             | Up to 5 servers                  | Up to 5 servers                  |

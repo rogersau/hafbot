@@ -1755,26 +1755,7 @@ CREATE TABLE public.commerce_webhook_events (
     CONSTRAINT commerce_webhook_events_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'processing'::text, 'processed'::text, 'failed'::text, 'ignored'::text])))
 );
 
-CREATE TABLE public.community_feed_state (
-    guild_id text NOT NULL,
-    feed_id text NOT NULL,
-    source_fingerprint text NOT NULL,
-    seen_ids_json text DEFAULT '[]'::text NOT NULL,
-    initialized integer DEFAULT 0 NOT NULL,
-    checked_at_ms bigint DEFAULT 0 NOT NULL,
-    last_error text
-);
 
-CREATE TABLE public.community_moderation_cases (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    actor_user_id text,
-    action text NOT NULL,
-    reason text NOT NULL,
-    rule_id text,
-    created_at_ms bigint NOT NULL
-);
 
 CREATE TABLE public.community_tool_claims (
     claim_key text NOT NULL,
@@ -1787,7 +1768,7 @@ CREATE TABLE public.community_tool_configs (
     config_json text NOT NULL,
     revision integer DEFAULT 1 NOT NULL,
     updated_at_ms bigint NOT NULL,
-    CONSTRAINT community_tool_configs_feature_check CHECK ((feature = ANY (ARRAY['automation'::text, 'moderation'::text, 'feeds'::text])))
+    CONSTRAINT community_tool_configs_feature_check CHECK ((feature = ANY (ARRAY['automation'::text])))
 );
 
 CREATE TABLE public.community_tool_deliveries (
@@ -1837,52 +1818,9 @@ CREATE TABLE public.configuration_revisions (
 
 
 
-CREATE TABLE public.discord_ban_appeal_configs (
-    guild_id text NOT NULL,
-    settings_json jsonb NOT NULL,
-    revision integer DEFAULT 0 NOT NULL,
-    CONSTRAINT discord_ban_appeal_configs_revision_check CHECK ((revision >= 0))
-);
 
-CREATE TABLE public.discord_ban_appeal_cooldowns (
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    next_submission_at_ms bigint DEFAULT 0 NOT NULL
-);
 
-CREATE TABLE public.discord_ban_appeal_operations (
-    guild_id text NOT NULL,
-    appeal_id text NOT NULL,
-    id text NOT NULL,
-    actor_user_id text NOT NULL,
-    reason text NOT NULL,
-    outcome text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    completed_at_ms bigint,
-    CONSTRAINT discord_ban_appeal_operations_outcome_check CHECK ((outcome = ANY (ARRAY['started'::text, 'succeeded'::text, 'failed'::text, 'uncertain'::text]))),
-    CONSTRAINT discord_ban_appeal_operations_reason_check CHECK (((length(reason) >= 3) AND (length(reason) <= 500)))
-);
 
-CREATE TABLE public.discord_ban_appeals (
-    guild_id text NOT NULL,
-    id text NOT NULL,
-    user_id text NOT NULL,
-    display_name text NOT NULL,
-    appeal_text text NOT NULL,
-    ban_reason text,
-    status text NOT NULL,
-    revision integer DEFAULT 1 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    resolved_at_ms bigint,
-    reviewer_user_id text,
-    decision_reason text,
-    operation_id text,
-    CONSTRAINT discord_ban_appeals_appeal_text_check CHECK (((length(appeal_text) >= 20) AND (length(appeal_text) <= 4000))),
-    CONSTRAINT discord_ban_appeals_ban_reason_check CHECK ((length(ban_reason) <= 2000)),
-    CONSTRAINT discord_ban_appeals_decision_reason_check CHECK ((length(decision_reason) <= 500)),
-    CONSTRAINT discord_ban_appeals_display_name_check CHECK (((length(display_name) >= 1) AND (length(display_name) <= 100))),
-    CONSTRAINT discord_ban_appeals_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'unban_pending'::text, 'unbanned'::text, 'rejected'::text])))
-);
 
 CREATE TABLE public.donor_claims (
     guild_id text NOT NULL,
@@ -2904,48 +2842,10 @@ CREATE TABLE public.reaction_role_panels (
     blocked_role_ids_json text DEFAULT '[]'::text NOT NULL
 );
 
-CREATE TABLE public.reputation_awards (
-    guild_id text NOT NULL,
-    interaction_id text NOT NULL,
-    giver_id text,
-    recipient_id text,
-    reason text,
-    total_score integer DEFAULT 0 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    CONSTRAINT reputation_awards_reason_check CHECK ((length(reason) <= 300)),
-    CONSTRAINT reputation_awards_total_score_check CHECK ((total_score >= 0))
-);
 
-CREATE TABLE public.reputation_configs (
-    guild_id text NOT NULL,
-    settings_json jsonb NOT NULL,
-    revision integer DEFAULT 0 NOT NULL,
-    CONSTRAINT reputation_configs_revision_check CHECK ((revision >= 0))
-);
 
-CREATE TABLE public.reputation_cooldowns (
-    guild_id text NOT NULL,
-    giver_id text NOT NULL,
-    next_award_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.reputation_reward_jobs (
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    role_id text NOT NULL,
-    threshold integer NOT NULL,
-    next_attempt_at_ms bigint DEFAULT 0 NOT NULL,
-    delivered_at_ms bigint,
-    CONSTRAINT reputation_reward_jobs_threshold_check CHECK ((threshold > 0))
-);
 
-CREATE TABLE public.reputation_scores (
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    score integer DEFAULT 0 NOT NULL,
-    current_member boolean DEFAULT true NOT NULL,
-    CONSTRAINT reputation_scores_score_check CHECK ((score >= 0))
-);
 
 CREATE TABLE public.scheduler_leases (
     name text NOT NULL,
@@ -3776,11 +3676,7 @@ ALTER TABLE ONLY public.commerce_webhook_events
 ALTER TABLE ONLY public.commerce_webhook_events
     ADD CONSTRAINT commerce_webhook_events_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.community_feed_state
-    ADD CONSTRAINT community_feed_state_pkey PRIMARY KEY (guild_id, feed_id);
 
-ALTER TABLE ONLY public.community_moderation_cases
-    ADD CONSTRAINT community_moderation_cases_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.community_tool_claims
     ADD CONSTRAINT community_tool_claims_pkey PRIMARY KEY (claim_key);
@@ -3799,17 +3695,9 @@ ALTER TABLE ONLY public.configuration_revisions
 
 
 
-ALTER TABLE ONLY public.discord_ban_appeal_configs
-    ADD CONSTRAINT discord_ban_appeal_configs_pkey PRIMARY KEY (guild_id);
 
-ALTER TABLE ONLY public.discord_ban_appeal_cooldowns
-    ADD CONSTRAINT discord_ban_appeal_cooldowns_pkey PRIMARY KEY (guild_id, user_id);
 
-ALTER TABLE ONLY public.discord_ban_appeal_operations
-    ADD CONSTRAINT discord_ban_appeal_operations_pkey PRIMARY KEY (guild_id, id);
 
-ALTER TABLE ONLY public.discord_ban_appeals
-    ADD CONSTRAINT discord_ban_appeals_pkey PRIMARY KEY (guild_id, id);
 
 ALTER TABLE ONLY public.donor_claims
     ADD CONSTRAINT donor_claims_pkey PRIMARY KEY (guild_id);
@@ -4085,20 +3973,10 @@ ALTER TABLE ONLY public.reaction_role_panels
 ALTER TABLE ONLY public.reaction_role_panels
     ADD CONSTRAINT reaction_role_panels_pkey PRIMARY KEY (guild_id, id);
 
-ALTER TABLE ONLY public.reputation_awards
-    ADD CONSTRAINT reputation_awards_pkey PRIMARY KEY (guild_id, interaction_id);
 
-ALTER TABLE ONLY public.reputation_configs
-    ADD CONSTRAINT reputation_configs_pkey PRIMARY KEY (guild_id);
 
-ALTER TABLE ONLY public.reputation_cooldowns
-    ADD CONSTRAINT reputation_cooldowns_pkey PRIMARY KEY (guild_id, giver_id);
 
-ALTER TABLE ONLY public.reputation_reward_jobs
-    ADD CONSTRAINT reputation_reward_jobs_pkey PRIMARY KEY (guild_id, user_id, role_id);
 
-ALTER TABLE ONLY public.reputation_scores
-    ADD CONSTRAINT reputation_scores_pkey PRIMARY KEY (guild_id, user_id);
 
 ALTER TABLE ONLY public.scheduler_leases
     ADD CONSTRAINT scheduler_leases_pkey PRIMARY KEY (name);
@@ -4444,7 +4322,6 @@ CREATE INDEX commerce_sync_state_status ON public.commerce_sync_state USING btre
 
 CREATE INDEX commerce_webhook_events_pending ON public.commerce_webhook_events USING btree (status, received_at_ms);
 
-CREATE INDEX community_moderation_history ON public.community_moderation_cases USING btree (guild_id, user_id, created_at_ms DESC);
 
 CREATE INDEX community_tool_claims_expiry ON public.community_tool_claims USING btree (expires_at_ms);
 
@@ -4460,9 +4337,7 @@ CREATE INDEX configuration_revisions_restored_from_idx ON public.configuration_r
 
 
 
-CREATE UNIQUE INDEX discord_ban_appeals_one_open ON public.discord_ban_appeals USING btree (guild_id, user_id) WHERE (status = ANY (ARRAY['pending'::text, 'unban_pending'::text]));
 
-CREATE INDEX discord_ban_appeals_user_history ON public.discord_ban_appeals USING btree (guild_id, user_id, created_at_ms DESC);
 
 CREATE INDEX donor_claims_by_suspended_at ON public.donor_claims USING btree (suspended_at_ms);
 
@@ -4626,13 +4501,9 @@ CREATE INDEX reaction_limit_message_counts_updated_at ON public.reaction_limit_m
 
 CREATE INDEX reaction_limit_user_message_counts_updated_at ON public.reaction_limit_user_message_reaction_counts USING btree (updated_at_ms);
 
-CREATE INDEX reputation_awards_giver ON public.reputation_awards USING btree (guild_id, giver_id);
 
-CREATE INDEX reputation_awards_recipient ON public.reputation_awards USING btree (guild_id, recipient_id);
 
-CREATE INDEX reputation_leaders ON public.reputation_scores USING btree (guild_id, score DESC, user_id) WHERE current_member;
 
-CREATE INDEX reputation_reward_jobs_due ON public.reputation_reward_jobs USING btree (next_attempt_at_ms) WHERE (delivered_at_ms IS NULL);
 
 CREATE INDEX server_level_announcement_pending ON public.server_level_announcement_outbox USING btree (delivered_at_ms, created_at_ms);
 
@@ -4806,29 +4677,15 @@ ALTER TABLE ONLY public.clan_ownership_transfers
 ALTER TABLE ONLY public.clans
     ADD CONSTRAINT clans_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.clan_requests(id);
 
-ALTER TABLE ONLY public.discord_ban_appeal_cooldowns
-    ADD CONSTRAINT discord_ban_appeal_cooldowns_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.discord_ban_appeal_configs(guild_id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.discord_ban_appeal_operations
-    ADD CONSTRAINT discord_ban_appeal_operations_guild_id_appeal_id_fkey FOREIGN KEY (guild_id, appeal_id) REFERENCES public.discord_ban_appeals(guild_id, id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.discord_ban_appeals
-    ADD CONSTRAINT discord_ban_appeals_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.discord_ban_appeal_configs(guild_id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.feature_setup_resolutions
     ADD CONSTRAINT feature_setup_resolutions_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.feature_setup_runs(id);
 
-ALTER TABLE ONLY public.reputation_awards
-    ADD CONSTRAINT reputation_awards_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.reputation_configs(guild_id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.reputation_cooldowns
-    ADD CONSTRAINT reputation_cooldowns_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.reputation_configs(guild_id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.reputation_reward_jobs
-    ADD CONSTRAINT reputation_reward_jobs_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.reputation_configs(guild_id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.reputation_scores
-    ADD CONSTRAINT reputation_scores_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.reputation_configs(guild_id) ON DELETE CASCADE;
 
 -- Current built-in identity recognizers.
 INSERT INTO public.identity_patterns

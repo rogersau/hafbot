@@ -43,21 +43,12 @@ import type { ConfiguredGameServer, ServerLevelConfig } from "../../server-level
 
 export interface GuildOverviewAdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
-  wardogsCommunity?: import("../app-types").RuntimeAppOptions["wardogsCommunity"];
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../../reputation/service").ReputationService>;
   stores: RuntimeStores;
   commerce?: CommerceAdminServices;
 }
 
 export interface GuildOverviewSummaryInput {
-  communityTools?: Partial<
-    Record<
-      "automation" | "chat-moderation" | "content-feeds" | "reputation" | "wardogs-community",
-      { enabled: boolean; configured: boolean }
-    >
-  >;
+  communityTools?: Partial<Record<"automation", { enabled: boolean; configured: boolean }>>;
   reactionRoles?: import("../../reaction-roles").ReactionRolePanel | null;
   guildId: string;
   tier: GuildEntitlementTier;
@@ -105,9 +96,6 @@ interface GuildOverviewCardDefinition {
 
 const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "automation",
-  "chat-moderation",
-  "content-feeds",
-  "reputation",
   "reaction-roles",
   "reaction-rules",
   "mention-protection",
@@ -126,7 +114,6 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "bot-defense",
   "member-verification",
   "player-count",
-  "wardogs-community",
   "webhooks",
   "ban-cases",
   "white-label-bot",
@@ -187,26 +174,20 @@ function configuredNoticeDetail(label: string): string {
 }
 
 const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
-  ...(
-    [
-      ["automation", "Custom Replies and Schedules"],
-      ["chat-moderation", "Chat Moderation"],
-      ["content-feeds", "Content Feeds"],
-      ["reputation", "Reputation"],
-      ["wardogs-community", "WARDOGS community"],
-    ] as const
-  ).map(([id, label]): GuildOverviewCardDefinition => ({
-    id,
-    label,
-    path: `/admin/${id}`,
-    premiumGated: false,
-    summarize: (input) => {
-      const settings = input.communityTools?.[id];
-      return settings?.configured
-        ? { status: "configured", detail: settings.enabled ? "Enabled" : "Paused / draft" }
-        : { status: "not-set-up", detail: null };
-    },
-  })),
+  ...([["automation", "Custom Replies and Schedules"]] as const).map(
+    ([id, label]): GuildOverviewCardDefinition => ({
+      id,
+      label,
+      path: `/admin/${id}`,
+      premiumGated: false,
+      summarize: (input) => {
+        const settings = input.communityTools?.[id];
+        return settings?.configured
+          ? { status: "configured", detail: settings.enabled ? "Enabled" : "Paused / draft" }
+          : { status: "not-set-up", detail: null };
+      },
+    }),
+  ),
   {
     id: "reaction-roles",
     label: "Reaction Roles",
@@ -917,39 +898,11 @@ export function createGuildOverviewAdminRoutes(
 
         const communityTools: NonNullable<GuildOverviewSummaryInput["communityTools"]> = {};
         if (options.communityTools) {
-          const [automation, moderation, feeds] = await Promise.all([
-            options.communityTools.read(guildId, "automation"),
-            options.communityTools.read(guildId, "moderation"),
-            options.communityTools.read(guildId, "feeds"),
-          ]);
+          const automation = await options.communityTools.read(guildId, "automation");
           communityTools.automation = {
             enabled: automation.config.enabled,
             configured: automation.revision > 0,
           };
-          if ("schedules" in automation.config) {
-            communityTools["wardogs-community"] = {
-              enabled: Boolean(options.wardogsCommunity),
-              configured: Boolean(
-                automation.config.wardogsGoldChannelId ||
-                automation.config.wardogsGoldVoiceChannelId ||
-                automation.config.wardogsLinkPanel,
-              ),
-            };
-          }
-          communityTools["chat-moderation"] = {
-            enabled: moderation.config.enabled,
-            configured: moderation.revision > 0,
-          };
-          communityTools["content-feeds"] = {
-            enabled: feeds.config.enabled,
-            configured: feeds.revision > 0,
-          };
-        }
-        if (options.reputationServiceForGuild) {
-          const config = await (
-            await options.reputationServiceForGuild(guildId)
-          ).getConfig(guildId);
-          communityTools.reputation = { enabled: config.enabled, configured: config.revision > 0 };
         }
         const cards = buildGuildOverviewCards({
           communityTools,

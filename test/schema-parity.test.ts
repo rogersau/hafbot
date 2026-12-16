@@ -14,15 +14,9 @@ const POSTGRES_SCHEMA = "schema/postgres.sql";
  * cannot be missed.
  */
 const POSTGRES_ONLY_TABLES = new Set([
-  "community_feed_state",
-  "community_moderation_cases",
   "community_tool_claims",
   "community_tool_configs",
   "community_tool_deliveries",
-  "discord_ban_appeal_configs",
-  "discord_ban_appeal_cooldowns",
-  "discord_ban_appeal_operations",
-  "discord_ban_appeals",
   "gateway_member_nicks",
   "gateway_member_roles",
   "gateway_message_audit_context",
@@ -32,11 +26,6 @@ const POSTGRES_ONLY_TABLES = new Set([
   "guild_object_reconciliation_state",
   "jobs",
   "player_count_streak_reports",
-  "reputation_awards",
-  "reputation_configs",
-  "reputation_cooldowns",
-  "reputation_reward_jobs",
-  "reputation_scores",
   "scheduler_leases",
   "scheduler_task_state",
   "steam_ban_lookup_cache",

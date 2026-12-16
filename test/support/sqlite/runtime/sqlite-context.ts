@@ -136,12 +136,7 @@ interface CustomerAuthCacheEntry {
 const customerAuthCache = new WeakMap<D1Database, CustomerAuthCacheEntry>();
 
 export interface RuntimeAppContext {
-  banAppealServiceForGuild?: import("../../../../src/moderation-appeals/routes").BanAppealServiceFactory;
   communityTools?: import("../../../../src/community-tools/service").CommunityToolsService;
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../../../../src/reputation/service").ReputationService>;
-  sweepReputationRewards?: () => Promise<unknown>;
   resolveGuildBotIdentity?: RuntimeAppOptions["resolveGuildBotIdentity"];
   database: HafDatabaseCapability;
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;

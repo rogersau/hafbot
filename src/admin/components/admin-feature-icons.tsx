@@ -15,7 +15,6 @@ import {
   ListFilterIcon,
   LockIcon,
   MessagesSquareIcon,
-  RadioIcon,
   SettingsIcon,
   ShieldIcon,
   StoreIcon,
@@ -60,10 +59,6 @@ export const ADMIN_FEATURE_ICONS: Record<string, FeatureIcon> = {
   "/admin/mention-protection": (props) => <AtSignIcon {...props} />,
   "/admin/member-verification": (props) => <UserLockIcon {...props} />,
   "/admin/automation": (props) => <ActivityIcon {...props} />,
-  "/admin/content-feeds": (props) => <ActivityIcon {...props} />,
-  "/admin/reputation": (props) => <ActivityIcon {...props} />,
-  "/admin/chat-moderation": (props) => <MessagesSquareIcon {...props} />,
-  "/admin/wardogs-community": (props) => <RadioIcon {...props} />,
   "/admin/server-levels": (props) => <ActivityIcon {...props} />,
 };
 

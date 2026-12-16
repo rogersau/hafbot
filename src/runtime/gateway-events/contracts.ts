@@ -74,9 +74,6 @@ export interface GatewayEventCapabilities {
 
 export interface GatewayEventStores {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../../reputation/service").ReputationService>;
   reactionRole: import("../contracts/reaction-role-store").ReactionRoleStore;
   audit: GuildAuditLogStore;
   guildServiceSuspensions: GuildServiceSuspensionStore;

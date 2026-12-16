@@ -1,5 +1,4 @@
 import type { Cache } from "../discord-json-cache";
-import { createWardogsCommunityAdminRoutes } from "./wardogs-community";
 import type { Route } from "../admin-route-registry";
 import type { AdminAccess } from "../admin-access";
 import type { RuntimeStores } from "../app-types";
@@ -49,8 +48,6 @@ import type { ServerLevelCredentialService } from "../../server-levels/credentia
 import { createServerLevelsAdminRoutes } from "./server-levels";
 import { createReactionRolesAdminRoutes } from "./reaction-roles";
 import { createCommunityToolsAdminRoutes } from "./community-tools";
-import { createBanAppealAdminRoutes } from "../../moderation-appeals/routes";
-import { createReputationAdminRoutes } from "./reputation";
 import type { ComponentIdSigner } from "../../security/component-id-signer";
 
 export interface AdminRouteServices {
@@ -71,12 +68,7 @@ export interface WorkspaceAdminApi {
 }
 
 export interface AdminRoutesOptions {
-  banAppealServiceForGuild?: import("../../moderation-appeals/routes").BanAppealServiceFactory;
   communityTools?: import("../../community-tools/service").CommunityToolsService;
-  wardogsCommunity?: import("../app-types").RuntimeAppOptions["wardogsCommunity"];
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../../reputation/service").ReputationService>;
   resolveGuildBotIdentity?: import("../app-types").RuntimeAppOptions["resolveGuildBotIdentity"];
   stores: RuntimeStores;
   adminAccess: AdminAccess;
@@ -142,17 +134,7 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
     : [];
 
   return [
-    ...(options.banAppealServiceForGuild
-      ? createBanAppealAdminRoutes({
-          serviceForGuild: options.banAppealServiceForGuild,
-          readCustomerSession: options.readCustomerAdminSession ?? (async () => null),
-        })
-      : []),
     ...(options.communityTools ? createCommunityToolsAdminRoutes(options.communityTools) : []),
-    ...createWardogsCommunityAdminRoutes(options),
-    ...(options.reputationServiceForGuild
-      ? createReputationAdminRoutes({ serviceForGuild: options.reputationServiceForGuild })
-      : []),
     ...createReactionRolesAdminRoutes(routeOptions),
     ...createChannelPermissionCopyAdminRoutes(options),
     ...createCommerceAdminRoutes({

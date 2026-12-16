@@ -34,7 +34,7 @@ Eligibility roles must be separate from selectable roles, and the same role cann
 
 ## Role Safety
 
-Selectable roles must be below HAF Bot in Discord's hierarchy. `@everyone`, integration-managed roles, and roles with staff or management permissions are rejected. HAF also rejects roles used for its staff, verification, linked-account, Clan, ticket, timed-role, or paid-role workflows. Chat Moderation moderator roles are protected even when they have no Discord permission bits. Previously configured panels and rewards are checked against the current moderator roles before granting access.
+Selectable roles must be below HAF Bot in Discord's hierarchy. `@everyone`, integration-managed roles, and roles with staff or management permissions are rejected. HAF also rejects roles used for its staff, verification, linked-account, Clan, ticket, timed-role, or paid-role workflows. Previously configured panels and rewards are checked against the current moderator roles before granting access.
 
 Use dedicated game roles.
 

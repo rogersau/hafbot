@@ -38,7 +38,7 @@ function createAdminRoutes(options: TestAdminRouteOptions) {
 }
 
 test("worker redirects unauthenticated nested dashboard routes to Discord login", async () => {
-  for (const section of ["tickets", "wardogs-community"]) {
+  for (const section of ["tickets", "automation"]) {
     const path = `/admin/guild-1/${section}`;
     const response = await worker.fetch(
       new Request(`https://worker.example${path}`),
