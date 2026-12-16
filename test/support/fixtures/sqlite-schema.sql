@@ -242,13 +242,6 @@ CREATE TABLE bot_defense_configs (
   updated_at_ms INTEGER NOT NULL
 , honeypot_warn_user INTEGER NOT NULL DEFAULT 0, honeypot_delete_message INTEGER NOT NULL DEFAULT 0, rate_warn_user INTEGER NOT NULL DEFAULT 0, rate_delete_message INTEGER NOT NULL DEFAULT 0);
 
-CREATE TABLE bot_defense_rate_window_events (
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  message_timestamp_ms INTEGER NOT NULL
-, message_fingerprint TEXT NOT NULL DEFAULT '');
-
 CREATE TABLE bot_flags (
   guild_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -1839,14 +1832,6 @@ CREATE TABLE mention_protection_breaches (
   PRIMARY KEY (guild_id, message_id, protection)
 );
 
-CREATE TABLE mention_protection_burst_events (
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  message_id TEXT NOT NULL,
-  message_timestamp_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, user_id, message_id)
-);
-
 CREATE TABLE mention_protection_configs (
   guild_id TEXT PRIMARY KEY NOT NULL,
   admin_enabled INTEGER NOT NULL DEFAULT 0,
@@ -2274,21 +2259,6 @@ CREATE INDEX billing_operations_by_owner_created
 CREATE INDEX billing_webhooks_by_object
   ON billing_webhook_events(event_type, object_id, stripe_created_at_ms);
 
-CREATE INDEX bot_defense_rate_window_by_guild_user_channel
-  ON bot_defense_rate_window_events (guild_id, user_id, channel_id);
-
-CREATE INDEX bot_defense_rate_window_by_guild_user_time
-  ON bot_defense_rate_window_events (guild_id, user_id, message_timestamp_ms);
-
-CREATE INDEX bot_defense_rate_window_by_message
-  ON bot_defense_rate_window_events (
-    guild_id,
-    user_id,
-    message_fingerprint,
-    message_timestamp_ms,
-    channel_id
-  );
-
 CREATE INDEX bot_flags_by_guild_status
   ON bot_flags (guild_id, status, created_at_ms);
 
@@ -2666,9 +2636,6 @@ CREATE INDEX member_verification_states_by_guild
 
 CREATE INDEX mention_protection_breaches_by_member
   ON mention_protection_breaches (guild_id, user_id, breached_at_ms);
-
-CREATE INDEX mention_protection_burst_by_member_time
-  ON mention_protection_burst_events (guild_id, user_id, message_timestamp_ms);
 
 CREATE INDEX one_time_tokens_expires_at ON one_time_tokens(expires_at_ms);
 

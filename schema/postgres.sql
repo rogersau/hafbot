@@ -516,24 +516,6 @@ CREATE TABLE public.bot_defense_configs (
     rate_delete_message bigint DEFAULT 0 NOT NULL
 );
 
-CREATE TABLE public.bot_defense_rate_window_events (
-    id bigint NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    channel_id text NOT NULL,
-    message_timestamp_ms bigint NOT NULL,
-    message_fingerprint text DEFAULT ''::text NOT NULL
-);
-
-CREATE SEQUENCE public.bot_defense_rate_window_events_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-ALTER SEQUENCE public.bot_defense_rate_window_events_id_seq OWNED BY public.bot_defense_rate_window_events.id;
-
 CREATE TABLE public.bot_flags (
     guild_id text NOT NULL,
     user_id text NOT NULL,
@@ -2278,13 +2260,6 @@ CREATE TABLE public.mention_protection_breaches (
     breached_at_ms bigint NOT NULL
 );
 
-CREATE TABLE public.mention_protection_burst_events (
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    message_id text NOT NULL,
-    message_timestamp_ms bigint NOT NULL
-);
-
 CREATE TABLE public.mention_protection_configs (
     guild_id text NOT NULL,
     admin_enabled bigint DEFAULT 0 NOT NULL,
@@ -2767,8 +2742,6 @@ CREATE TABLE public.webhook_proxy_forward_logs (
     credential_fingerprint text
 );
 
-ALTER TABLE ONLY public.bot_defense_rate_window_events ALTER COLUMN id SET DEFAULT nextval('public.bot_defense_rate_window_events_id_seq'::regclass);
-
 ALTER TABLE ONLY public.ticket_staff_messages ALTER COLUMN id SET DEFAULT nextval('public.ticket_staff_messages_id_seq'::regclass);
 
 ALTER TABLE ONLY public."Account"
@@ -2845,9 +2818,6 @@ ALTER TABLE ONLY public.billing_webhook_events
 
 ALTER TABLE ONLY public.bot_defense_configs
     ADD CONSTRAINT bot_defense_configs_pkey PRIMARY KEY (guild_id);
-
-ALTER TABLE ONLY public.bot_defense_rate_window_events
-    ADD CONSTRAINT bot_defense_rate_window_events_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.bot_flags
     ADD CONSTRAINT bot_flags_pkey PRIMARY KEY (guild_id, user_id);
@@ -3328,9 +3298,6 @@ ALTER TABLE ONLY public.mention_protection_action_outcomes
 ALTER TABLE ONLY public.mention_protection_breaches
     ADD CONSTRAINT mention_protection_breaches_pkey PRIMARY KEY (guild_id, message_id, protection);
 
-ALTER TABLE ONLY public.mention_protection_burst_events
-    ADD CONSTRAINT mention_protection_burst_events_pkey PRIMARY KEY (guild_id, user_id, message_id);
-
 ALTER TABLE ONLY public.mention_protection_configs
     ADD CONSTRAINT mention_protection_configs_pkey PRIMARY KEY (guild_id);
 
@@ -3492,12 +3459,6 @@ CREATE INDEX billing_assignments_by_subscription ON public.billing_guild_assignm
 CREATE INDEX billing_operations_by_owner_created ON public.billing_operations_ledger USING btree (owner_id, created_at_ms DESC);
 
 CREATE INDEX billing_webhooks_by_object ON public.billing_webhook_events USING btree (event_type, object_id, stripe_created_at_ms);
-
-CREATE INDEX bot_defense_rate_window_by_guild_user_channel ON public.bot_defense_rate_window_events USING btree (guild_id, user_id, channel_id);
-
-CREATE INDEX bot_defense_rate_window_by_guild_user_time ON public.bot_defense_rate_window_events USING btree (guild_id, user_id, message_timestamp_ms);
-
-CREATE INDEX bot_defense_rate_window_by_message ON public.bot_defense_rate_window_events USING btree (guild_id, user_id, message_fingerprint, message_timestamp_ms, channel_id);
 
 CREATE INDEX bot_flags_by_guild_status ON public.bot_flags USING btree (guild_id, status, created_at_ms);
 
@@ -3765,8 +3726,6 @@ CREATE INDEX member_verification_manual_dm_rate_limits_expiry ON public.member_v
 CREATE INDEX member_verification_states_by_guild ON public.member_verification_states USING btree (guild_id, verified_at_ms DESC);
 
 CREATE INDEX mention_protection_breaches_by_member ON public.mention_protection_breaches USING btree (guild_id, user_id, breached_at_ms);
-
-CREATE INDEX mention_protection_burst_by_member_time ON public.mention_protection_burst_events USING btree (guild_id, user_id, message_timestamp_ms);
 
 CREATE INDEX one_time_tokens_expires_at ON public.one_time_tokens USING btree (expires_at_ms);
 

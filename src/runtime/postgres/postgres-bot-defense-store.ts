@@ -6,20 +6,22 @@ import {
   configToRow,
 } from "../bot-defense-records";
 import { asc, eq, and, sql } from "drizzle-orm";
-import {
-  botDefenseConfigs,
-  botDefenseRateWindowEvents,
-  botFlags,
-} from "../../db/postgres/app-schema";
+import { botDefenseConfigs, botFlags } from "../../db/postgres/app-schema";
 import { getBotDefenseHoneypotChannelLimitError } from "../../bot-defense-config";
 import type { BotFlag } from "../../types";
+import {
+  createBotDefenseRateWindow,
+  type BotDefenseRateWindowOptions,
+} from "../bot-defense-rate-window";
 import type { BotDefenseStore } from "../contracts/bot-defense-store";
 import type { PostgresDatabaseCapability } from "./postgres-capability";
 
 export function createPostgresBotDefenseStore(
   database: PostgresDatabaseCapability,
+  rateWindowOptions?: BotDefenseRateWindowOptions,
 ): BotDefenseStore {
   const db = database.drizzle;
+  const rateWindow = createBotDefenseRateWindow(rateWindowOptions);
   const store: BotDefenseStore = {
     async readConfig(guildId) {
       const row = await db
@@ -220,10 +222,13 @@ export function createPostgresBotDefenseStore(
     },
 
     async recordRateMessage(guildId, userId, channelId, messageFingerprint, messageTimestampMs) {
-      await db
-        .insert(botDefenseRateWindowEvents)
-        .values({ guildId, userId, channelId, messageFingerprint, messageTimestampMs })
-        .execute();
+      rateWindow.recordRateMessage(
+        guildId,
+        userId,
+        channelId,
+        messageFingerprint,
+        messageTimestampMs,
+      );
     },
 
     async listMatchingMessageChannelsInWindow(
@@ -233,34 +238,13 @@ export function createPostgresBotDefenseStore(
       windowMs,
       nowMs,
     ) {
-      const cutoff = nowMs - windowMs;
-      await db
-        .delete(botDefenseRateWindowEvents)
-        .where(
-          and(
-            eq(botDefenseRateWindowEvents.guildId, guildId),
-            eq(botDefenseRateWindowEvents.userId, userId),
-            sql`${botDefenseRateWindowEvents.messageTimestampMs} < ${cutoff}`,
-          ),
-        )
-        .execute();
-      const rows = await db
-        .select({
-          channelId: botDefenseRateWindowEvents.channelId,
-        })
-        .from(botDefenseRateWindowEvents)
-        .where(
-          and(
-            eq(botDefenseRateWindowEvents.guildId, guildId),
-            eq(botDefenseRateWindowEvents.userId, userId),
-            eq(botDefenseRateWindowEvents.messageFingerprint, messageFingerprint),
-            sql`${botDefenseRateWindowEvents.messageTimestampMs} >= ${cutoff}`,
-            sql`${botDefenseRateWindowEvents.messageTimestampMs} <= ${nowMs}`,
-          ),
-        )
-        .groupBy(botDefenseRateWindowEvents.channelId)
-        .execute();
-      return rows.map((row) => row.channelId);
+      return rateWindow.listMatchingMessageChannelsInWindow(
+        guildId,
+        userId,
+        messageFingerprint,
+        windowMs,
+        nowMs,
+      );
     },
   };
 

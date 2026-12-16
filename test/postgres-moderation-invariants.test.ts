@@ -45,31 +45,11 @@ test(
 );
 
 test(
-  "native PostgreSQL Mention Protection replaces configuration and clears burst windows atomically",
+  "native PostgreSQL Mention Protection replaces configuration and clears burst windows",
   postgresOnly,
   async () => {
     await withFreshPostgres(async (database) => {
       await verifyMentionProtectionConfig(database);
-    });
-  },
-);
-
-test(
-  "native PostgreSQL Mention Protection rolls back failed configuration clears",
-  postgresOnly,
-  async () => {
-    await withFreshPostgres(async (database) => {
-      await verifyMentionProtectionConfigRollback(database);
-    });
-  },
-);
-
-test(
-  "native PostgreSQL Mention Protection burst recording waits for configuration replacement",
-  postgresOnly,
-  async () => {
-    await withFreshPostgres(async (database) => {
-      await verifyMentionProtectionConfigConcurrency(database);
     });
   },
 );
@@ -80,7 +60,6 @@ test(
   async () => {
     await withFreshPostgres(async (database) => {
       await verifyMentionProtectionBurstWindow(database);
-      await verifyMentionProtectionBurstUserConcurrency(database);
     });
   },
 );
@@ -565,33 +544,38 @@ async function verifyBotDefenseRateWindow(database: PostgresDatabaseCapability):
     ),
     new Set(["boundary", "now"]),
   );
-  const remaining = await database.query<{ message_timestamp_ms: string }>(
-    `SELECT message_timestamp_ms FROM bot_defense_rate_window_events
-     WHERE guild_id = $1
-     ORDER BY message_timestamp_ms`,
-    [guildId],
+  // Non-matching fingerprints and future entries survive the first pruning
+  // read and are still visible to a wider, later query.
+  assert.deepEqual(
+    await store.listMatchingMessageChannelsInWindow(guildId, userId, "text", 10_000, 2_001),
+    ["other-fingerprint"],
   );
   assert.deepEqual(
-    remaining.map((row) => Number(row.message_timestamp_ms)),
-    [1_000, 1_500, 1_500, 2_000, 2_001],
+    new Set(
+      await store.listMatchingMessageChannelsInWindow(guildId, userId, "images", 10_000, 2_001),
+    ),
+    new Set(["boundary", "now", "future"]),
   );
 
   assert.deepEqual(
     await store.listMatchingMessageChannelsInWindow(guildId, userId, "images", 500, 6_000),
     [],
   );
-  const cleared = await database.query<{ count: number }>(
-    `SELECT COUNT(*)::INTEGER AS count FROM bot_defense_rate_window_events
-     WHERE guild_id = $1`,
-    [guildId],
+  // The expired entries were pruned by the read above and cannot reappear.
+  assert.deepEqual(
+    await store.listMatchingMessageChannelsInWindow(guildId, userId, "images", 10_000, 2_001),
+    [],
   );
-  assert.equal(cleared[0]?.count, 0);
-  const otherGuild = await database.query<{ count: number }>(
-    `SELECT COUNT(*)::INTEGER AS count FROM bot_defense_rate_window_events
-     WHERE guild_id = $1`,
-    ["guild-bot-rate-other"],
+  assert.deepEqual(
+    await store.listMatchingMessageChannelsInWindow(
+      "guild-bot-rate-other",
+      userId,
+      "images",
+      1_000,
+      2_000,
+    ),
+    ["other-guild"],
   );
-  assert.equal(otherGuild[0]?.count, 1);
 }
 
 async function verifyMentionProtectionConfig(database: PostgresDatabaseCapability): Promise<void> {
@@ -637,16 +621,29 @@ async function verifyMentionProtectionConfig(database: PostgresDatabaseCapabilit
   await store.upsertConfig(replacement);
   assert.deepEqual(await store.readConfig(first.guildId), replacement);
   assert.deepEqual(await store.readConfig(second.guildId), second);
-  assert.equal(await countBurstRows(database, first.guildId), 0);
-  assert.equal(await countBurstRows(database, second.guildId), 1);
+  // The burst-configuration change cleared guild-a's window (count restarts
+  // at 1) while guild-b's window is untouched (boundary message still counts).
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId: first.guildId,
+      userId: "user-1",
+      messageId: "message-2",
+      messageTimestampMs: 2_000,
+      windowMs: 1_000,
+    }),
+    1,
+  );
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId: second.guildId,
+      userId: "user-1",
+      messageId: "message-2",
+      messageTimestampMs: 2_000,
+      windowMs: 1_000,
+    }),
+    2,
+  );
 
-  await store.recordBurstMessage({
-    guildId: first.guildId,
-    userId: "user-1",
-    messageId: "message-2",
-    messageTimestampMs: 2_000,
-    windowMs: 1_000,
-  });
   await store.upsertConfig({
     ...replacement,
     adminInitialResponse: {
@@ -656,213 +653,55 @@ async function verifyMentionProtectionConfig(database: PostgresDatabaseCapabilit
     },
     updatedAtMs: 300,
   });
-  assert.equal(await countBurstRows(database, first.guildId), 1);
+  // A non-burst configuration change keeps the window.
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId: first.guildId,
+      userId: "user-1",
+      messageId: "message-3",
+      messageTimestampMs: 2_100,
+      windowMs: 1_000,
+    }),
+    2,
+  );
 
   await store.clearBurstWindow(first.guildId);
-  assert.equal(await countBurstRows(database, first.guildId), 0);
-  await store.recordBurstMessage({
-    guildId: first.guildId,
-    userId: "user-1",
-    messageId: "message-3",
-    messageTimestampMs: 3_000,
-    windowMs: 1_000,
-  });
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId: first.guildId,
+      userId: "user-1",
+      messageId: "message-4",
+      messageTimestampMs: 2_200,
+      windowMs: 1_000,
+    }),
+    1,
+  );
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId: first.guildId,
+      userId: "user-1",
+      messageId: "message-5",
+      messageTimestampMs: 2_300,
+      windowMs: 1_000,
+    }),
+    2,
+  );
   await store.deleteConfig(first.guildId);
-  assert.equal(await countBurstRows(database, first.guildId), 0);
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId: first.guildId,
+      userId: "user-1",
+      messageId: "message-6",
+      messageTimestampMs: 2_400,
+      windowMs: 1_000,
+    }),
+    1,
+  );
   assert.equal(
     await store.readConfig(first.guildId).then((config) => config?.guildId),
     first.guildId,
   );
   assert.deepEqual(await store.readConfig(second.guildId), second);
-}
-
-async function verifyMentionProtectionConfigRollback(
-  database: PostgresDatabaseCapability,
-): Promise<void> {
-  const store = createPostgresMentionProtectionStore(database);
-  const guildId = "guild-mention-rollback";
-  const config = mentionProtectionConfig(guildId);
-  await store.upsertConfig(config);
-  await store.recordBurstMessage({
-    guildId,
-    userId: "user-1",
-    messageId: "message-1",
-    messageTimestampMs: 1_000,
-    windowMs: 1_000,
-  });
-
-  await database.execute(`
-    CREATE FUNCTION haf_test_reject_burst_delete() RETURNS trigger
-    LANGUAGE plpgsql AS $$
-    BEGIN
-      IF OLD.guild_id = 'guild-mention-rollback' THEN
-        RAISE EXCEPTION 'forced burst clear failure';
-      END IF;
-      RETURN OLD;
-    END;
-    $$
-  `);
-  await database.execute(`
-    CREATE TRIGGER haf_test_reject_burst_delete
-    BEFORE DELETE ON mention_protection_burst_events
-    FOR EACH ROW EXECUTE FUNCTION haf_test_reject_burst_delete()
-  `);
-  try {
-    await assertRejectsWithMessage(
-      store.upsertConfig({
-        ...config,
-        spamEnabled: false,
-        burstMessageThreshold: 9,
-        updatedAtMs: 400,
-      }),
-      /forced burst clear failure/,
-    );
-    assert.deepEqual(await store.readConfig(guildId), config);
-    assert.equal(await countBurstRows(database, guildId), 1);
-
-    await assertRejectsWithMessage(store.deleteConfig(guildId), /forced burst clear failure/);
-    assert.deepEqual(await store.readConfig(guildId), config);
-    assert.equal(await countBurstRows(database, guildId), 1);
-  } finally {
-    await database.execute(
-      "DROP TRIGGER IF EXISTS haf_test_reject_burst_delete ON mention_protection_burst_events",
-    );
-    await database.execute("DROP FUNCTION IF EXISTS haf_test_reject_burst_delete()");
-  }
-
-  await store.deleteConfig(guildId);
-  assert.equal(await countBurstRows(database, guildId), 0);
-}
-
-async function verifyMentionProtectionConfigConcurrency(
-  database: PostgresDatabaseCapability,
-): Promise<void> {
-  const store = createPostgresMentionProtectionStore(database);
-  const guildId = "guild-mention-config-race";
-  const otherGuildId = "guild-mention-config-race-other";
-  const config = mentionProtectionConfig(guildId);
-  await store.upsertConfig(config);
-  await store.upsertConfig(mentionProtectionConfig(otherGuildId));
-  await store.recordBurstMessage({
-    guildId,
-    userId: "user-race",
-    messageId: "old-message",
-    messageTimestampMs: 1_000,
-    windowMs: 1_000,
-  });
-  await store.recordBurstMessage({
-    guildId: otherGuildId,
-    userId: "user-race",
-    messageId: "other-message",
-    messageTimestampMs: 1_000,
-    windowMs: 1_000,
-  });
-  await database.execute(`
-    CREATE FUNCTION haf_test_pause_mention_config() RETURNS trigger
-    LANGUAGE plpgsql AS $$
-    BEGIN
-      IF NEW.guild_id = 'guild-mention-config-race' THEN
-        PERFORM pg_advisory_xact_lock(73938211, 1);
-      END IF;
-      RETURN NEW;
-    END;
-    $$
-  `);
-  await database.execute(`
-    CREATE TRIGGER haf_test_pause_mention_config
-    BEFORE UPDATE ON mention_protection_configs
-    FOR EACH ROW EXECUTE FUNCTION haf_test_pause_mention_config()
-  `);
-  let releaseGate!: () => void;
-  let markGateReady!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    releaseGate = resolve;
-  });
-  const gateReady = new Promise<void>((resolve) => {
-    markGateReady = resolve;
-  });
-  const blocker = database.transaction(async (transaction) => {
-    await transaction.query("SELECT pg_advisory_xact_lock(73938211, 1)");
-    markGateReady();
-    await gate;
-  });
-  let update: Promise<void> | undefined;
-  let burst: Promise<number> | undefined;
-  let stopWaiting = false;
-  let waiting: Promise<boolean> | undefined;
-  try {
-    await Promise.race([gateReady, blocker]);
-    update = store.upsertConfig({
-      ...config,
-      burstMessageThreshold: config.burstMessageThreshold + 1,
-      updatedAtMs: 200,
-    });
-    await waitForMentionStoreLock(database, "config");
-    burst = store.recordBurstMessage({
-      guildId,
-      userId: "user-race",
-      messageId: "new-message",
-      messageTimestampMs: 1_100,
-      windowMs: 1_000,
-    });
-    waiting = waitForMentionStoreLock(database, "burst", () => stopWaiting);
-    const outcome = await Promise.race([
-      burst.then(() => "completed"),
-      waiting.then(() => "blocked"),
-    ]);
-    stopWaiting = true;
-    await waiting;
-    assert.equal(outcome, "blocked", "Burst recording must wait for configuration replacement");
-  } finally {
-    stopWaiting = true;
-    releaseGate();
-    await Promise.allSettled([blocker, update, burst, waiting]);
-    await database.execute(
-      "DROP TRIGGER IF EXISTS haf_test_pause_mention_config ON mention_protection_configs",
-    );
-    await database.execute("DROP FUNCTION IF EXISTS haf_test_pause_mention_config()");
-  }
-  await update;
-  assert.equal(await burst, 1);
-  assert.equal(await countBurstRows(database, guildId), 1);
-  const remaining = await database.query<{ message_id: string; message_timestamp_ms: string }>(
-    `SELECT message_id, message_timestamp_ms FROM mention_protection_burst_events
-     WHERE guild_id = $1`,
-    [guildId],
-  );
-  assert.deepEqual(
-    remaining.map((row) => [row.message_id, Number(row.message_timestamp_ms)]),
-    [["new-message", 1_100]],
-  );
-  assert.equal(await countBurstRows(database, otherGuildId), 1);
-}
-
-async function waitForMentionStoreLock(
-  database: PostgresDatabaseCapability,
-  operation: "config" | "burst",
-  cancelled: () => boolean = () => false,
-): Promise<boolean> {
-  const predicate =
-    operation === "config"
-      ? "query ILIKE '%insert into%' AND query ILIKE '%mention_protection_configs%'"
-      : "(query ILIKE '%mention_protection_burst_events%' OR query ILIKE '%pg_advisory_xact_lock_shared%')";
-  const deadline = Date.now() + 5_000;
-  while (!cancelled() && Date.now() < deadline) {
-    const rows = await database.query<{ blocked: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1 FROM pg_stat_activity
-         WHERE datname = current_database()
-           AND pid <> pg_backend_pid()
-           AND state = 'active'
-           AND wait_event_type = 'Lock'
-           AND ${predicate}
-       ) AS blocked`,
-    );
-    if (rows[0]?.blocked) return true;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  if (cancelled()) return false;
-  throw new Error(`Expected concurrent Mention Protection ${operation} operation to wait`);
 }
 
 async function verifyMentionProtectionBurstWindow(
@@ -901,6 +740,16 @@ async function verifyMentionProtectionBurstWindow(
     }),
     1,
   );
+  assert.equal(
+    await store.recordBurstMessage({
+      guildId,
+      userId,
+      messageId: "boundary",
+      messageTimestampMs: 150,
+      windowMs: 50,
+    }),
+    2,
+  );
 
   const counts = await Promise.all(
     Array.from({ length: 5 }, (_, index) =>
@@ -917,98 +766,18 @@ async function verifyMentionProtectionBurstWindow(
     [...counts].sort((left, right) => left - right),
     [1, 2, 3, 4, 5],
   );
-  assert.equal(await countBurstRows(database, "guild-mention-burst-concurrent"), 5);
 
   await store.clearBurstWindow(guildId);
-  assert.equal(await countBurstRows(database, guildId), 0);
-}
-
-async function verifyMentionProtectionBurstUserConcurrency(
-  database: PostgresDatabaseCapability,
-): Promise<void> {
-  const store = createPostgresMentionProtectionStore(database);
-  const guildId = "guild-mention-burst-users";
-  await database.execute(`
-    CREATE FUNCTION haf_test_pause_mention_burst() RETURNS trigger
-    LANGUAGE plpgsql AS $$
-    BEGIN
-      IF NEW.guild_id = 'guild-mention-burst-users' AND NEW.user_id = 'user-blocked' THEN
-        PERFORM pg_advisory_xact_lock(73938212, 1);
-      END IF;
-      RETURN NEW;
-    END;
-    $$
-  `);
-  await database.execute(`
-    CREATE TRIGGER haf_test_pause_mention_burst
-    BEFORE INSERT ON mention_protection_burst_events
-    FOR EACH ROW EXECUTE FUNCTION haf_test_pause_mention_burst()
-  `);
-  let releaseGate!: () => void;
-  let markGateReady!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    releaseGate = resolve;
-  });
-  const gateReady = new Promise<void>((resolve) => {
-    markGateReady = resolve;
-  });
-  const blocker = database.transaction(async (transaction) => {
-    await transaction.query("SELECT pg_advisory_xact_lock(73938212, 1)");
-    markGateReady();
-    await gate;
-  });
-  let blocked: Promise<number> | undefined;
-  try {
-    await Promise.race([gateReady, blocker]);
-    blocked = store.recordBurstMessage({
+  assert.equal(
+    await store.recordBurstMessage({
       guildId,
-      userId: "user-blocked",
-      messageId: "message-blocked",
-      messageTimestampMs: 1_000,
-      windowMs: 1_000,
-    });
-    await waitForMentionBurstInsertLock(database);
-    const parallel = await Promise.race([
-      store.recordBurstMessage({
-        guildId,
-        userId: "user-parallel",
-        messageId: "message-parallel",
-        messageTimestampMs: 1_000,
-        windowMs: 1_000,
-      }),
-      new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 2_000)),
-    ]);
-    assert.equal(parallel, 1, "Separate members must record bursts without waiting");
-  } finally {
-    releaseGate();
-    await Promise.allSettled([blocker, blocked]);
-    await database.execute(
-      "DROP TRIGGER IF EXISTS haf_test_pause_mention_burst ON mention_protection_burst_events",
-    );
-    await database.execute("DROP FUNCTION IF EXISTS haf_test_pause_mention_burst()");
-  }
-  assert.equal(await blocked, 1);
-  assert.equal(await countBurstRows(database, guildId), 2);
-}
-
-async function waitForMentionBurstInsertLock(database: PostgresDatabaseCapability): Promise<void> {
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
-    const rows = await database.query<{ blocked: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1 FROM pg_stat_activity
-         WHERE datname = current_database()
-           AND pid <> pg_backend_pid()
-           AND state = 'active'
-           AND wait_event_type = 'Lock'
-           AND query ILIKE '%insert into%'
-           AND query ILIKE '%mention_protection_burst_events%'
-       ) AS blocked`,
-    );
-    if (rows[0]?.blocked) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error("Expected blocked Mention Protection burst insert");
+      userId,
+      messageId: "after-clear",
+      messageTimestampMs: 200,
+      windowMs: 50,
+    }),
+    1,
+  );
 }
 
 async function verifyMentionProtectionBreachDeduplication(
@@ -1361,17 +1130,6 @@ function mentionClaim(
   };
 }
 
-async function countBurstRows(
-  database: PostgresDatabaseCapability,
-  guildId: string,
-): Promise<number> {
-  const rows = await database.query<{ count: number }>(
-    "SELECT COUNT(*)::INTEGER AS count FROM mention_protection_burst_events WHERE guild_id = $1",
-    [guildId],
-  );
-  return rows[0]?.count ?? 0;
-}
-
 async function countBreaches(
   database: PostgresDatabaseCapability,
   guildId: string,
@@ -1389,26 +1147,4 @@ function singleWinner<T>(values: (T | null)[]): T {
   const winners = values.filter((value): value is T => value !== null);
   assert.equal(winners.length, 1);
   return winners[0]!;
-}
-
-async function assertRejectsWithMessage(
-  operation: Promise<unknown>,
-  pattern: RegExp,
-): Promise<void> {
-  try {
-    await operation;
-  } catch (error) {
-    const messages: string[] = [];
-    let current: unknown = error;
-    while (current instanceof Error) {
-      messages.push(current.message);
-      current = current.cause;
-    }
-    assert.ok(
-      messages.some((message) => pattern.test(message)),
-      `Expected rejection matching ${pattern}, received: ${messages.join(" <- ")}`,
-    );
-    return;
-  }
-  assert.fail(`Expected rejection matching ${pattern}`);
 }

@@ -294,36 +294,6 @@ export const botFlags = pgTable(
   ],
 );
 
-export const botDefenseRateWindowEvents = pgTable(
-  "bot_defense_rate_window_events",
-  {
-    guildId: text("guild_id").notNull(),
-    userId: text("user_id").notNull(),
-    channelId: text("channel_id").notNull(),
-    messageFingerprint: text("message_fingerprint").notNull().default(""),
-    messageTimestampMs: bigInteger("message_timestamp_ms").notNull(),
-  },
-  (table) => [
-    index("bot_defense_rate_window_by_guild_user_time").on(
-      table.guildId,
-      table.userId,
-      table.messageTimestampMs,
-    ),
-    index("bot_defense_rate_window_by_guild_user_channel").on(
-      table.guildId,
-      table.userId,
-      table.channelId,
-    ),
-    index("bot_defense_rate_window_by_message").on(
-      table.guildId,
-      table.userId,
-      table.messageFingerprint,
-      table.messageTimestampMs,
-      table.channelId,
-    ),
-  ],
-);
-
 export const lfgConfigs = pgTable("lfg_configs", {
   guildId: text("guild_id").primaryKey().notNull(),
   enabled: bigInteger("enabled").notNull().default(1),
@@ -1430,24 +1400,6 @@ export const mentionProtectionConfigs = pgTable("mention_protection_configs", {
   createdAtMs: bigInteger("created_at_ms").notNull(),
   updatedAtMs: bigInteger("updated_at_ms").notNull(),
 });
-
-export const mentionProtectionBurstEvents = pgTable(
-  "mention_protection_burst_events",
-  {
-    guildId: text("guild_id").notNull(),
-    userId: text("user_id").notNull(),
-    messageId: text("message_id").notNull(),
-    messageTimestampMs: bigInteger("message_timestamp_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.userId, table.messageId] }),
-    index("mention_protection_burst_by_member_time").on(
-      table.guildId,
-      table.userId,
-      table.messageTimestampMs,
-    ),
-  ],
-);
 
 export const mentionProtectionEscalations = pgTable(
   "mention_protection_escalations",

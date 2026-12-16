@@ -45,6 +45,10 @@ export interface BotDefenseStore {
     limit: number,
   ): Promise<BotFlag[]>;
 
+  /**
+   * Rate-window events are kept in a bounded in-memory sliding window for
+   * the lifetime of the store instance; they are not persisted.
+   */
   recordRateMessage(
     guildId: string,
     userId: string,
