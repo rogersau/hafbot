@@ -483,7 +483,7 @@ test("createRuntimeApp excludes suspended guilds inside limited LFG due queries"
     gateway: {} as GatewayController,
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(excludedCalls, [["guild-blocked"], ["guild-blocked"]]);
 });
@@ -540,7 +540,7 @@ test("createRuntimeApp filters suspended guild work from scheduled services", as
     return new Response(null, { status: 204 });
   }) as typeof fetch;
   try {
-    await app.refreshPlayerCount();
+    await app.runScheduledMaintenance();
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -566,7 +566,7 @@ test("createRuntimeApp runs bounded 180-day feedback retention and continues aft
     gateway: {} as GatewayController,
     features: { ...ALL_FEATURES_ENABLED, playerCount: false },
   });
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.limit, 100);
   assert.ok(calls[0]!.beforeMs >= before - 180 * 24 * 60 * 60 * 1000 - 100);
@@ -606,7 +606,7 @@ test("createRuntimeApp purges retained Ticket transcript capabilities and object
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(deleted, [
     { guildId: "guild-1", channelId: "channel-1", objectId: "expired-transcript-object" },
@@ -3859,7 +3859,7 @@ test("createRuntimeApp processes LFG expiry and reminder lifecycle during schedu
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(lifecycleCalls, ["expire", "remind"]);
 });
@@ -3893,7 +3893,7 @@ test("createRuntimeApp processes due Scheduled Publishes during scheduled refres
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(lifecycleCalls, ["managed-message-publish"]);
 });
@@ -3933,7 +3933,7 @@ test("createRuntimeApp isolates Billing reconciliation failures from scheduled m
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(lifecycleCalls, ["timed-roles", "lfg-expire", "lfg-remind"]);
 });
@@ -3979,7 +3979,7 @@ test("scheduled task reporting is isolated and later independent work still runs
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(lifecycleCalls, ["timed-roles", "lfg-expire", "lfg-remind"]);
   assert.deepEqual(reports, [
@@ -4047,7 +4047,7 @@ test("scheduled Player Count child failures use the runtime reporter once and st
       features: { ...ALL_FEATURES_ENABLED, lfg: false, events: false, playerCount: true },
     });
 
-    await app.refreshPlayerCount();
+    await app.runScheduledMaintenance();
 
     assert.deepEqual(
       reports.map(({ code, guildId, operation, context }) => ({
@@ -4105,7 +4105,7 @@ test("player-count scheduled failure reports once and does not escape", async ()
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
   assert.deepEqual(
     reports.map(({ code, operation }) => ({ code, operation })),
     [{ code: "scheduled.player_count_refresh_failed", operation: "refresh_player_count" }],
@@ -4143,7 +4143,7 @@ test("createRuntimeApp skips LFG lifecycle processing when the LFG feature is di
     },
   });
 
-  await app.refreshPlayerCount();
+  await app.runScheduledMaintenance();
 
   assert.deepEqual(lifecycleCalls, []);
 });

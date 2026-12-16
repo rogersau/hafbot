@@ -24,9 +24,9 @@ import { createPostgresDiscordAccountStore } from "../runtime/postgres/postgres-
 import { createPostgresWorkspaceStore } from "../runtime/postgres/postgres-workspace-store";
 
 import { parseFeatureFlags } from "../runtime/features";
+import { resolveWhiteLabelBotToken } from "../runtime/white-label-bot-token";
 
 import { getGuildEntitlementLimits } from "../types";
-import { parseImageRulesEnv } from "../services/image-rules/env";
 import { parseAiTranscriptSummarizerEnv } from "../services/tickets/ai-transcript-summarizer-env";
 
 import type { GuildEntitlementStore } from "../runtime/contracts";
@@ -257,7 +257,6 @@ export function createNodeApplicationContext(
   const steamWebApiKey = normalizeOptionalString(env.STEAM_WEB_API_KEY);
   const xboxOAuthClientId = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_ID);
   const xboxOAuthClientSecret = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_SECRET);
-  const imageRulesClassifierEnv = parseImageRulesEnv(env);
   const aiTranscriptSummarizerEnv = parseAiTranscriptSummarizerEnv(env);
   const webhookProxyLogPersistenceEnabled =
     features.webhookProxy && isEnabled(env.ENABLE_WEBHOOK_PROXY_LOGS);
@@ -404,7 +403,6 @@ export function createNodeApplicationContext(
     discordSupportInvite: normalizeOptionalString(env.DISCORD_SUPPORT_INVITE),
     discordCache: env.discordCache,
     playerCountStreakReportedStore: createPostgresPlayerCountStreakReportedStore(database),
-    imageRulesClassifierEnv,
     aiTranscriptSummarizerEnv,
     publicUrl,
     selfHostedSite,
@@ -517,19 +515,6 @@ function normalizeOptionalString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.trim();
   return normalized.length > 0 ? normalized : undefined;
-}
-
-function resolveWhiteLabelBotToken(env: Env, secretRef: string): string {
-  const bindingName = secretRef;
-  if (!bindingName) {
-    throw new Error("White-Label Bot token secret reference is invalid.");
-  }
-
-  const token = env[bindingName];
-  if (typeof token !== "string" || token.trim().length === 0) {
-    throw new Error(`White-Label Bot token binding ${bindingName} is not configured.`);
-  }
-  return token;
 }
 
 function normalizeFlagValue(value: unknown): string | null {

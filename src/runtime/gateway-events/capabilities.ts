@@ -18,6 +18,7 @@ import {
 import { parseFeatureFlags } from "../features";
 import { createMentionProtectionMessageDependencies } from "../mention-protection-runtime";
 import { QueueTerminalError } from "../queue-delivery";
+import { whiteLabelBotTokenBindingName } from "../white-label-bot-token";
 import type {
   GatewayEventCapabilities,
   GatewayEventEnvelope,
@@ -323,8 +324,10 @@ async function resolveGatewayDiscordBotToken(
 }
 
 function resolveWhiteLabelBotToken(env: Env, secretRef: string): string {
-  const binding = secretRef.startsWith("secrets-store:") ? secretRef.split(":").at(-1) : secretRef;
-  if (!binding) {
+  let binding: string;
+  try {
+    binding = whiteLabelBotTokenBindingName(secretRef);
+  } catch {
     throw new QueueTerminalError(
       "invalid_token_secret_ref",
       "Bot token secret reference is invalid.",

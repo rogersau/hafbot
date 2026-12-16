@@ -477,7 +477,13 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     async bootstrap() {
       return gatewayService.bootstrap();
     },
-    async refreshPlayerCount() {
+    /**
+     * Runs every scheduled maintenance sweep (billing/commerce outboxes,
+     * timed roles, LFG, events, managed messages, retention purges, clan
+     * lifecycle, and finally the player-count refresh when enabled). Each
+     * task is isolated via runTask so one failure never blocks the rest.
+     */
+    async runScheduledMaintenance() {
       if (options.sweepBillingSyncOutbox) {
         await runTask("Billing sync outbox sweep", options.sweepBillingSyncOutbox);
       }

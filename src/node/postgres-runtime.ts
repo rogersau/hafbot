@@ -48,6 +48,7 @@ import { createReputationRuntime } from "../reputation/runtime";
 import { createPostgresBanAppealStore } from "../moderation-appeals/store";
 import { createBanAppealRuntime } from "../moderation-appeals/runtime";
 import { createNodeApplicationContext, type NodeSelectedRuntimes } from "./application-context";
+import { resolveWhiteLabelBotToken } from "../runtime/white-label-bot-token";
 import type { RuntimeAppContext } from "../runtime/app-context";
 import type { ApplicationServices } from "../runtime/app-types";
 import type { GuildR2QuotaStore } from "../runtime/contracts";
@@ -328,7 +329,7 @@ export async function createPostgresNodeRuntime(
                 "HAF_MAINTENANCE_INTERVAL_MS",
                 5 * 60_000,
               ),
-              run: () => runtimeApp.refreshPlayerCount(),
+              run: () => runtimeApp.runScheduledMaintenance(),
             },
             {
               name: "webhook-guard-maintenance",
@@ -713,21 +714,10 @@ async function listGatewayIdentities(
     identities.push({
       identityId: `white-label:${bot.guildId}`,
       botUserId: bot.botUserId,
-      token: resolveSecretReference(env, bot.tokenSecretRef),
+      token: resolveWhiteLabelBotToken(env, bot.tokenSecretRef),
     });
   }
   return identities;
-}
-
-function resolveSecretReference(env: Env, secretReference: string): string {
-  const binding = secretReference.startsWith("secrets-store:")
-    ? secretReference.split(":").at(-1)
-    : secretReference;
-  const value = binding ? env[binding] : undefined;
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`Gateway credential binding ${binding ?? "invalid"} is not configured.`);
-  }
-  return value;
 }
 
 function createObjectStore(environment: Record<string, string | undefined>): ObjectStore | null {

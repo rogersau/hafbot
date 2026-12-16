@@ -83,6 +83,7 @@ import type { FeatureFlags } from "../../../../src/runtime/features";
 import type { WorkspaceStore } from "../../../../src/runtime/workspace-store";
 import { createEffectiveGuildPlanStore } from "../../../../src/runtime/effective-guild-plan";
 import { composeApplicationServices } from "../../../../src/runtime/service-composition";
+import { resolveWhiteLabelBotToken } from "../../../../src/runtime/white-label-bot-token";
 import type { ApplicationServices } from "../../../../src/runtime/app-types";
 import { createOperationalReporter } from "../../../../src/observability/operational-reporter";
 import type { PlayerCountStreakReportedStore } from "../../../../src/services/player-count-service";
@@ -806,21 +807,6 @@ function normalizeOptionalString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.trim();
   return normalized.length > 0 ? normalized : undefined;
-}
-
-function resolveWhiteLabelBotToken(env: Env, secretRef: string): string {
-  const bindingName = secretRef.startsWith("secrets-store:")
-    ? secretRef.split(":").at(-1)
-    : secretRef;
-  if (!bindingName) {
-    throw new Error("White-Label Bot token secret reference is invalid.");
-  }
-
-  const token = env[bindingName];
-  if (typeof token !== "string" || token.trim().length === 0) {
-    throw new Error(`White-Label Bot token binding ${bindingName} is not configured.`);
-  }
-  return token;
 }
 
 function normalizeFlagValue(value: unknown): string | null {
