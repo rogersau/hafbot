@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { checkoutSessionId, createCommerceOnboardingFixture } from "./api.mjs";
 
 // These scenarios exercise the compiled browser client against fictional, stateful
-// responses. Workspace roles are fixture inputs, not proof of backend authorization.
+// responses. Fixture roles are inputs, not proof of backend authorization.
 const GUILD = "docs-guild";
-const WORKSPACE = "docs-workspace";
-const OVERVIEW = `/admin/${GUILD}?workspaceId=${WORKSPACE}`;
-const LIMITS = `/admin/${GUILD}/blocklist?workspaceId=${WORKSPACE}&tab=limits`;
-const LFG = `/admin/${GUILD}/lfg?workspaceId=${WORKSPACE}`;
+const OVERVIEW = `/admin/${GUILD}`;
+const LIMITS = `/admin/${GUILD}/blocklist?tab=limits`;
+const LFG = `/admin/${GUILD}/lfg`;
 const REACTION_READ = "/admin/api/reaction-limits";
 const REACTION_WRITE = "/admin/api/reaction-limits/config";
 const LFG_WRITE = "/admin/api/lfg/config";
@@ -19,7 +18,7 @@ const COMMERCE_REFRESH = `${COMMERCE_READ}/seller/refresh`;
 const overviewScenarios = ["free", "premium"].flatMap((tier) =>
   ["owner", "member"].map((role) => ({
     id: `overview-${tier}-${role}`,
-    title: `${tier === "free" ? "Free" : "Premium"} Overview with fictional workspace ${role}`,
+    title: `${tier === "free" ? "Free" : "Premium"} Overview for fictional ${role}`,
     tier,
     role,
     route: OVERVIEW,
@@ -28,17 +27,8 @@ const overviewScenarios = ["free", "premium"].flatMap((tier) =>
       await expect(page.locator(".admin-plan-chip")).toHaveText(
         `${tier === "free" ? "Free" : "Premium"} plan`,
       );
-      assert.equal(
-        reads(api, "/admin/api/workspaces").length,
-        0,
-        "Server-first startup must not fetch workspaces",
-      );
       assert.equal(api.snapshot("/admin/api/entitlement").tier, tier);
       assert.equal(api.snapshot("/admin/api/guild-overview").tier, tier);
-      assert.equal(
-        api.snapshot("/admin/api/workspaces").workspaces.find((item) => item.id === WORKSPACE).role,
-        role === "member" ? "viewer" : "owner",
-      );
       for (const path of ["/admin/api/entitlement", "/admin/api/guild-overview"]) {
         assert.ok(reads(api, path).length > 0, `Overview must request ${path}`);
       }
@@ -47,48 +37,44 @@ const overviewScenarios = ["free", "premium"].flatMap((tier) =>
   })),
 );
 
-const selectedGuildScenarios = [false, true].flatMap((withWorkspace) =>
-  [false, true].map((prefixed) => ({
-    id: `selected-guild-${prefixed ? "prefixed" : "raw"}${withWorkspace ? "-workspace" : ""}`,
-    title: `Explicit ${prefixed ? "guild_-prefixed" : "raw"} Guild selection loads the real Overview ${withWorkspace ? "with" : "without"} a workspace`,
-    tier: "free",
-    role: "owner",
-    route: `/admin?guildId=${prefixed ? "guild_docs%2Dguild" : GUILD}${withWorkspace ? `&workspaceId=${WORKSPACE}` : ""}`,
-    apiOptions: withWorkspace ? {} : { responses: { "/admin/api/workspaces": { workspaces: [] } } },
-    async run({ page, api, origin, expect }) {
+const selectedGuildScenarios = [false, true].map((prefixed) => ({
+  id: `selected-guild-${prefixed ? "prefixed" : "raw"}`,
+  title: `Explicit ${prefixed ? "guild_-prefixed" : "raw"} Guild selection loads the real Overview`,
+  tier: "free",
+  role: "owner",
+  route: `/admin?guildId=${prefixed ? "guild_docs%2Dguild" : GUILD}`,
+  async run({ page, api, origin, expect }) {
+    await overviewReady(page, expect);
+    await expect(
+      page.locator('[data-section="all-features"]').getByRole("link", { name: /Reaction Rules/ }),
+    ).toContainText("6 blocked emoji");
+    const canonicalRoute = `/admin/docs-guild`;
+    await expect(page).toHaveURL(`${origin}${canonicalRoute}`);
+    await expect(page.getByText(/^(Choose a server|No servers available)$/)).toHaveCount(0);
+    for (const path of ["/admin/api/entitlement", "/admin/api/guild-overview"]) {
+      const requests = reads(api, path);
+      assert.ok(requests.length > 0, `Selected Guild Overview must request ${path}`);
+      for (const request of requests) {
+        const params = new URL(request.url).searchParams;
+        assert.equal(params.get("guildId"), GUILD);
+      }
+    }
+    if (!prefixed) {
+      // Canonicalization replaces the legacy entry, so Back must reach the
+      // previous page rather than immediately redirecting to Overview again.
+      await page.goto(`${origin}/admin/profile`, { waitUntil: "networkidle" });
+      await page.goto(`${origin}/admin?guildId=docs-guild`, { waitUntil: "networkidle" });
       await overviewReady(page, expect);
-      await expect(
-        page.locator('[data-section="all-features"]').getByRole("link", { name: /Reaction Rules/ }),
-      ).toContainText("6 blocked emoji");
-      const canonicalRoute = `/admin/docs-guild${withWorkspace ? `?workspaceId=${WORKSPACE}` : ""}`;
       await expect(page).toHaveURL(`${origin}${canonicalRoute}`);
-      await expect(page.getByText(/^(Choose a server|No servers available)$/)).toHaveCount(0);
-      for (const path of ["/admin/api/entitlement", "/admin/api/guild-overview"]) {
-        const requests = reads(api, path);
-        assert.ok(requests.length > 0, `Selected Guild Overview must request ${path}`);
-        for (const request of requests) {
-          const params = new URL(request.url).searchParams;
-          assert.equal(params.get("guildId"), GUILD);
-          assert.equal(params.get("workspaceId"), withWorkspace ? WORKSPACE : null);
-        }
-      }
-      if (!withWorkspace && !prefixed) {
-        // Canonicalization replaces the legacy entry, so Back must reach the
-        // previous page rather than immediately redirecting to Overview again.
-        await page.goto(`${origin}/admin/profile`, { waitUntil: "networkidle" });
-        await page.goto(`${origin}/admin?guildId=docs-guild`, { waitUntil: "networkidle" });
-        await overviewReady(page, expect);
-        await expect(page).toHaveURL(`${origin}${canonicalRoute}`);
-        await page.goBack({ waitUntil: "networkidle" });
-        await expect(page).toHaveURL(`${origin}/admin/profile`);
-        await page.goForward({ waitUntil: "networkidle" });
-        await overviewReady(page, expect);
-        await expect(page).toHaveURL(`${origin}${canonicalRoute}`);
-      }
-      assert.deepEqual(featureWrites(api), [], "Selecting a Guild must not change configuration");
-    },
-  })),
-);
+      await page.goBack({ waitUntil: "networkidle" });
+      await expect(page).toHaveURL(`${origin}/admin/profile`);
+      await page.goForward({ waitUntil: "networkidle" });
+      await overviewReady(page, expect);
+      await expect(page).toHaveURL(`${origin}${canonicalRoute}`);
+    }
+    assert.deepEqual(featureWrites(api), [], "Selecting a Guild must not change configuration");
+  },
+}));
 
 export const scenarios = [
   {
@@ -139,7 +125,7 @@ export const scenarios = [
     title: "Webhook delivery logs trap focus and restore the trigger",
     tier: "premium",
     role: "owner",
-    route: `/admin/${GUILD}/webhooks?workspaceId=${WORKSPACE}`,
+    route: `/admin/${GUILD}/webhooks`,
     apiOptions: {
       responses: {
         "/admin/api/webhook-proxy": {
@@ -292,10 +278,7 @@ export const scenarios = [
     },
     async run({ page, api, origin, expect }) {
       await expect(page).toHaveTitle("Profile | HAF Bot");
-      const returnUrl = new URL(
-        `/admin/${GUILD}/commerce?workspaceId=${WORKSPACE}&tab=seller#seller`,
-        origin,
-      );
+      const returnUrl = new URL(`/admin/${GUILD}/commerce?tab=seller#seller`, origin);
       const cleanUrl = returnUrl.href;
       returnUrl.searchParams.set("commerceConnect", "return");
       await page.goto(returnUrl.href);
@@ -323,7 +306,7 @@ export const scenarios = [
         refreshes.map(({ status }) => status),
         [503, 200],
       );
-      assert.deepEqual(refreshes[1].body, { guildId: GUILD, workspaceId: WORKSPACE });
+      assert.deepEqual(refreshes[1].body, { guildId: GUILD });
       assert.ok(
         api.requests
           .slice(api.requests.indexOf(refreshes[1]) + 1)
@@ -349,7 +332,7 @@ export const scenarios = [
     title: "Free reaction-role panel publishes and survives reload",
     tier: "free",
     role: "owner",
-    route: `/admin/${GUILD}/reaction-roles?workspaceId=${WORKSPACE}`,
+    route: `/admin/${GUILD}/reaction-roles`,
     apiOptions: {
       responses: {
         "/admin/api/reaction-roles": { panel: null },
@@ -391,14 +374,12 @@ export const scenarios = [
   ...selectedGuildScenarios,
   {
     id: "first-steam-link-config",
-    title: "Unconfigured Steam Link loads without a workspace and gates panel publication",
+    title: "Unconfigured Steam Link gates panel publication",
     tier: "free",
     role: "owner",
     route: "/admin/docs-guild/player-link?platform=steam",
     apiOptions: {
       responses: {
-        "/admin/api/workspaces": { workspaces: [] },
-
         "/admin/api/player-link": { guildId: GUILD, platform: "steam", config: null, links: [] },
       },
     },
@@ -418,7 +399,6 @@ export const scenarios = [
     route: "/admin",
     apiOptions: {
       responses: {
-        "/admin/api/workspaces": { workspaces: [] },
         "/admin/api/guilds": { guilds: [] },
       },
     },
@@ -443,12 +423,11 @@ export const scenarios = [
   },
   {
     id: "first-visit-discovery-retry",
-    title: "First visit recovers from guild discovery denial without a workspace",
+    title: "First visit recovers from guild discovery denial",
     tier: "free",
     role: "owner",
     route: "/admin",
     apiOptions: {
-      responses: { "/admin/api/workspaces": { workspaces: [] } },
       failures: [
         { method: "GET", path: "/admin/api/guilds", status: 403, json: { error: "Forbidden" } },
       ],
@@ -651,7 +630,6 @@ export const scenarios = [
         const write = writes(api, REACTION_WRITE).at(-1);
         assert.equal(write.body.maxReactionsPerMessage, value);
         assert.equal(write.body.guildId, GUILD);
-        assert.equal(write.body.workspaceId, WORKSPACE);
         assertPersistedLimit(api, value);
         cleanCheckpoints.push({
           value,

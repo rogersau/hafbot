@@ -36,7 +36,7 @@ export interface GuildResources {
   categories: Array<{ id: string; name: string }>;
   textChannels: Array<{ id: string; name: string }>;
   emojis?: Array<{ id: string; name: string; animated: boolean; available: boolean }>;
-  configuredTicketLinkPlatforms?: Array<"steam" | "xbox" | "playstation">;
+  configuredTicketLinkPlatforms?: Array<"steam" | "xbox">;
 }
 
 interface TicketPanelEditorProps {
@@ -66,10 +66,8 @@ function resolveName(
   return list.find((item) => item.id === id)?.name ?? id;
 }
 
-function formatTicketLinkPlatform(platform: "steam" | "xbox" | "playstation"): string {
-  if (platform === "steam") return "Steam";
-  if (platform === "xbox") return "Xbox";
-  return "PlayStation";
+function formatTicketLinkPlatform(platform: "steam" | "xbox"): string {
+  return platform === "steam" ? "Steam" : "Xbox";
 }
 
 export function TicketPanelEditor({
@@ -102,7 +100,6 @@ export function TicketPanelEditor({
   const configuredTicketLinkPlatforms = guildResources.configuredTicketLinkPlatforms ?? [
     "steam",
     "xbox",
-    "playstation",
   ];
 
   function updateTicketType(

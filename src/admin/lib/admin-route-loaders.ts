@@ -25,7 +25,6 @@ import type {
   MemberVerificationConfig,
   ManagedMessage,
   ManagedMessageDraft,
-  MessageTemplate,
   NewMemberTimedRoleConfig,
   ReactionLimitConfig,
   ReactionLimitBreachCounter,
@@ -35,24 +34,15 @@ import type {
   EventRecord,
   EventSignup,
   EventTeam,
-  EventTeamAuditRecord,
-  EventTeamDeliveryOutboxRecord,
   EventTeamMembership,
-  EventTeamProposal,
-  EventTeamRosterSnapshot,
-  EventTemplate,
 } from "../../types";
 import type { PlayerCountServer } from "../../types/player-count";
-import type { Clan, ClanManagementConfig, ClanRequest } from "../../clans";
-import type { FeatureSetupState, SetupResourceChoice } from "../../feature-setup";
-import type { ConsideredReply, Suggestion, SuggestionsConfig } from "../../suggestions";
 import type { CommerceOfferingDashboard } from "../../commerce/offering-service";
 import type { CommerceSalesPanel, CommerceSellerProfile } from "../../commerce/types";
 import type { CommerceSellerOffboarding } from "../../commerce/financial-operations";
 import type { CommerceSafeguardDashboard } from "../../commerce/safeguards";
 import type { CommerceSupportPage, CommerceSupportReport } from "../../commerce/support-payments";
 import type { CommerceBranding } from "../../commerce/branding";
-import { isRecord } from "../../unknown-parse";
 import type { EntitlementInfo } from "../hooks/use-entitlement";
 import type { GuildResources } from "./guild-resources-cache";
 import type { webhookProxyClient } from "../generated/admin-client/webhook-proxy";
@@ -86,31 +76,10 @@ export interface LfgLoaderData {
   posts: LfgPost[];
 }
 
-export interface ClansLoaderData {
-  guildId: string;
-  config: ClanManagementConfig;
-  requests: ClanRequest[];
-  clans: Clan[];
-  setup: FeatureSetupState | null;
-  recommendedSetupChoices: Record<string, SetupResourceChoice> | null;
-}
-
-export interface SuggestionsLoaderData {
-  guildId: string;
-  config: SuggestionsConfig;
-  suggestions: Suggestion[];
-  collapsedReplies: ConsideredReply[];
-  readiness: {
-    state: "not_configured" | "degraded" | "ready" | "ready_disabled";
-    checks: Record<string, boolean>;
-  };
-}
-
 export interface ManagedMessagesLoaderData {
   guildId: string;
   messages: ManagedMessage[];
   drafts?: ManagedMessageDraft[];
-  templates?: MessageTemplate[];
   entitlement: EntitlementInfo | null;
   canWrite: boolean;
   resources: GuildResources;
@@ -143,25 +112,13 @@ export interface CommerceLoaderData {
 }
 
 export interface EventsLoaderData {
-  recurrences?: import("../../event-recurrence").EventRecurrenceSummary[];
   guildId: string;
-  templates: EventTemplate[];
   events: Array<{
     event: EventRecord;
     signups: EventSignup[];
     teams: EventTeam[];
     memberships: EventTeamMembership[];
-    proposals: EventTeamProposal[];
-    audit: Array<
-      Omit<EventTeamAuditRecord, "prior" | "result"> & {
-        prior?: unknown;
-        result?: unknown;
-      }
-    >;
-    snapshots: EventTeamRosterSnapshot[];
-    deliveries: Array<Omit<EventTeamDeliveryOutboxRecord, "payload"> & { payload?: unknown }>;
     integrityWarnings: string[];
-    expiredProposalCount: number;
     readiness: Array<{
       teamId: string;
       rosterCount: number;
@@ -178,40 +135,9 @@ export interface PlayerCountLoaderData {
   servers: PlayerCountServer[];
 }
 
-export interface ServerLevelsLoaderData {
-  config: {
-    guildId: string;
-    enabled: boolean;
-    announcementChannelId: string | null;
-    removedAtMs: number | null;
-    updatedAtMs: number;
-  } | null;
-  servers: Array<{
-    id: string;
-    displayName: string;
-    providerServerId: string;
-    maxSlots: number;
-    webhookUrl: string;
-    webhookVerifiedAtMs: number | null;
-    subscribedEvents: string[];
-    capacityProposal: { maxSlots: number; observedAtMs: number } | null;
-    dataApiConfigured: boolean;
-    lastRosterReconciledAtMs: number | null;
-    lastCapacityCheckedAtMs: number | null;
-    createdAtMs: number;
-    updatedAtMs: number;
-  }>;
-  beta: true;
-  maxServers: number;
-  requiredEvents: string[];
-  steamLinkConfigured: boolean;
-  credentialEncryptionAvailable: boolean;
-  processingAvailable: boolean;
-}
-
 export interface PlayerLinkLoaderData {
   guildId: string;
-  platform: "steam" | "xbox" | "playstation";
+  platform: "steam" | "xbox";
   config: PlatformLinkConfig | null;
   links: PlatformLink[];
 }
@@ -294,7 +220,6 @@ export interface GuildOverviewLoaderData {
 
 export interface GuildShellLoaderData {
   guildId: string;
-  workspaceId: string;
   entitlement: EntitlementInfo | null;
 }
 
@@ -310,8 +235,7 @@ export interface GuildSettingsLoaderData {
 export async function loadGuildShellRoute(ctx: AdminLoaderContext) {
   return wrapLoaded<GuildShellLoaderData>({
     guildId: getGuildId(ctx),
-    workspaceId: getWorkspaceId(ctx),
-    entitlement: await loadOptionalEntitlementWithoutParent(ctx, getGuildId(ctx)),
+    entitlement: await loadEntitlementOrNull(ctx, getGuildId(ctx)),
   });
 }
 
@@ -327,11 +251,10 @@ export async function loadGuildOverviewRoute(ctx: AdminLoaderContext) {
   const [entitlement, overview, capability] = await Promise.all([
     loadOptionalEntitlement(ctx, guildId),
     crossCuttingClient
-      .guildOverview({ workspaceId: getWorkspaceId(ctx) || undefined, guildId })
+      .guildOverview({ guildId })
       .then((value) => value as AdminGuildOverviewResponse),
     client(ctx)
       .getJson<{ canWrite: boolean }>("/admin/api/operations/incidents/capabilities", {
-        workspaceId: getWorkspaceId(ctx),
         guildId,
       })
       .catch(() => ({ canWrite: false })),
@@ -346,7 +269,6 @@ export async function loadGuildOverviewRoute(ctx: AdminLoaderContext) {
 
 export async function loadGuildSettingsRoute(ctx: AdminLoaderContext) {
   const guildId = getGuildId(ctx);
-  const workspaceId = getWorkspaceId(ctx);
   if (!guildId)
     return wrapLoaded<GuildSettingsLoaderData>({
       adminRoleId: null,
@@ -356,11 +278,10 @@ export async function loadGuildSettingsRoute(ctx: AdminLoaderContext) {
 
   const [access, preference] = await Promise.all([
     crossCuttingClient.guildAdminRole({
-      workspaceId: workspaceId || undefined,
       guildId,
     }),
     crossCuttingClient
-      .productAnalyticsPreference({ workspaceId: workspaceId || undefined, guildId })
+      .productAnalyticsPreference({ guildId })
       .then((value) => ({ enabled: value.enabled, error: undefined as unknown }))
       .catch((error: unknown) => {
         if (
@@ -386,12 +307,11 @@ export async function loadBlocklistRoute(ctx: AdminLoaderContext) {
   const entitlement = await loadOptionalEntitlement(ctx, guildId);
   const [blocklist, reactionLimits] = await Promise.all([
     client(ctx).getJson<BlocklistLoaderData["blocklist"]>("/admin/api/blocklist", {
-      workspaceId: getWorkspaceId(ctx),
       guildId,
     }),
     client(ctx).getJson<NonNullable<BlocklistLoaderData["reactionLimits"]>>(
       "/admin/api/reaction-limits",
-      { workspaceId: getWorkspaceId(ctx), guildId },
+      { guildId },
     ),
   ]);
 
@@ -402,76 +322,27 @@ export async function loadBlocklistRoute(ctx: AdminLoaderContext) {
   });
 }
 
-const lfgRoute: AdminRouteTableRow<LfgLoaderData> = {
-  path: "/admin/api/lfg",
-};
+export const loadLfgRoute = simpleRouteLoader<LfgLoaderData>("/admin/api/lfg");
 
-export const loadLfgRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(lfgRoute, ctx, loadOptionalEntitlement);
+export const loadMarketplaceRoute =
+  simpleRouteLoader<MarketplaceLoaderData>("/admin/api/marketplace");
 
-const clansRoute: AdminRouteTableRow<ClansLoaderData> = {
-  path: "/admin/api/clans",
-};
-
-export const loadClansRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(clansRoute, ctx, loadOptionalEntitlement);
-
-const suggestionsRoute: AdminRouteTableRow<SuggestionsLoaderData> = {
-  path: "/admin/api/suggestions",
-};
-
-export const loadSuggestionsRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(suggestionsRoute, ctx, loadOptionalEntitlement);
-
-const marketplaceRoute: AdminRouteTableRow<MarketplaceLoaderData> = {
-  path: "/admin/api/marketplace",
-};
-
-export const loadMarketplaceRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(marketplaceRoute, ctx, loadOptionalEntitlement);
-
-const commerceRoute: AdminRouteTableRow<CommerceLoaderData> = {
-  path: "/admin/api/commerce",
-};
-
-export const loadCommerceRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(commerceRoute, ctx, loadOptionalEntitlement);
+export const loadCommerceRoute = simpleRouteLoader<CommerceLoaderData>("/admin/api/commerce");
 
 export async function loadEventsRoute(ctx: AdminLoaderContext) {
   const { eventsClient } = await import("../generated/admin-client/events");
-  const data = await eventsClient.get(
-    { workspaceId: getWorkspaceId(ctx) || undefined, guildId: getGuildId(ctx) },
-    ctx.abortController?.signal,
-  );
+  const data = await eventsClient.get({ guildId: getGuildId(ctx) }, ctx.abortController?.signal);
   return wrapLoaded<EventsLoaderData>(data);
 }
 
 export async function loadPlayerCountRoute(ctx: AdminLoaderContext) {
   const { playerCountClient } = await import("../generated/admin-client/player-count");
   const data = await playerCountClient.get(
-    { workspaceId: getWorkspaceId(ctx) || undefined, guildId: getGuildId(ctx) },
+    { guildId: getGuildId(ctx) },
     ctx.abortController?.signal,
   );
   return wrapLoaded<PlayerCountLoaderData>(data);
 }
-
-const serverLevelsRoute: AdminRouteTableRow<ServerLevelsLoaderData> = {
-  path: "/admin/api/server-levels",
-  entitlementGate: "return-null-on-free",
-  freeTierFallback: () => ({
-    config: null,
-    servers: [],
-    beta: true,
-    maxServers: 5,
-    requiredEvents: ["user.join", "user.leave", "server.restart", "server.shutdown"],
-    steamLinkConfigured: false,
-    credentialEncryptionAvailable: false,
-    processingAvailable: false,
-  }),
-};
-
-export const loadServerLevelsRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(serverLevelsRoute, ctx, loadOptionalEntitlement);
 
 export const loadReactionRolesRoute = (ctx: AdminLoaderContext) =>
   client(ctx).loadRoute<{
@@ -483,7 +354,6 @@ export const loadPlayerLinkRoute = async (ctx: AdminLoaderContext) => {
   const { playerLinkClient } = await import("../generated/admin-client/player-link");
   const data = await playerLinkClient.get(
     {
-      workspaceId: getWorkspaceId(ctx) || undefined,
       guildId: getGuildId(ctx),
       platform: resolvePlayerLinkPlatform(ctx),
     },
@@ -492,23 +362,14 @@ export const loadPlayerLinkRoute = async (ctx: AdminLoaderContext) => {
   return wrapLoaded<PlayerLinkLoaderData>(data);
 };
 
-function communityPageLoader<T>(path: string) {
+/** Loader for routes that are a plain GET of `path` with the guild query. */
+function simpleRouteLoader<T>(path: string) {
   return (ctx: AdminLoaderContext) =>
     client(ctx).loadRoute<T>({ path }, ctx, loadOptionalEntitlement);
 }
-export const loadAutomationRoute = communityPageLoader<
+export const loadAutomationRoute = simpleRouteLoader<
   import("../components/admin-community-tools-page").CommunityToolsLoaderData
 >("/admin/api/community-automation");
-export const loadChatModerationRoute = communityPageLoader<
-  import("../components/admin-community-tools-page").CommunityToolsLoaderData
->("/admin/api/community-moderation");
-export const loadContentFeedsRoute = communityPageLoader<
-  import("../components/admin-community-tools-page").CommunityToolsLoaderData
->("/admin/api/community-feeds");
-export const loadReputationRoute =
-  communityPageLoader<import("../components/admin-reputation-page").ReputationLoaderData>(
-    "/admin/api/reputation",
-  );
 
 const evidenceVaultRoute: AdminRouteTableRow<
   Omit<EvidenceVaultLoaderData, "entitlement">,
@@ -545,11 +406,10 @@ export const loadGuildAuditLogRoute = (ctx: AdminLoaderContext) =>
 
 export async function loadManagedMessagesRoute(ctx: AdminLoaderContext) {
   const { managedMessagesClient } = await import("../generated/admin-client/managed-messages");
-  const workspaceId = getWorkspaceId(ctx);
   const guildId = getGuildId(ctx);
-  const query = { workspaceId: workspaceId || undefined, guildId };
+  const query = { guildId };
   const signal = ctx.abortController?.signal;
-  const [data, entitlement, resources, canWrite, templateData] = await Promise.all([
+  const [data, entitlement, resources, canWrite] = await Promise.all([
     managedMessagesClient.list(query, signal),
     loadOptionalEntitlement(ctx, guildId),
     managedMessagesClient.resources(query, signal),
@@ -557,14 +417,12 @@ export async function loadManagedMessagesRoute(ctx: AdminLoaderContext) {
       .capabilities(query, signal)
       .then((data) => data.canWrite === true)
       .catch(() => false),
-    managedMessagesClient.listTemplates(query, signal).catch(() => ({ templates: [] })),
   ]);
   return {
     loadedAt: Date.now(),
     data: {
       ...data,
       entitlement,
-      templates: templateData.templates,
       canWrite,
       resources,
     },
@@ -641,13 +499,11 @@ export async function loadMentionProtectionRoute(ctx: AdminLoaderContext) {
     client(ctx).getJson<Omit<MentionProtectionLoaderData, "entitlement" | "setupChecks">>(
       "/admin/api/mention-protection",
       {
-        workspaceId: getWorkspaceId(ctx),
         guildId,
       },
     ),
     client(ctx)
       .getJson<AdminPermissionCheckResponse>("/admin/api/permissions?feature=mention-protection", {
-        workspaceId: getWorkspaceId(ctx),
         guildId,
       })
       .catch(() => ({
@@ -687,12 +543,8 @@ const memberVerificationRoute: AdminRouteTableRow<
 export const loadMemberVerificationRoute = (ctx: AdminLoaderContext) =>
   client(ctx).loadRoute(memberVerificationRoute, ctx, loadOptionalEntitlement);
 
-const timedRolesRoute: AdminRouteTableRow<TimedRolesLoaderData> = {
-  path: "/admin/api/timed-roles",
-};
-
-export const loadTimedRolesRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(timedRolesRoute, ctx, loadOptionalEntitlement);
+export const loadTimedRolesRoute =
+  simpleRouteLoader<TimedRolesLoaderData>("/admin/api/timed-roles");
 
 export async function loadTicketsRoute(ctx: AdminLoaderContext) {
   // Ticket-only fallbacks load with this route instead of expanding the app shell.
@@ -717,18 +569,15 @@ const banCasesRoute: AdminRouteTableRow<BanCasesLoaderData, BanCasesLoaderData |
 export async function loadWebhooksRoute(ctx: AdminLoaderContext) {
   const { webhookProxyClient } = await import("../generated/admin-client/webhook-proxy");
   const data = await webhookProxyClient.get(
-    { workspaceId: getWorkspaceId(ctx) || undefined, guildId: getGuildId(ctx) },
+    { guildId: getGuildId(ctx) },
     ctx.abortController?.signal,
   );
   return wrapLoaded<WebhooksLoaderData>(data);
 }
 
-const troubleshootingRoute: AdminRouteTableRow<AdminPermissionDiagnosticsResponse> = {
-  path: "/admin/api/permissions/diagnostics",
-};
-
-export const loadTroubleshootingRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(troubleshootingRoute, ctx, loadOptionalEntitlement);
+export const loadTroubleshootingRoute = simpleRouteLoader<AdminPermissionDiagnosticsResponse>(
+  "/admin/api/permissions/diagnostics",
+);
 
 export interface ProfileLoaderData {
   guilds: AdminGuildDirectoryResponse["guilds"] | null;
@@ -743,11 +592,10 @@ export async function loadProfileRoute(_ctx: AdminLoaderContext) {
   });
 }
 
-async function loadEntitlement(ctx: AdminLoaderContext, guildId: string) {
+async function loadEntitlement(_ctx: AdminLoaderContext, guildId: string) {
   if (!guildId.trim()) return null;
   const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
   return crossCuttingClient.entitlement({
-    workspaceId: getWorkspaceId(ctx) || undefined,
     guildId,
   });
 }
@@ -755,14 +603,16 @@ async function loadEntitlement(ctx: AdminLoaderContext, guildId: string) {
 async function loadOptionalEntitlement(ctx: AdminLoaderContext, guildId: string) {
   try {
     const parentEntitlement = await loadParentEntitlement(ctx, guildId);
-    if (parentEntitlement.found) return parentEntitlement.value;
+    // `undefined` means no matching parent shell data; any other value
+    // (including `null` from a failed parent read) is reused as-is.
+    if (parentEntitlement !== undefined) return parentEntitlement;
     return await loadEntitlement(ctx, guildId);
   } catch {
     return null;
   }
 }
 
-async function loadOptionalEntitlementWithoutParent(ctx: AdminLoaderContext, guildId: string) {
+async function loadEntitlementOrNull(ctx: AdminLoaderContext, guildId: string) {
   try {
     return await loadEntitlement(ctx, guildId);
   } catch {
@@ -773,23 +623,11 @@ async function loadOptionalEntitlementWithoutParent(ctx: AdminLoaderContext, gui
 async function loadParentEntitlement(
   ctx: AdminLoaderContext,
   guildId: string,
-): Promise<{ found: boolean; value: EntitlementInfo | null }> {
-  if (!ctx.parentMatchPromise) return { found: false, value: null };
-  const parentMatch = await ctx.parentMatchPromise;
-  const loaderData = parentMatch.loaderData;
-  if (!isRecord(loaderData)) return { found: false, value: null };
-  const data = loaderData.data;
-  if (!isRecord(data) || !Object.hasOwn(data, "entitlement")) {
-    return { found: false, value: null };
-  }
-  const shellData = data as { guildId?: unknown; workspaceId?: unknown };
-  if (shellData.guildId !== guildId || shellData.workspaceId !== getWorkspaceId(ctx)) {
-    return { found: false, value: null };
-  }
-  return {
-    found: true,
-    value: (data as { entitlement?: EntitlementInfo | null }).entitlement ?? null,
-  };
+): Promise<EntitlementInfo | null | undefined> {
+  const data = (await ctx.parentMatchPromise)?.loaderData?.data;
+  if (!data) return undefined;
+  if (data.guildId !== guildId) return undefined;
+  return data.entitlement;
 }
 
 function client(ctx: AdminLoaderContext) {
@@ -797,27 +635,18 @@ function client(ctx: AdminLoaderContext) {
 }
 
 function guildQuery(ctx: AdminLoaderContext) {
-  return { workspaceId: getWorkspaceId(ctx), guildId: getGuildId(ctx) };
+  return { guildId: getGuildId(ctx) };
 }
 
 function getGuildId(ctx: AdminLoaderContext) {
   return (ctx.params?.guildId ?? "").trim();
 }
 
-function getWorkspaceId(ctx: AdminLoaderContext) {
-  return new URLSearchParams(ctx.location?.searchStr ?? "").get("workspaceId")?.trim() ?? "";
-}
-
-function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" | "playstation" {
+function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" {
   const depsPlatform = (ctx.deps as { platform?: unknown } | undefined)?.platform;
-  if (depsPlatform === "xbox" || depsPlatform === "steam" || depsPlatform === "playstation") {
+  if (depsPlatform === "xbox" || depsPlatform === "steam") {
     return depsPlatform;
   }
   const searchPlatform = new URLSearchParams(ctx.location?.searchStr ?? "").get("platform");
-  return searchPlatform === "xbox" || searchPlatform === "playstation" ? searchPlatform : "steam";
+  return searchPlatform === "xbox" ? searchPlatform : "steam";
 }
-
-export const loadWardogsCommunityRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute<
-    import("../../runtime/admin-routes/wardogs-community").WardogsCommunityDashboard
-  >({ path: "/admin/api/wardogs/community" }, ctx, loadOptionalEntitlement);

@@ -36,26 +36,13 @@ export interface OperationalIncidentReporter {
   }): Promise<OperationalIncident | null>;
 }
 
-export interface OperationalRemediationResult {
-  ok: boolean;
-  message: string;
-  incident: OperationalIncident | null;
-}
-
-export interface OperationalRemediationHandler {
-  execute(input: {
-    incident: OperationalIncident;
-    actorUserId: string | null;
-  }): Promise<{ message: string; incident?: OperationalIncident | null }>;
-}
+/** Resolved incidents (and their history) are kept for 30 days. */
+export const OPERATIONAL_INCIDENT_RESOLVED_RETENTION_MS = 30 * 24 * 60 * 60 * 1_000;
+/** Legacy `observed` event rows older than this are pruned, even for open incidents. */
+export const OPERATIONAL_INCIDENT_OBSERVED_EVENT_RETENTION_MS = 14 * 24 * 60 * 60 * 1_000;
 
 export class OperationalIncidentService implements OperationalIncidentReporter {
-  constructor(
-    private readonly store: OperationalIncidentStore,
-    private readonly handlers: Partial<
-      Record<OperationalRemediationCode, OperationalRemediationHandler>
-    > = {},
-  ) {}
+  constructor(private readonly store: OperationalIncidentStore) {}
 
   async observeFailure<T extends OperationalSafeArgs>(
     input: Parameters<OperationalIncidentReporter["observeFailure"]>[0] & { safeArgs: T },
@@ -136,20 +123,8 @@ export class OperationalIncidentService implements OperationalIncidentReporter {
     return this.store.purgeResolved(beforeMs, limit);
   }
 
-  async remediate(input: {
-    incident: OperationalIncident;
-    actorUserId: string | null;
-  }): Promise<OperationalRemediationResult> {
-    const handler = this.handlers[input.incident.remediationCode];
-    if (!handler) {
-      return {
-        ok: false,
-        message: "Operator intervention is required for this incident.",
-        incident: toIncidentView(input.incident) as OperationalIncident,
-      };
-    }
-    const result = await handler.execute(input);
-    return { ok: true, message: result.message, incident: result.incident ?? null };
+  purgeObservedEventsBefore(beforeMs: number, limit = 1_000): Promise<number> {
+    return this.store.purgeObservedEventsBefore(beforeMs, limit);
   }
 }
 

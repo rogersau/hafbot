@@ -2,10 +2,6 @@ import type { RuntimeAppContext } from "../runtime/app-context";
 import type { PostgresDatabaseCapability } from "../runtime/postgres/postgres-capability";
 import { createPostgresCustomerAuth } from "../runtime/postgres/postgres-customer-auth";
 
-import { createWardogsCommunityData } from "../wardogs/community-data";
-import { createWardogsTrackerConnect } from "../wardogs/tracker-connect";
-import { createPlatformLinkIdentityReader } from "../services/platform-link-identity-reader";
-import { GuildServicePolicy } from "../runtime/guild-service-policy";
 import type { Env } from "../env";
 import { readSelfHostedSite } from "../runtime/self-hosted-site";
 import { assertValidDiscordPublicKey } from "../discord";
@@ -16,17 +12,11 @@ import { createPostgresPlayerCountStreakReportedStore } from "../runtime/postgre
 
 import { repairStrandedBotFlagQueueMessages } from "../services/bot-defense/queue-repair";
 
-import { createPostgresServerLevelCredentialStore } from "../runtime/postgres/postgres-server-level-credential-store";
-import { ServerLevelCredentialService } from "../server-levels/credentials";
-import { handleServerLevelIngress } from "../server-levels/ingress";
 import { createPostgresDiscordAccountStore } from "../runtime/postgres/postgres-discord-account-store";
-
-import { createPostgresWorkspaceStore } from "../runtime/postgres/postgres-workspace-store";
 
 import { parseFeatureFlags } from "../runtime/features";
 
 import { getGuildEntitlementLimits } from "../types";
-import { parseImageRulesEnv } from "../services/image-rules/env";
 import { parseAiTranscriptSummarizerEnv } from "../services/tickets/ai-transcript-summarizer-env";
 
 import type { GuildEntitlementStore } from "../runtime/contracts";
@@ -61,8 +51,6 @@ import { createWebhookCredentialKeyRing } from "../security/webhook-credentials"
 import { WebhookCredentialService } from "../security/webhook-credentials/store";
 
 import { createComponentIdSigner, type ComponentIdSigner } from "../security/component-id-signer";
-import { postMemberAuditEvent } from "../services/guild-audit-log-service";
-import { logServerLevelTelemetry } from "../server-levels/telemetry";
 
 /**
  * Native processing runtimes selected once by the Node application context.
@@ -167,51 +155,13 @@ export function createNodeApplicationContext(
   const botDefenseStore = stores.botDefense;
   const mentionProtectionStore = stores.mentionProtection;
   const guildAuditLogStore = stores.guildAuditLog;
-  const whiteLabelBotStore = stores.whiteLabelBots;
   const banCaseStore = stores.banCases;
   const memberVerificationStore = stores.memberVerification;
   const managedMessageStore = stores.managedMessages;
-  const messageTemplateStore = stores.messageTemplates;
   const guildServiceSuspensionStore = stores.guildServiceSuspensions;
   const featureSetupStore = stores.featureSetup;
-  const suggestionStore = stores.suggestions;
   const operationalIncidentStore = stores.operationalIncidents;
-  const adminFeedbackStore = stores.adminFeedback;
   const oneTimeTokenStore = stores.oneTimeTokens;
-  const serverLevelStore = stores.serverLevels;
-  const serverLevelCredentialService = env.WEBHOOK_CREDENTIAL_KEY_V1
-    ? new ServerLevelCredentialService(
-        createPostgresServerLevelCredentialStore(database),
-        createWebhookCredentialKeyRing({
-          keyV1: env.WEBHOOK_CREDENTIAL_KEY_V1,
-          keyV2: env.WEBHOOK_CREDENTIAL_KEY_V2,
-        }),
-      )
-    : undefined;
-  const serverLevelIngressHandler =
-    features.serverLevels !== false && serverLevelCredentialService
-      ? async (request: Request): Promise<Response | null> => {
-          const match =
-            /^\/webhooks\/server-levels\/cftools\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(
-              new URL(request.url).pathname,
-            );
-          if (!match) return null;
-          return handleServerLevelIngress(request, match[1] ?? "", {
-            store: serverLevelStore,
-            credentials: serverLevelCredentialService,
-            queue: env.SERVER_LEVELS_QUEUE,
-            admissionGuard: webhookIngressGuard,
-            emitTelemetry: logServerLevelTelemetry,
-            onWebhookVerified: (server) =>
-              postMemberAuditEvent(
-                "server-level.webhook-verified",
-                { guildId: server.guildId, context: { Server: server.displayName } },
-                guildAuditLogStore,
-                env.DISCORD_BOT_TOKEN,
-              ),
-          });
-        }
-      : undefined;
   const knownGuildStore = stores.knownGuilds;
   const blocklistStore = stores.blocklist;
   const appConfigStore = stores.appConfig;
@@ -225,56 +175,21 @@ export function createNodeApplicationContext(
   const marketplaceStore = stores.marketplace;
   const eventStore = stores.events;
   const lfgStore = stores.lfg;
-  const clanStore = stores.clans;
   const platformLinkStore = stores.platformLink;
   const publicUrl = normalizeOptionalString(env.BETTER_AUTH_URL);
-  const wardogsConnectClientId = normalizeOptionalString(env.WARDOGS_TRACKER_CONNECT_CLIENT_ID);
-  const wardogsConnectKey = normalizeOptionalString(env.WARDOGS_TRACKER_CONNECT_KEY);
-  const guildServicePolicy = new GuildServicePolicy(guildServiceSuspensionStore);
-  const wardogsCommunity = features.wardogsCommunity
-    ? {
-        data: createWardogsCommunityData({ goldApiKey: env.WARDOGS_SERVER_LIST_API_KEY }),
-        connect:
-          features.steamLink &&
-          publicUrl &&
-          URL.canParse(publicUrl) &&
-          new URL(publicUrl).protocol === "https:" &&
-          wardogsConnectClientId &&
-          wardogsConnectKey &&
-          componentIdSigningSecret
-            ? createWardogsTrackerConnect({
-                publicUrl,
-                clientId: wardogsConnectClientId,
-                apiKey: wardogsConnectKey,
-                signingSecret: componentIdSigningSecret,
-                links: createPlatformLinkIdentityReader(platformLinkStore),
-                oneTimeTokens: oneTimeTokenStore,
-                isGuildSuspended: (guildId) => guildServicePolicy.isGuildSuspended(guildId),
-              })
-            : undefined,
-      }
-    : undefined;
   const steamWebApiKey = normalizeOptionalString(env.STEAM_WEB_API_KEY);
   const xboxOAuthClientId = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_ID);
   const xboxOAuthClientSecret = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_SECRET);
-  const imageRulesClassifierEnv = parseImageRulesEnv(env);
   const aiTranscriptSummarizerEnv = parseAiTranscriptSummarizerEnv(env);
   const webhookProxyLogPersistenceEnabled =
     features.webhookProxy && isEnabled(env.ENABLE_WEBHOOK_PROXY_LOGS);
 
   const customerAuth = createOptionalPostgresAuth(env, database);
   const discordAccounts = createPostgresDiscordAccountStore(database);
-  const workspaceStore = createPostgresWorkspaceStore(database);
   const evidenceMediaCapability = env.EVIDENCE_MEDIA_SIGNING_SECRET
     ? createEvidenceMediaCapability(env.EVIDENCE_MEDIA_SIGNING_SECRET)
     : undefined;
   const context: RuntimeAppContext = {
-    resolveGuildBotIdentity: async (guildId) => {
-      const bot = await whiteLabelBotStore.readWhiteLabelBot(guildId);
-      return bot?.status === "active"
-        ? { token: resolveWhiteLabelBotToken(env, bot.tokenSecretRef), userId: bot.botUserId }
-        : { token: env.DISCORD_BOT_TOKEN, userId: env.BOT_USER_ID };
-    },
     landingPriceCatalog: billing?.landingPriceCatalog,
     billingWebhookHandler: billing?.webhookHandler,
     commerceWebhookHandler: commerce?.webhookHandler,
@@ -292,12 +207,7 @@ export function createNodeApplicationContext(
     repairBotDefenseQueueDeliveries: () =>
       repairStrandedBotFlagQueueMessages({
         store: botDefenseStore,
-        resolveBotToken: async (guildId) => {
-          const bot = await whiteLabelBotStore.readWhiteLabelBot(guildId);
-          return bot?.status === "active"
-            ? resolveWhiteLabelBotToken(env, bot.tokenSecretRef)
-            : env.DISCORD_BOT_TOKEN;
-        },
+        resolveBotToken: async () => env.DISCORD_BOT_TOKEN,
         componentIdSigningSecret: normalizeOptionalString(env.COMPONENT_ID_SIGNING_SECRET),
         componentIdPreviousSigningSecret: normalizeOptionalString(
           env.COMPONENT_ID_PREVIOUS_SIGNING_SECRET,
@@ -320,7 +230,6 @@ export function createNodeApplicationContext(
       : undefined,
     discordPublicKey: assertValidDiscordPublicKey(env.DISCORD_PUBLIC_KEY),
     discordBotToken: env.DISCORD_BOT_TOKEN,
-    opsFeedbackChannelId: env.OPS_FEEDBACK_CHANNEL_ID,
     workerVersion: env.releaseVersion ?? "development",
     environment: env.STAGING_MODE === "true" ? "staging" : "production",
     discordBotUserId: env.BOT_USER_ID,
@@ -334,7 +243,6 @@ export function createNodeApplicationContext(
     ticketRecoveryQueue: env.TICKET_RECOVERY_QUEUE,
     customerAuth,
     discordAccounts,
-    workspaceStore,
     stores: {
       blocklist: blocklistStore,
       appConfig: appConfigStore,
@@ -346,7 +254,6 @@ export function createNodeApplicationContext(
       marketplace: marketplaceStore,
       events: eventStore,
       lfg: lfgStore,
-      clans: clanStore,
       platformLink: platformLinkStore,
       webhookProxy: {
         readWebhookProxyConfig: webhookProxyStore.readWebhookProxyConfig,
@@ -371,20 +278,15 @@ export function createNodeApplicationContext(
       botDefense: botDefenseStore,
       mentionProtection: mentionProtectionStore,
       guildAuditLog: guildAuditLogStore,
-      whiteLabelBots: whiteLabelBotStore,
       knownGuilds: knownGuildStore,
       userPreferences: userPreferencesStore,
       banCases: banCaseStore,
       memberVerification: memberVerificationStore,
       managedMessages: managedMessageStore,
-      messageTemplates: messageTemplateStore,
       guildServiceSuspensions: guildServiceSuspensionStore,
       featureSetup: featureSetupStore,
-      suggestions: suggestionStore,
       operationalIncidents: operationalIncidentStore,
-      adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,
-      serverLevels: serverLevelStore,
     },
     steamWebApiKey,
     xboxOAuthClientId,
@@ -392,19 +294,11 @@ export function createNodeApplicationContext(
     ticketTranscriptCapabilities,
     evidenceMediaCapability,
     webhookCredentialService,
-    serverLevelIngressHandler,
-    wardogsCommunity,
-    serverLevelCredentialService,
-    serverLevelProcessingAvailable:
-      Boolean(env.SERVER_LEVELS_QUEUE) &&
-      env.HAF_JOBS_ENABLED === "true" &&
-      env.HAF_SCHEDULER_ENABLED === "true",
     webhookIngressGuard: webhookIngressGuard,
     features,
     discordSupportInvite: normalizeOptionalString(env.DISCORD_SUPPORT_INVITE),
     discordCache: env.discordCache,
     playerCountStreakReportedStore: createPostgresPlayerCountStreakReportedStore(database),
-    imageRulesClassifierEnv,
     aiTranscriptSummarizerEnv,
     publicUrl,
     selfHostedSite,
@@ -517,19 +411,6 @@ function normalizeOptionalString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.trim();
   return normalized.length > 0 ? normalized : undefined;
-}
-
-function resolveWhiteLabelBotToken(env: Env, secretRef: string): string {
-  const bindingName = secretRef;
-  if (!bindingName) {
-    throw new Error("White-Label Bot token secret reference is invalid.");
-  }
-
-  const token = env[bindingName];
-  if (typeof token !== "string" || token.trim().length === 0) {
-    throw new Error(`White-Label Bot token binding ${bindingName} is not configured.`);
-  }
-  return token;
 }
 
 function normalizeFlagValue(value: unknown): string | null {

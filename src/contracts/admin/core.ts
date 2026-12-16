@@ -7,7 +7,7 @@ export type AdminOperationMethod = (typeof ADMIN_OPERATION_METHODS)[number];
 export type AdminApiTag = string;
 export type AdminContractAccessMetadata = {
   mode: "read" | "write";
-  scope: "customer" | "guild" | "workspace";
+  scope: "customer" | "guild";
 };
 
 export interface AdminOperationErrorSpec {
@@ -73,11 +73,6 @@ export const adminOperationErrors = {
   resourceNotFound: error(404, ["resource_not_found"], "The requested resource was not found"),
   conflict: error(409, ["conflict"], "The request conflicts with current state"),
   discordRateLimited: error(429, ["discord_rate_limited"], "Discord is rate limiting requests"),
-  feedbackRateLimited: error(
-    429,
-    ["feedback_rate_limited"],
-    "The feedback submission limit was reached",
-  ),
   unavailable: error(
     503,
     [

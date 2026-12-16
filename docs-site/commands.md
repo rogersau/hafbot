@@ -1,5 +1,5 @@
 ---
-description: "HAF Bot's Discord command reference for members and staff, including player links, tickets, LFG, evidence, timed roles and server-level profiles."
+description: "HAF Bot's Discord command reference for members and staff, including player links, tickets, LFG, evidence, and timed roles."
 ---
 
 # Discord Commands
@@ -15,32 +15,6 @@ the server in the dashboard still requires the appropriate admin access.
 ## Custom Replies
 
 Use `/custom name:<command-name>` to run a server's configured reply. Replies can also respond to configured message triggers. Channel restrictions, required roles and member cooldowns apply. See [Custom Replies and Schedules](/features/automation).
-
-## Chat Moderation
-
-These commands require configured staff access. Account actions also require the actor's corresponding Discord permissions and a lower target role. All command responses are private.
-
-| Command        | Result                                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/mod warn`    | Records a warning with a private staff reason                                                                    |
-| `/mod history` | Shows a member's recent moderation history                                                                       |
-| `/mod timeout` | Applies a timeout without shortening an existing longer timeout                                                  |
-| `/mod kick`    | Removes a member                                                                                                 |
-| `/mod ban`     | Bans a member without deleting message history                                                                   |
-| `/mod unban`   | Unbans a Discord account by ID                                                                                   |
-| `/mod purge`   | Inspects up to 100 recent channel messages and removes matching messages; optional member and text filters apply |
-
-Members can use **Report Message** in a message's Apps menu to send its link privately to the configured staff channel. See [Chat Moderation](/features/chat-moderation).
-
-## Reputation
-
-| Command            | Result                                                        |
-| ------------------ | ------------------------------------------------------------- |
-| `/rep give`        | Thanks another current member and awards one reputation point |
-| `/rep profile`     | Shows the selected current member's reputation                |
-| `/rep leaderboard` | Shows reputation leaders who are still members                |
-
-Reputation must be enabled by the server admin. Self awards, bot awards, role eligibility and the configured member cooldown are enforced. See [Reputation](/features/reputation).
 
 ## Reaction Rules
 
@@ -84,43 +58,21 @@ Ticket commands must be used inside an active Ticket channel.
 | `/ticket request-close` | Member or staff | None            | Asks the opener to confirm closure                                                 |
 | `/ticket claim`         | Staff           | None            | Assigns the Ticket to the staff member                                             |
 | `/ticket history`       | Staff           | Optional `user` | Shows previous Tickets for the selected member, or the current opener when omitted |
-| `/ticket reply`         | Staff           | `template`      | Previews and sends a saved Message Template                                        |
 | `/ticket add-user`      | Staff           | `user`          | Grants a Guild member access to the current Ticket                                 |
 | `/ticket remove-user`   | Staff           | `user`          | Revokes access previously granted to an added participant                          |
 
-## Clan Management
-
-| Command         | Audience         | Parameters                                           | Result                                   |
-| --------------- | ---------------- | ---------------------------------------------------- | ---------------------------------------- |
-| `/clan request` | Eligible members | `name`, `tag`, `description`, `focus`, `recruitment` | Submits a Clan proposal for staff review |
-| `/clan manage`  | Clan members     | None                                                 | Opens the member's Clan controls         |
-
-Recruitment can be **Applications open**, **Invite only**, or **Closed**.
-
 ## Events and Event Teams
 
-Events require a paid plan. Participant and captain actions are private; Event Team IDs and proposal IDs are shown by `/event manage` and `/event list-teams`.
+Events require a paid plan. Participant actions are private; Event Team IDs are shown by `/event manage` and `/event list-teams`. Teams are managed manually by organizers in the dashboard.
 
-| Command                   | Result                                                  |
-| ------------------------- | ------------------------------------------------------- |
-| `/event manage`           | Opens the current private Event management view         |
-| `/event list-teams`       | Lists Event Teams, openings, and readiness              |
-| `/event view-team`        | Shows one accepted Event Team roster                    |
-| `/event leave`            | Withdraws from the Event                                |
-| `/event leave-team`       | Leaves the Event Team but keeps the Event Signup        |
-| `/event create-team`      | Creates an Event Team in the selected Signup Group      |
-| `/event rename-team`      | Renames the captain's Event Team                        |
-| `/event join-team`        | Requests to join an Event Team                          |
-| `/event withdraw-request` | Withdraws a pending join request                        |
-| `/event accept`           | Accepts an invitation or captain-approved join request  |
-| `/event decline`          | Declines and blocks repeat invitations from that team   |
-| `/event open-requests`    | Opens captain-managed recruitment                       |
-| `/event close-requests`   | Closes captain-managed recruitment                      |
-| `/event reject-request`   | Rejects a pending join request                          |
-| `/event invite`           | Invites a participant to an Event Team                  |
-| `/event remove-member`    | Removes a member while preserving their Event Signup    |
-| `/event transfer-captain` | Transfers captainship to an accepted Event Team member  |
-| `/event disband`          | Disbands the Event Team and returns members to the pool |
+| Command              | Result                                             |
+| -------------------- | -------------------------------------------------- |
+| `/event manage`      | Opens the current private Event management view    |
+| `/event list-teams`  | Lists Event Teams, openings, and readiness         |
+| `/event view-team`   | Shows one Event Team roster                        |
+| `/event leave`       | Withdraws from the Event                           |
+| `/event leave-team`  | Leaves the Event Team but keeps the Event Signup   |
+| `/event create-team` | Creates an Event Team in the selected Signup Group |
 
 ## Player Count
 
@@ -134,37 +86,6 @@ These commands require server-management access. Player Count requires a paid pl
 | `/playercount show`   | None                                                                                                                     | Shows the latest player counts |
 
 The query port must be between `1` and `65535`. Refresh intervals can be `5` to `60` minutes. The failure threshold can be `1` to `20` consecutive failed checks.
-
-## Server Levels
-
-Server Levels is a paid beta. Commands publish aggregate progression only; attendance history remains private.
-
-| Command                    | Parameters      | Result                                          |
-| -------------------------- | --------------- | ----------------------------------------------- |
-| `/serverlevel profile`     | Optional `user` | Shows Server XP, level, and next-level progress |
-| `/serverlevel leaderboard` | None            | Shows the current-member Server XP leaders      |
-
-Only members who are currently in the Discord server appear. A targeted profile also requires the target to be a current member.
-
-## WARDOGS
-
-Replies are visible only to the member who ran the command. WARDOGS Tracker supplies public
-career snapshots. WARDOGS Server List supplies the game-wide Gold Exchange price.
-
-| Command               | Parameters                   | Result                                                                                                            |
-| --------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/wardogs stats`      | Optional `user` or `steamid` | Shows a public progression snapshot and its sync time. With neither option, uses your verified Steam Player Link. |
-| `/wardogs sync`       | Optional `steamid`           | Opens an opt-in sync with WARDOGS Tracker. Close WARDOGS before signing in through Steam.                         |
-| `/wardogs gold`       | None                         | Shows the latest cash price per gold bar and up to seven UTC days of price history.                               |
-| `/wardogs gold-daily` | Optional `channel` or `off`  | Sets the channel for daily updates, turns updates off, or shows the current setup. Requires HAF admin access.     |
-
-Run `/wardogs gold-daily channel:#gold` to enable the daily post. It appears after the feed reports
-that UTC day's price and includes the latest rate, the change since the previous day when available,
-and the same price history as `/wardogs gold`. Run `/wardogs gold-daily off:true` to stop posts.
-The operator must configure the price feed and run the scheduler for daily posts.
-
-For an account with multiple Steam links, use `steamid` to select the account. Members control which
-stats appear publicly through their WARDOGS Tracker profile settings.
 
 ## Player Link
 
@@ -191,21 +112,6 @@ Steam IDs must be 17-digit SteamID64 values.
 | `/xboxlink manual-link` | `user`, `xuid`                                                      |
 | `/xboxlink unlink`      | Optional `user`; optional `xuid` when the member has multiple links |
 | `/xboxlink linkedcount` | None                                                                |
-
-### PlayStation
-
-| Command                        | Parameters                                                               |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `/playstationlink request`     | None                                                                     |
-| `/playstationlink panel`       | None                                                                     |
-| `/playstationlink setup`       | Optional linked role, log channel, panel text/style, and relink settings |
-| `/playstationlink whois`       | Optional `user` or `psn_id`                                              |
-| `/playstationlink manual-link` | `user`, `psn_id`                                                         |
-| `/playstationlink unlink`      | Optional `user`; optional `psn_id` when the member has multiple links    |
-| `/playstationlink linkedcount` | None                                                                     |
-| `/playstationlink syncroles`   | None                                                                     |
-
-PlayStation links use a self-reported PSN Online ID unless a staff member creates the link manually.
 
 ## Evidence Vault
 

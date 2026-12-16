@@ -16,10 +16,6 @@ const opaqueOrPendingDeleteExceptions = new Map([
     "platform-link-store.ts:deletePendingPlatformLink",
     "Pending platform links are keyed by opaque OAuth state.",
   ],
-  [
-    "suggestion-store.ts:deletePendingSubmission",
-    "Pending suggestion submissions are keyed by opaque confirmation IDs.",
-  ],
 ]);
 
 test("tenant-owned store deletes require Guild scope", () => {

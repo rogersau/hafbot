@@ -668,7 +668,6 @@ test("guild admin role API reads and updates the configured role", async () => {
   const authorizationCalls: Array<{
     mode: string;
     guildId?: string | null;
-    workspaceOnly?: boolean;
   }> = [];
   const handler = createAdminApiHandler({
     stores: createStores({

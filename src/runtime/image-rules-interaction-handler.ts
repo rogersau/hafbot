@@ -9,7 +9,6 @@ import { postMessageAuditEvent } from "../services/guild-audit-log-service";
 import type { DiscordInteraction, RuntimeStores } from "./app-types";
 import { getInteractionCustomId, getInteractionUserId } from "./discord-interaction-parsers";
 import { hasInteractionAdminAccess } from "./interaction-admin-access";
-import { createGuildBrandingResolver } from "./guild-branding";
 import {
   GUILD_BOUND_INTERACTION_DENIAL_MESSAGE,
   isInteractionBoundToGuild,
@@ -115,7 +114,7 @@ export async function handleImageRulesComponentInteraction(
     return await modQueueActionOutcome(item.id, stores);
   }
 
-  await notifyAuthorOfOutcome(approved, "approved", stores, discordBotToken);
+  await notifyAuthorOfOutcome(approved, "approved", discordBotToken);
 
   if (approved.queueChannelId && approved.queueMessageId) {
     await editChannelMessage(
@@ -219,7 +218,7 @@ async function restoreMessage(
       Date.now(),
     );
     if (failed?.status === "restore_failed") {
-      await notifyAuthorOfOutcome(failed, "restore_failed", stores, discordBotToken);
+      await notifyAuthorOfOutcome(failed, "restore_failed", discordBotToken);
       await editQueueMessage(
         failed,
         restoreActorUserId,
@@ -250,7 +249,7 @@ async function restoreMessage(
   if (!restored || restored.status !== "restored")
     return await modQueueActionOutcome(item.id, stores);
 
-  await notifyAuthorOfOutcome(restored, "restored", stores, discordBotToken, restoredMessage.id);
+  await notifyAuthorOfOutcome(restored, "restored", discordBotToken, restoredMessage.id);
   await editQueueMessage(
     restored,
     restoreActorUserId,
@@ -340,14 +339,11 @@ async function modQueueActionOutcome(itemId: string, stores: RuntimeStores): Pro
 async function notifyAuthorOfOutcome(
   item: NonNullable<Awaited<ReturnType<RuntimeStores["imageRules"]["readModQueueItem"]>>>,
   outcome: "approved" | "restored" | "restore_failed",
-  stores: RuntimeStores,
   discordBotToken: string,
   restoredMessageId?: string,
 ): Promise<void> {
   try {
-    const botDisplayName = await createGuildBrandingResolver(
-      stores.whiteLabelBots,
-    ).resolveBotDisplayName(item.guildId);
+    const botDisplayName = "HAF Bot";
     const outcomeText =
       outcome === "approved"
         ? "Your image was reviewed and will remain deleted."

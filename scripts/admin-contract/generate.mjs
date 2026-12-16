@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
-import { syncAdminStartRoutes } from "./start-routes.mjs";
+import { format } from "oxfmt";
 
 const require = createRequire(import.meta.url);
 require.extensions[".ts"] = (module, filename) => {
@@ -18,10 +18,7 @@ require.extensions[".ts"] = (module, filename) => {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const outputPath = resolve(root, "docs/generated/admin-api.openapi.json");
 const contracts = require(resolve(root, "src/contracts/admin/index.ts"));
-const { serializeAdminOpenApiDocument } = require(resolve(root, "src/contracts/admin/openapi.ts"));
-const generated = serializeAdminOpenApiDocument();
 const clientDirectory = resolve(root, "src/admin/generated/admin-client");
 const clientDomains = {
   "configuration-revisions.ts": {
@@ -38,11 +35,8 @@ const clientDomains = {
     ],
   },
   "managed-messages.ts": {
-    imports: ["managedMessageContracts", "messageTemplateContracts"],
-    contractModules: {
-      managedMessageContracts: "managed-messages",
-      messageTemplateContracts: "message-templates",
-    },
+    imports: ["managedMessageContracts"],
+    contractModules: { managedMessageContracts: "managed-messages" },
     client: "managedMessagesClient",
     methods: [
       ["list", "managedMessageContracts.list", "query"],
@@ -51,9 +45,6 @@ const clientDomains = {
       ["save", "managedMessageContracts.save", "body"],
       ["uploadMedia", "managedMessageContracts.uploadMedia", "body"],
       ["delete", "managedMessageContracts.delete", "body"],
-      ["listTemplates", "messageTemplateContracts.list", "query"],
-      ["saveTemplate", "messageTemplateContracts.save", "body"],
-      ["deleteTemplate", "messageTemplateContracts.delete", "body"],
     ],
   },
   "tickets.ts": {
@@ -99,9 +90,6 @@ const clientDomains = {
     client: "eventsClient",
     methods: [
       ["get", "eventsContracts.get", "query"],
-      ["startRecurrence", "eventsContracts.startRecurrence", "body"],
-      ["stopRecurrence", "eventsContracts.stopRecurrence", "body"],
-      ["createTemplate", "eventsContracts.createTemplate", "body"],
       ["create", "eventsContracts.create", "body"],
       ["update", "eventsContracts.update", "body"],
       ["publish", "eventsContracts.publish", "body"],
@@ -113,8 +101,6 @@ const clientDomains = {
       ["assignTeamMember", "eventsContracts.assignTeamMember", "body"],
       ["overrideTeam", "eventsContracts.overrideTeam", "body"],
       ["exportRoster", "eventsContracts.exportRoster", "query"],
-      ["previewBulkFormation", "eventsContracts.previewBulkFormation", "body"],
-      ["commitBulkFormation", "eventsContracts.commitBulkFormation", "body"],
     ],
   },
   "player-count.ts": {
@@ -184,17 +170,7 @@ const clientDomains = {
       ],
       ["profile", "crossCuttingContracts.profileGet", "query"],
       ["saveProfile", "crossCuttingContracts.profilePatch", "body"],
-      ["workspaceGuilds", "crossCuttingContracts.workspaceGuildsGet", "query"],
-      ["linkWorkspaceGuild", "crossCuttingContracts.workspaceGuildsPost", "body"],
-      ["unlinkWorkspaceGuild", "crossCuttingContracts.workspaceGuildsDelete", "body"],
-      ["workspaces", "crossCuttingContracts.workspaces", "query"],
     ],
-  },
-  "feedback.ts": {
-    imports: ["feedbackContracts"],
-    contractModules: { feedbackContracts: "feedback" },
-    client: "feedbackClient",
-    methods: [["create", "feedbackContracts.create", "body"]],
   },
 };
 const generatedContractIds = new Set(
@@ -218,7 +194,6 @@ const migratedContractIds = contracts.adminOperationContracts
         "Player Link",
         "Tickets",
         "Webhooks",
-        "Feedback",
       ].includes(tag),
     ),
   )
@@ -257,18 +232,6 @@ function generateClient(domain) {
 }
 
 if (process.argv.includes("--check")) {
-  let current;
-  try {
-    current = readFileSync(outputPath, "utf8");
-  } catch (error) {
-    if (error?.code === "ENOENT") {
-      throw new Error(`Admin OpenAPI artifact is missing: ${outputPath}`);
-    }
-    throw error;
-  }
-  if (current !== generated) {
-    throw new Error("Admin OpenAPI artifact has drifted; run `pnpm admin-contract:generate`.");
-  }
   for (const [fileName, source] of Object.entries(generatedClients)) {
     const filePath = resolve(clientDirectory, fileName);
     let currentClient;
@@ -285,7 +248,6 @@ if (process.argv.includes("--check")) {
   }
 } else {
   mkdirSync(clientDirectory, { recursive: true });
-  writeFileSync(outputPath, generated);
   for (const [fileName, source] of Object.entries(generatedClients)) {
     writeFileSync(resolve(clientDirectory, fileName), source);
   }
@@ -302,33 +264,82 @@ const runtimeRoutes = createAdminRoutes({
   adminAccess: configuredDependency,
   features: ALL_FEATURES_ENABLED,
   stores: {
-    adminFeedback: configuredDependency,
-    clans: configuredDependency,
     reactionRoles: configuredDependency,
-    serverLevels: configuredDependency,
-    suggestions: configuredDependency,
   },
   services: {
     managedMessageService: configuredDependency,
     managedMediaService: configuredDependency,
-    messageTemplateService: configuredDependency,
     operationalIncidentService: configuredDependency,
   },
   adminRouteServices: configuredDependency,
-  banAppealServiceForGuild: configuredDependency,
   communityTools: configuredDependency,
   readCustomerAdminSession: configuredDependency,
-  reputationServiceForGuild: configuredDependency,
 });
 checkRouteCollisions(runtimeRoutes);
-await syncAdminStartRoutes({
-  webDirectory: resolve(root, "src/web"),
-  operations: runtimeRoutes.map((route) => ({
-    operationId: getAdminOperationId(route),
-    method: route.method,
-    path: route.path,
-  })),
-  billingOperations: Object.values(contracts.billingContracts),
-  contracts: contracts.adminOperationContracts,
-  check: process.argv.includes("--check"),
+const routeTablePath = resolve(root, "src/web/admin-api-routes.ts");
+const routeEntries = [
+  ...runtimeRoutes.map((route) => [route.method, route.path, getAdminOperationId(route), false]),
+  ...Object.values(contracts.billingContracts).map((contract) => [
+    contract.method,
+    contract.path,
+    contract.operationId,
+    true,
+  ]),
+].sort(
+  (left, right) =>
+    left[1].localeCompare(right[1]) ||
+    left[0].localeCompare(right[0]) ||
+    left[2].localeCompare(right[2]),
+);
+{
+  const operationIds = new Set();
+  const routes = new Set();
+  for (const [method, path, operationId] of routeEntries) {
+    if (operationIds.has(operationId)) {
+      throw new Error(`Duplicate Admin operation ID in route table: ${operationId}`);
+    }
+    operationIds.add(operationId);
+    const route = `${method} ${path}`;
+    if (routes.has(route)) throw new Error(`Duplicate Admin route in route table: ${route}`);
+    routes.add(route);
+  }
+  for (const contract of contracts.adminOperationContracts) {
+    const entry = routeEntries.find(([, , operationId]) => operationId === contract.operationId);
+    if (entry?.[0] !== contract.method || entry?.[1] !== contract.path) {
+      throw new Error(`Admin route table does not match contract: ${contract.operationId}`);
+    }
+  }
+}
+const routeTableSource = `// Generated by scripts/admin-contract/generate.mjs. Do not edit.
+
+export type AdminApiRouteEntry = readonly [
+  method: string,
+  path: string,
+  operationId: string,
+  billing: boolean,
+];
+
+export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
+${routeEntries.map((entry) => `  ${JSON.stringify(entry)},\n`).join("")}];
+`;
+const formattedResult = await format("admin-api-routes.ts", routeTableSource, {
+  printWidth: JSON.parse(readFileSync(resolve(root, ".oxfmtrc.json"), "utf8")).printWidth,
 });
+if (formattedResult.errors.length) throw new Error("Failed to format Admin route table.");
+const generatedRouteTable = formattedResult.code;
+if (process.argv.includes("--check")) {
+  let currentRouteTable;
+  try {
+    currentRouteTable = readFileSync(routeTablePath, "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      throw new Error(`Admin route table is missing: ${routeTablePath}`);
+    }
+    throw error;
+  }
+  if (currentRouteTable !== generatedRouteTable) {
+    throw new Error("Admin route table has drifted; run `pnpm admin-contract:generate`.");
+  }
+} else {
+  writeFileSync(routeTablePath, generatedRouteTable);
+}

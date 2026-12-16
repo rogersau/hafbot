@@ -79,7 +79,6 @@ const LFG_CONFIG: LfgConfig = {
   counterDisplayFormat: "{count}",
   approvalFlowEnabled: false,
   approvalAuditChannelId: null,
-  approvalVoiceCategoryId: null,
   expiryAction: "close",
   expiryDurationHours: 24,
   serverOptions: [],
@@ -192,7 +191,7 @@ test("repeated application commands call the injected service without rebuilding
       return [];
     },
   } as unknown as ApplicationCommandServices["timedRoleService"];
-  const stores = restrictedStores({ whiteLabelBots: undefined, guildRbac: undefined });
+  const stores = restrictedStores({ guildRbac: undefined });
   const interaction: DiscordInteraction = {
     type: 2,
     guild_id: GUILD_ID,

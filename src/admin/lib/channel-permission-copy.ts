@@ -50,45 +50,26 @@ export interface ChannelPermissionCopyResult {
 const path = (guildId: string, operation: string) =>
   `/admin/api/guilds/${encodeURIComponent(guildId)}/channel-permission-copy/${operation}`;
 
-function scopedPath(guildId: string, operation: string, workspaceId: string): string {
-  const query = new URLSearchParams();
-  if (workspaceId.trim()) query.set("workspaceId", workspaceId.trim());
-  const suffix = query.toString();
-  return `${path(guildId, operation)}${suffix ? `?${suffix}` : ""}`;
-}
-
-export function getChannelPermissionCopyResources(
-  workspaceId: string,
-  guildId: string,
-  signal?: AbortSignal,
-) {
-  return readJsonOrThrow<ChannelPermissionCopyResources>(
-    scopedPath(guildId, "resources", workspaceId),
-    { signal },
-  );
+export function getChannelPermissionCopyResources(guildId: string, signal?: AbortSignal) {
+  return readJsonOrThrow<ChannelPermissionCopyResources>(path(guildId, "resources"), { signal });
 }
 
 export function previewChannelPermissionCopy(
-  workspaceId: string,
   guildId: string,
   input: { sourceChannelId: string; targetChannelId: string; mode: ChannelPermissionCopyMode },
 ) {
-  return readJsonOrThrow<ChannelPermissionCopyPreview>(
-    scopedPath(guildId, "preview", workspaceId),
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(input),
-    },
-  );
+  return readJsonOrThrow<ChannelPermissionCopyPreview>(path(guildId, "preview"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
 }
 
 export function applyChannelPermissionCopy(
-  workspaceId: string,
   guildId: string,
   input: { previewToken: string; confirmationTargetName: string },
 ) {
-  return readJsonOrThrow<ChannelPermissionCopyResult>(scopedPath(guildId, "apply", workspaceId), {
+  return readJsonOrThrow<ChannelPermissionCopyResult>(path(guildId, "apply"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),

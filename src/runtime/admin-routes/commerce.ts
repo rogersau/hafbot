@@ -29,7 +29,6 @@ import { adminRouteErrors } from "../admin-errors/admin-route-error";
 
 const guildId = z.string().min(1);
 const offeringId = z.string().uuid();
-const workspaceId = z.string().min(1).optional();
 const currency = z.enum(["AUD", "USD"]);
 const recurringInterval = z.enum(["month", "year"]);
 const commerceCapability = z.enum([
@@ -44,15 +43,13 @@ const commerceCapability = z.enum([
 const commerceReadAccess = { mode: "read", customerSessionOnly: true } as const;
 const commerceWriteAccess = { mode: "write", customerSessionOnly: true } as const;
 
-const guildQuery = z.object({ guildId, workspaceId });
+const guildQuery = z.object({ guildId });
 const financialActionQuery = z.object({
   guildId,
-  workspaceId,
   actionId: z.string().min(1).max(200),
 });
 const createOfferingBody = z.object({
   guildId,
-  workspaceId,
   discordRoleId: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(2_000).nullable().optional(),
@@ -61,7 +58,7 @@ const createOfferingBody = z.object({
   unitAmountMinor: z.number().int().min(500),
   recurringInterval,
 });
-const offeringActionBody = z.object({ guildId, workspaceId, offeringId });
+const offeringActionBody = z.object({ guildId, offeringId });
 const retireOfferingBody = offeringActionBody.extend({
   reasonCode: z
     .string()
@@ -78,12 +75,11 @@ const replaceRoleBody = offeringActionBody.extend({
 });
 const salesPanelPublishBody = z.object({
   guildId,
-  workspaceId,
   channelId: z.string().min(1).max(100),
   title: z.string().trim().min(1).max(256),
   description: z.string().trim().max(4_096),
 });
-const salesPanelActionBody = z.object({ guildId, workspaceId });
+const salesPanelActionBody = z.object({ guildId });
 const editOfferingBody = offeringActionBody.extend({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(2_000).nullable(),
@@ -92,7 +88,6 @@ const editOfferingBody = offeringActionBody.extend({
 });
 const supportConfigBody = z.object({
   guildId,
-  workspaceId,
   enabled: z.boolean(),
   explanation: z.string().trim().min(10).max(500),
   currency,
@@ -101,7 +96,6 @@ const supportConfigBody = z.object({
 });
 const supportRefundBody = z.object({
   guildId,
-  workspaceId,
   paymentId: z.string().min(1).max(100),
   amountMinor: z.number().int().positive(),
   reasonCode: z
@@ -114,19 +108,16 @@ const subscriptionRefundBody = supportRefundBody.extend({
 });
 const subscriptionCancelBody = z.object({
   guildId,
-  workspaceId,
   subscriptionId: z.string().min(1).max(100),
   mode: z.enum(["immediate", "period_end"]),
   reasonCode: z.string().regex(/^[a-z0-9][a-z0-9_-]{2,79}$/),
 });
 const offboardingBody = z.object({
   guildId,
-  workspaceId,
   reasonCode: z.string().regex(/^[a-z0-9][a-z0-9_-]{2,79}$/),
 });
 const safeguardControlBody = z.object({
   guildId,
-  workspaceId,
   scopeType: z.enum(["guild", "seller", "offering"]),
   scopeId: z.string().min(1).max(100).optional(),
   controlType: z.enum([
@@ -144,7 +135,6 @@ const safeguardControlBody = z.object({
 });
 const sellerConnectBody = z.object({
   guildId,
-  workspaceId,
   supportContact: z.string().trim().min(3).max(320),
   adultAttested: z.literal(true),
   twoFactorEvidence: z.enum(["discord_verified", "seller_attested"]),
@@ -154,7 +144,6 @@ const sellerConnectBody = z.object({
 });
 const authorityGrantBody = z.object({
   guildId,
-  workspaceId,
   discordUserId: z.string().min(1).max(100),
   capability: commerceCapability,
   enabled: z.boolean(),
@@ -183,7 +172,6 @@ const platformControlBody = z.object({
 });
 const brandingBody = z.object({
   guildId,
-  workspaceId,
   accentColor: z.number().int().min(0).max(0xffffff),
   tagline: z.string().trim().max(160),
 });
@@ -1074,7 +1062,7 @@ export function createCommerceAdminRoutes(
     defineRoute({
       method: "POST",
       path: "/admin/api/commerce/seller/refresh",
-      body: z.object({ guildId, workspaceId }),
+      body: z.object({ guildId }),
       access: commerceWriteAccess,
       handler: async ({ body, request }) => {
         const services = requireServices(options.services);
@@ -1104,7 +1092,7 @@ export function createCommerceAdminRoutes(
     defineRoute({
       method: "POST",
       path: "/admin/api/commerce/seller/stripe-dashboard",
-      body: z.object({ guildId, workspaceId }),
+      body: z.object({ guildId }),
       access: commerceWriteAccess,
       handler: async ({ body, request }) => {
         const services = requireServices(options.services);

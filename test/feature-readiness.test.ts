@@ -69,9 +69,8 @@ test("feature readiness summarizes passing, warning, error, and unavailable stat
 });
 
 test("feature readiness links to the selected Guild and feature section", () => {
-  const href = buildFeatureTroubleshootingHref("tickets", "workspace-1", "guild-1");
+  const href = buildFeatureTroubleshootingHref("tickets", "guild-1");
   assert.match(href, /\/admin\/guild-1\/troubleshooting/);
-  assert.match(href, /workspaceId=workspace-1/);
   assert.match(href, /#feature-tickets$/);
 });
 

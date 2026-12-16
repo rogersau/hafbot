@@ -12,7 +12,7 @@ Open **Admin Dashboard → LFG**.
 
 ![LFG dashboard with its noticeboard and expiry controls numbered](/images/generated/admin-lfg.png)
 
-1. **LFG configuration** — noticeboard, alerts, server choices, approval, and voice-room settings.
+1. **LFG configuration** — noticeboard, alerts, server choices, and approval settings.
 2. **Noticeboard channel** — where members create and browse LFG posts.
 3. **Post expiry time** — how long posts stay active before the selected expiry action.
 
@@ -22,7 +22,7 @@ To set it up:
 2. Add the game servers or activities members may select.
 3. Optionally configure an LFG alert role and active-post counter channel.
 4. Choose whether interested members need approval.
-5. If approval is enabled, choose the private voice category and optional audit channel.
+5. If approval is enabled, optionally choose an audit channel for application decisions.
 6. Set the post lifetime from 1 to 168 hours and choose the expiry action.
 7. Save the configuration.
 8. Select **Publish noticeboard**.
@@ -56,23 +56,8 @@ When **Approval flow** is enabled:
 2. HAF DMs the original poster with **Accept** and **Reject** controls.
 3. Only the original poster can decide the application.
 4. HAF DMs the applicant with the result.
-5. Accepted members gain access to the post's private voice room when a voice category is configured.
 
-An applicant cannot submit a second pending application or reapply after rejection. Application decisions and private-room actions can be sent to the configured LFG audit channel.
-
-## Private Voice Rooms
-
-With Approval flow and a private voice category configured, HAF creates one temporary voice room for the post when the first member is accepted.
-
-The room is visible to:
-
-- the original poster;
-- accepted applicants; and
-- members who already have administrator access through Discord.
-
-Accepting more applicants updates access to the same room. Closing or expiring the LFG post removes the temporary room.
-
-Clan-only LFG uses the Clan's existing private text and voice channels instead of creating a temporary room.
+An applicant cannot submit a second pending application or reapply after rejection. Application decisions can be sent to the configured LFG audit channel.
 
 ## Alerts and Active-Post Counter
 
@@ -100,9 +85,9 @@ The original poster can renew an active post. Each renewal adds another full con
 
 ## Staff Controls
 
-The dashboard lists recent posts and lets admins close an active post. Closing a post also removes its temporary private voice room.
+The dashboard lists recent posts and lets admins close an active post.
 
-Use **Setup check** after saving to inspect the saved channels, category, roles, and permissions. It does not publish the noticeboard, create a post, send an application, or create a voice room.
+Use **Setup check** after saving to inspect the saved channels, roles, and permissions. It does not publish the noticeboard, create a post, or send an application.
 
 ## Disable LFG
 

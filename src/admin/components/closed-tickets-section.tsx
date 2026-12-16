@@ -8,7 +8,6 @@ import { EmptyState } from "./ui/empty-state";
 import { ResponsiveTable, type ResponsiveTableColumn } from "./ui/responsive-table";
 
 export function ClosedTicketsSection({
-  workspaceId,
   guildId,
   tickets,
   total,
@@ -16,7 +15,6 @@ export function ClosedTicketsSection({
   loading,
   onLoadMore,
 }: {
-  workspaceId?: string;
   guildId: string;
   tickets: TicketInstance[];
   total: number;
@@ -34,7 +32,6 @@ export function ClosedTicketsSection({
     setPendingTranscript(key);
     try {
       const result = await ticketsClient.rotateTranscript({
-        workspaceId: workspaceId || undefined,
         guildId,
         channelId,
       });
@@ -54,7 +51,6 @@ export function ClosedTicketsSection({
     setPendingTranscript(key);
     try {
       await ticketsClient.revokeTranscript({
-        workspaceId: workspaceId || undefined,
         guildId,
         channelId,
       });

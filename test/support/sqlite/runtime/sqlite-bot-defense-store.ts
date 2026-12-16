@@ -6,19 +6,27 @@ import {
   configToRow,
 } from "../../../../src/runtime/bot-defense-records";
 import { asc, eq, and, sql } from "drizzle-orm";
-import { botDefenseConfigs, botDefenseRateWindowEvents, botFlags } from "../db/app-schema";
+import { botDefenseConfigs, botFlags } from "../db/app-schema";
 import { getBotDefenseHoneypotChannelLimitError } from "../../../../src/bot-defense-config";
 import type { BotFlag } from "../../../../src/types";
+import {
+  createBotDefenseRateWindow,
+  type BotDefenseRateWindowOptions,
+} from "../../../../src/runtime/bot-defense-rate-window";
 import type { BotDefenseStore } from "../../../../src/runtime/contracts/bot-defense-store";
 import { createD1DrizzleDatabase } from "./drizzle-db";
 
 const storeCache = new WeakMap<D1Database, BotDefenseStore>();
 
-export function createSqliteBotDefenseStore(database: D1Database): BotDefenseStore {
+export function createSqliteBotDefenseStore(
+  database: D1Database,
+  rateWindowOptions?: BotDefenseRateWindowOptions,
+): BotDefenseStore {
   const cached = storeCache.get(database);
   if (cached) return cached;
 
   const db = createD1DrizzleDatabase(database);
+  const rateWindow = createBotDefenseRateWindow(rateWindowOptions);
   const store: BotDefenseStore = {
     async readConfig(guildId) {
       const row = await db
@@ -214,10 +222,13 @@ export function createSqliteBotDefenseStore(database: D1Database): BotDefenseSto
     },
 
     async recordRateMessage(guildId, userId, channelId, messageFingerprint, messageTimestampMs) {
-      await db
-        .insert(botDefenseRateWindowEvents)
-        .values({ guildId, userId, channelId, messageFingerprint, messageTimestampMs })
-        .run();
+      rateWindow.recordRateMessage(
+        guildId,
+        userId,
+        channelId,
+        messageFingerprint,
+        messageTimestampMs,
+      );
     },
 
     async listMatchingMessageChannelsInWindow(
@@ -227,34 +238,13 @@ export function createSqliteBotDefenseStore(database: D1Database): BotDefenseSto
       windowMs,
       nowMs,
     ) {
-      const cutoff = nowMs - windowMs;
-      await db
-        .delete(botDefenseRateWindowEvents)
-        .where(
-          and(
-            eq(botDefenseRateWindowEvents.guildId, guildId),
-            eq(botDefenseRateWindowEvents.userId, userId),
-            sql`${botDefenseRateWindowEvents.messageTimestampMs} < ${cutoff}`,
-          ),
-        )
-        .run();
-      const rows = await db
-        .select({
-          channelId: botDefenseRateWindowEvents.channelId,
-        })
-        .from(botDefenseRateWindowEvents)
-        .where(
-          and(
-            eq(botDefenseRateWindowEvents.guildId, guildId),
-            eq(botDefenseRateWindowEvents.userId, userId),
-            eq(botDefenseRateWindowEvents.messageFingerprint, messageFingerprint),
-            sql`${botDefenseRateWindowEvents.messageTimestampMs} >= ${cutoff}`,
-            sql`${botDefenseRateWindowEvents.messageTimestampMs} <= ${nowMs}`,
-          ),
-        )
-        .groupBy(botDefenseRateWindowEvents.channelId)
-        .all();
-      return rows.map((row) => row.channelId);
+      return rateWindow.listMatchingMessageChannelsInWindow(
+        guildId,
+        userId,
+        messageFingerprint,
+        windowMs,
+        nowMs,
+      );
     },
   };
 

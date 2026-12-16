@@ -4,7 +4,6 @@ import { adminOperationErrors, defineAdminOperation } from "./core";
 
 const guildQuery = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
 });
 export const managedMessageEmbedFieldSchema = z.object({
   name: z.string(),
@@ -72,7 +71,6 @@ const saveBody = z.object({
     ])
     .optional(),
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
   id: z.string().nullable().optional(),
   internalName: z.string(),
   channelId: z.string().min(1),
@@ -83,13 +81,11 @@ const saveBody = z.object({
 });
 const deleteBody = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
   id: z.string().min(1),
   draft: z.boolean().optional(),
 });
 const uploadMediaBody = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
   filename: z.string().min(1).max(255),
   contentType: z.enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
   dataBase64: z.string().min(1).max(MAX_MANAGED_MEDIA_BASE64_LENGTH),

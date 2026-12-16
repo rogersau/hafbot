@@ -75,7 +75,6 @@ async function serveWebFixture({ userProfile, landing, prices }) {
               admin: {
                 authenticated: !landing,
                 userProfile,
-                playstationLinkEnabled: !landing,
                 workerVersion: "",
               },
               landingPriceCatalog: prices ? { read: async () => prices } : undefined,

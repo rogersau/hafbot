@@ -7,7 +7,6 @@ import { Input } from "./ui/input";
 export function ManagedMediaUpload({
   id,
   guildId,
-  workspaceId,
   value,
   onChange,
   label,
@@ -15,7 +14,6 @@ export function ManagedMediaUpload({
 }: {
   id: string;
   guildId: string;
-  workspaceId?: string;
   value: string;
   onChange: (url: string) => void;
   label: string;
@@ -43,7 +41,6 @@ export function ManagedMediaUpload({
       async () => {
         return managedMessagesClient.uploadMedia({
           guildId,
-          workspaceId,
           filename: file.name,
           contentType,
           dataBase64: arrayBufferToBase64(await file.arrayBuffer()),

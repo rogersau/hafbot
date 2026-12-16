@@ -40,12 +40,10 @@ import {
 } from "../lib/discord-user-id";
 
 export function AdminTimedRolesPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: TimedRolesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -57,7 +55,6 @@ export function AdminTimedRolesPage({
       description="Assign roles for a fixed duration and manage active timed assignments."
       readinessFeature="timed-roles"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -70,7 +67,6 @@ export function AdminTimedRolesPage({
       ) : (
         <TimedRolesEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={selectedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -82,13 +78,11 @@ export function AdminTimedRolesPage({
 
 function TimedRolesEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: TimedRolesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -128,11 +122,7 @@ function TimedRolesEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(
-    selectedWorkspaceId,
-    selectedGuildId,
-    "/admin/api/timed-roles/resources",
-  );
+  const { resources } = useGuildResources(selectedGuildId, "/admin/api/timed-roles/resources");
   const manualAssignmentValidation = validateTimedRoleRulesDetailed(manualAssignmentRules);
   const newMemberValidation = validateTimedRoleRulesDetailed(newMemberRules);
   const manualAssignmentDirty = !areTimedRoleSnapshotsEqual(
@@ -154,7 +144,7 @@ function TimedRolesEditor({
         {
           notificationChannelId: notificationChannelId.trim() || null,
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
 
       const channelName =
@@ -197,7 +187,7 @@ function TimedRolesEditor({
         {
           roles: normalizeTimedRoleRules(nextRules),
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
 
       const savedRules = data.newMemberRoleConfig?.roles ?? [];
@@ -238,7 +228,7 @@ function TimedRolesEditor({
         {
           roles: normalizeTimedRoleRules(nextRules),
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
 
       const savedRules = data.manualAssignmentRoleConfig?.roles ?? [];
@@ -327,7 +317,7 @@ function TimedRolesEditor({
           duration,
           suspendedRoleIds,
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
 
       setAssignments(data.assignments ?? []);
@@ -360,7 +350,7 @@ function TimedRolesEditor({
           userId: assignment.userId,
           roleId: assignment.roleId,
         },
-        { workspaceId: selectedWorkspaceId, guildId: assignment.guildId },
+        { guildId: assignment.guildId },
       );
 
       setAssignments(data.assignments ?? []);

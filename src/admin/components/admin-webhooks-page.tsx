@@ -123,13 +123,11 @@ type WebhookLogView = {
 };
 
 export function AdminWebhooksPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   initialData?: WebhooksLoaderData | null;
@@ -143,7 +141,6 @@ export function AdminWebhooksPage({
       description="Create and manage inbound webhook proxy URLs and Discord delivery routes."
       readinessFeature="webhooks"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -162,7 +159,6 @@ export function AdminWebhooksPage({
       ) : (
         <WebhookProxyEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           historyEnabled={Boolean(entitlement && entitlement.tier !== "free")}
           initialData={initialData}
@@ -175,14 +171,12 @@ export function AdminWebhooksPage({
 
 function WebhookProxyEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   historyEnabled,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   historyEnabled: boolean;
   initialData?: WebhooksLoaderData | null;
@@ -222,7 +216,6 @@ function WebhookProxyEditor({
     await api.run(
       () =>
         webhookProxyClient.get({
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
         }),
       (data) => {
@@ -240,7 +233,6 @@ function WebhookProxyEditor({
     let result: WebhookLogView["result"];
     try {
       const data = await webhookProxyClient.logs({
-        workspaceId: selectedWorkspaceId,
         guildId: config.guildId,
         publicId: config.publicId,
         limit: "20",
@@ -266,7 +258,7 @@ function WebhookProxyEditor({
     }
     setSaving(true);
     try {
-      const data = await webhookProxyClient.save({ ...draft, workspaceId: selectedWorkspaceId });
+      const data = await webhookProxyClient.save({ ...draft });
       toast.success(
         draft.publicId ? "Webhook updated." : "Webhook created. Copy its URL before sharing it.",
       );
@@ -297,7 +289,6 @@ function WebhookProxyEditor({
     try {
       await webhookProxyClient.delete({
         publicId: config.publicId,
-        workspaceId: selectedWorkspaceId,
         guildId: config.guildId,
       });
       toast.success("Webhook deleted.");
@@ -447,7 +438,6 @@ function WebhookProxyEditor({
         onLogs={(config, trigger) => void loadLogs(config, trigger)}
       />
       <WebhookConfigForm
-        selectedWorkspaceId={selectedWorkspaceId}
         draft={draft}
         setDraft={setDraft}
         editing={Boolean(draft.publicId)}
@@ -469,7 +459,6 @@ function WebhookProxyEditor({
       {selectedPublicId ? (
         <ConfigurationHistoryCard
           guildId={selectedGuildId}
-          workspaceId={selectedWorkspaceId}
           feature="webhook-proxy"
           resourceKey={selectedPublicId}
           enabled={historyEnabled}
@@ -479,7 +468,6 @@ function WebhookProxyEditor({
           }
           onRestoreCompleted={async () => {
             const data = await webhookProxyClient.get({
-              workspaceId: selectedWorkspaceId,
               guildId: selectedGuildId,
             });
             setResource(data);
@@ -792,7 +780,6 @@ function WebhookConfigCard({
 }
 
 function WebhookConfigForm({
-  selectedWorkspaceId,
   draft,
   setDraft,
   editing,
@@ -804,7 +791,6 @@ function WebhookConfigForm({
   onDiscard,
   onSave,
 }: {
-  selectedWorkspaceId: string;
   draft: EditableWebhookConfig;
   setDraft: (draft: EditableWebhookConfig) => void;
   editing: boolean;
@@ -944,7 +930,6 @@ function WebhookConfigForm({
               webhookProxyClient.revealBanCredential({
                 guildId: draft.guildId,
                 publicId: draft.publicId,
-                workspaceId: selectedWorkspaceId,
               })
             }
             label="Ban report webhook URL"
@@ -968,7 +953,6 @@ function WebhookConfigForm({
               key={`${destination.id}-${index}`}
               destination={destination}
               index={index}
-              workspaceId={selectedWorkspaceId}
               guildId={draft.guildId}
               publicId={draft.publicId}
               saveAttempted={saveAttempted}
@@ -1297,7 +1281,6 @@ function CredentialField({
 function DestinationEditor({
   destination,
   index,
-  workspaceId,
   guildId,
   publicId,
   canRemove,
@@ -1307,7 +1290,6 @@ function DestinationEditor({
 }: {
   destination: EditableWebhookConfig["destinations"][number];
   index: number;
-  workspaceId: string;
   guildId: string;
   publicId: string;
   canRemove: boolean;
@@ -1365,7 +1347,6 @@ function DestinationEditor({
               guildId,
               publicId,
               destinationId: destination.id,
-              workspaceId,
             })
           }
           label="Discord webhook URL"

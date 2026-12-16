@@ -145,13 +145,12 @@ ${legalHeader({ href: "/privacy", label: "Privacy Policy" })}
 <ul>
   <li><strong>Reaction Rules</strong> — blocklist of forbidden emoji and per-user reaction limits, enforced automatically.</li>
   <li><strong>Image Rules</strong> — classification of image attachments against a guild-defined topic, with auto-deletion, a staff review queue, and dry-run tuning.</li>
-  <li><strong>LFG</strong> — a looking-for-group noticeboard with auto-expiring posts, renewals, notification roles, and optional private voice channels.</li>
+  <li><strong>LFG</strong> — a looking-for-group noticeboard with auto-expiring posts, renewals, notification roles, and optional poster approval.</li>
   <li><strong>Marketplace</strong> — a member-authored trade offer board with have/want listings.</li>
   <li><strong>Tickets</strong> — private support channels with ticket panels, transcripts, and AI transcript summaries.</li>
-  <li><strong>Suggestions</strong> — a member-driven suggestion board backed by a Discord forum, with votes, discussion, and staff-adjudicated outcomes.</li>
   <li><strong>Timed Roles</strong> — time-limited role assignments that expire automatically.</li>
   <li><strong>Evidence Vault</strong> — auditable storage for sensitive staff evidence with restricted access.</li>
-  <li><strong>Player Link</strong> — linking of Discord accounts to Steam, Xbox, and PlayStation identities, with optional Steam game-ownership checks.</li>
+  <li><strong>Player Link</strong> — linking of Discord accounts to Steam and Xbox identities, with optional Steam game-ownership checks.</li>
   <li><strong>Player Count</strong> — live game server player counts mirrored into Discord voice channel names via the Steam Web API.</li>
   <li><strong>Webhooks</strong> — inbound webhook proxying with routing and payload rules.</li>
   <li><strong>Guild Audit Log</strong> — a guild-wide audit destination for HAF workflows and Discord events.</li>
@@ -207,14 +206,11 @@ ${legalHeader({ href: "/terms", label: "Terms of Service" })}
   <li><strong>Discord identifiers</strong> — user IDs, guild IDs, channel IDs, role IDs, and message IDs, used to apply configuration and enforce rules.</li>
   <li><strong>Discord profile data</strong> — when you sign in to the admin dashboard with Discord, we receive your display name, email address, and avatar URL (via Discord OAuth with the <code>identify</code>, <code>email</code>, and <code>guilds</code> scopes).</li>
   <li><strong>Authentication and session data</strong> — OAuth access and refresh tokens, session tokens, IP address, and user agent, stored to keep you signed in.</li>
-  <li><strong>User-generated content</strong> — LFG posts, marketplace listings, suggestion submissions, and the answers and messages your members post in tickets.</li>
+  <li><strong>User-generated content</strong> — LFG posts, marketplace listings, and the answers and messages your members post in tickets.</li>
   <li><strong>Ticket transcripts</strong> — the full message content and attachments from a ticket channel, rendered as an HTML transcript and archived (including attachments) in configured private object storage when a ticket is closed.</li>
   <li><strong>Evidence Vault records</strong> — when staff hide a message, the Bot stores the source message text, extracted links, attached images (archived in R2), author and hider identifiers, and any inferred subject identifiers (Discord, Steam, Xbox, PlayStation, or CfTools IDs).</li>
-  <li><strong>Platform link data</strong> — SteamID64 (via Steam OpenID), Xbox gamertag/XUID (via Microsoft OAuth), and self-reported PSN Online ID. For Steam links, optional game ownership data (game names and playtime) may also be stored.</li>
+  <li><strong>Platform link data</strong> — SteamID64 (via Steam OpenID) and Xbox gamertag/XUID (via Microsoft OAuth). For Steam links, optional game ownership data (game names and playtime) may also be stored.</li>
   <li><strong>Image Rules metadata</strong> — confidence scores and the Discord CDN URL for classified images. Image files themselves are not stored by Image Rules; only the Discord-hosted URL is retained.</li>
-  <li><strong>Chat Moderation records</strong> — staff and member identifiers, action times, rule violations, staff reasons and member reports. Ordinary message text is evaluated for enabled rules; moderation history records the action and reason. Message-rate observations expire after two days.</li>
-  <li><strong>Discord ban appeals</strong> — the appellant's Discord identity and display name, appeal text, original ban reason, private reviewer notes, decisions and unban operation records. Appellants can see their own latest submission and outcome; staff review data remains private.</li>
-  <li><strong>Reputation records</strong> — giver and recipient identifiers, optional thanks reasons, award times, scores, cooldowns and role-reward delivery records. Public profiles and leaderboards show aggregate scores and display names.</li>
   <li><strong>Configuration data</strong> — the settings you submit through the admin dashboard for each feature.</li>
   <li><strong>Product analytics</strong> — cookieless public page views and pseudonymous Guild-level setup and feature outcomes. Public events may include a canonical page path, referrer domain, allowlisted campaign values, coarse device and browser family, and country. Guild events use an HMAC-derived identifier and never include Discord content or raw Discord identifiers.</li>
 </ul>
@@ -230,19 +226,17 @@ ${legalHeader({ href: "/terms", label: "Terms of Service" })}
   <li><strong>Microsoft / Xbox Live</strong> — via OAuth and Xbox Live APIs, to verify and resolve Xbox identities when a member links an Xbox account.</li>
   <li><strong>AI classifier service</strong> — when Image Rules is enabled, the Discord CDN URL of an image is sent to the operator-configured classifier endpoint. The image file itself is not uploaded by the Bot; the CDN URL is sent for classification.</li>
   <li><strong>AI transcript summarizer</strong> — when AI Transcript Summary is enabled, the text of a closed ticket's transcript is sent to the operator-configured summarizer endpoint to produce a short summary.</li>
-  <li><strong>AI spam classification</strong> — when a Guild enables an AI spam rule, the Bot sends message text within the rule's scope to the AI provider selected by the installation operator to assess whether the message is spam.</li>
   <li><strong>Sentry</strong> — if the operator has enabled error tracking, error reports may include request metadata such as IP addresses or user identifiers.</li>
   <li><strong>PostHog</strong> — managed product analytics receives only the bounded cookieless and pseudonymous events described above. Autocapture, session replay, surveys, and person profiles are disabled. Processing occurs in the explicitly selected PostHog region.</li>
   <li><strong>Google Fonts</strong> — the admin dashboard and landing page load the Oxanium font in your browser, which sends your IP address and user agent to Google. This is a browser-side request and no Bot data is transmitted.</li>
 </ul>
-<p>Steam, Xbox, and PlayStation are third-party services with their own privacy policies; linking an account is subject to those services' terms.</p>
+<p>Steam and Xbox are third-party services with their own privacy policies; linking an account is subject to those services' terms.</p>
 
 <h2>5. Data Retention</h2>
 <p>Feature configuration and platform link records are retained until you delete them through the admin dashboard or remove the Bot from your guild. Pending (uncompleted) platform links expire automatically. Timed role assignments expire on schedule.</p>
 <div class="callout">
   <p>Ticket transcript links expire automatically after <strong>30 days</strong>. The archived transcript and its attachments are automatically deleted from R2 after <strong>365 days</strong>. Evidence Vault records are not automatically deleted and must be removed manually by an administrator or via a request to our support server.</p>
 </div>
-<p>Disabling Chat Moderation, Discord Ban Appeals or Reputation preserves existing records. Moderation history and appeal decisions have no automatic expiry. Verified Reputation erasure requests remove the member's score, cooldown and pending rewards and anonymize their identities and reasons in award records; anonymous interaction receipts remain to prevent replay. Requests concerning these records can be made through the support server.</p>
 <p>We do not currently offer an automated account-wide data export or erasure endpoint. To request access, correction, or deletion of your data, please contact us through the support server (see Contact below).</p>
 <p>Product analytics events expire after <strong>13 months</strong>. A Guild administrator may disable future Guild product analytics using the <strong>Share anonymous product usage</strong> setting. Earlier analytics deletion may be requested through the same support privacy-request process.</p>
 

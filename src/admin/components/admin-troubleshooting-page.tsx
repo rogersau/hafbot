@@ -124,16 +124,13 @@ type DiagnosticsState =
   | { kind: "error"; message: string };
 
 export function AdminTroubleshootingPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: LoadedAdminRouteData<AdminPermissionDiagnosticsResponse> | null;
 }) {
   const trimmedGuildId = selectedGuildId.trim();
-  const trimmedWorkspaceId = selectedWorkspaceId.trim();
   const toast = useToast();
   const [state, setState] = useState<DiagnosticsState>(
     initialData
@@ -176,9 +173,6 @@ export function AdminTroubleshootingPage({
       setState({ kind: "loading" });
       try {
         const params = new URLSearchParams({ guildId: trimmedGuildId });
-        if (trimmedWorkspaceId) {
-          params.set("workspaceId", trimmedWorkspaceId);
-        }
         if (refresh) {
           params.set("refresh", "1");
         }
@@ -190,7 +184,7 @@ export function AdminTroubleshootingPage({
         setState({ kind: "error", message: describeError(error) });
       }
     },
-    [trimmedGuildId, trimmedWorkspaceId],
+    [trimmedGuildId],
   );
 
   return (
@@ -394,11 +388,7 @@ export function AdminTroubleshootingPage({
                           visibleFailingChecks,
                           status,
                         }) => {
-                          const href = buildTroubleshootingFeatureHref(
-                            feature,
-                            trimmedWorkspaceId,
-                            trimmedGuildId,
-                          );
+                          const href = buildTroubleshootingFeatureHref(feature, trimmedGuildId);
                           const tone =
                             status === "danger"
                               ? "danger"
@@ -599,7 +589,6 @@ const TROUBLESHOOTING_PATHS: Record<AdminPermissionFeature, string> = {
   marketplace: "/admin/marketplace",
   lfg: "/admin/lfg",
   "player-count": "/admin/playercount",
-  "server-levels": "/admin/server-levels",
   "evidence-vault": "/admin/evidence-vault",
   "managed-messages": "/admin/managed-messages",
   "member-verification": "/admin/member-verification",
@@ -615,10 +604,9 @@ const TROUBLESHOOTING_PATHS: Record<AdminPermissionFeature, string> = {
 
 export function buildTroubleshootingFeatureHref(
   feature: AdminPermissionFeature,
-  workspaceId: string,
   guildId: string,
 ): string {
-  const base = buildAdminDashboardHref(TROUBLESHOOTING_PATHS[feature], workspaceId, guildId);
+  const base = buildAdminDashboardHref(TROUBLESHOOTING_PATHS[feature], guildId);
   if (feature === "tickets") return buildTicketsTabHref(base, "setup");
   if (feature === "player-link") return buildPlayerLinkPlatformHref(base, "steam");
   return base;

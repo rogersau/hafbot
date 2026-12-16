@@ -4,11 +4,8 @@ import { buildEphemeralMessage } from "../discord-interactions";
 import type { DiscordInteraction, RuntimeAppOptions } from "./app-types";
 import { ALL_FEATURES_ENABLED } from "./features";
 import { handleApplicationCommand } from "./application-command-handler";
-import { handleWardogsCommunityCommand } from "./wardogs-community-command";
-import { WARDOGS_LINK_STEAM_BUTTON, WARDOGS_SYNC_STATS_BUTTON } from "../wardogs/link-panel";
 import {
   handleMessageComponentInteraction,
-  handleTicketReplyAutocompleteInteraction,
   handleTicketModalSubmitInteraction,
 } from "./ticket-interaction-handler";
 import {
@@ -30,17 +27,12 @@ import { parseLfgCustomId } from "../lfg";
 import {
   DISCORD_APPLICATION_COMMAND_INTERACTION,
   DISCORD_APPLICATION_COMMAND_AUTOCOMPLETE_INTERACTION,
+  DISCORD_AUTOCOMPLETE_RESPONSE,
   DISCORD_PING_INTERACTION,
   DISCORD_PONG_RESPONSE,
 } from "../discord/constants";
 import { handleSteamLinkButtonInteraction } from "./steam-link-interaction-handler";
 import { handleXboxLinkButtonInteraction } from "./xbox-link-interaction-handler";
-import {
-  handlePlayStationLinkButton,
-  handlePlayStationLinkModalSubmit,
-  isPlayStationLinkButtonInteraction,
-  isPlayStationLinkModalSubmit,
-} from "./playstation-link-interaction-handler";
 import {
   handleEvidenceVaultComponentInteraction,
   handleEvidenceVaultModalSubmitInteraction,
@@ -64,16 +56,6 @@ import {
   buildMemberVerificationCustomId,
   parseMemberVerificationCustomId,
 } from "../services/member-verification-service";
-import {
-  handleClanComponentInteraction,
-  handleClanModalSubmitInteraction,
-  isClanInteraction,
-} from "./clan-interaction-handler";
-import {
-  handleSuggestionComponentInteraction,
-  handleSuggestionModalSubmitInteraction,
-  isSuggestionInteraction,
-} from "./suggestion-interaction-handler";
 import {
   GUILD_BOUND_INTERACTION_DENIAL_MESSAGE,
   isInteractionBoundToGuild,
@@ -123,10 +105,7 @@ export async function handleInteractionRequest(
   }
 
   if (interaction?.type === DISCORD_APPLICATION_COMMAND_AUTOCOMPLETE_INTERACTION) {
-    return handleTicketReplyAutocompleteInteraction(interaction, {
-      stores: options.stores,
-      ticketLifecycle: services.ticketLifecycle,
-    });
+    return Response.json({ type: DISCORD_AUTOCOMPLETE_RESPONSE, data: { choices: [] } });
   }
 
   if (interaction?.type === DISCORD_APPLICATION_COMMAND_INTERACTION) {
@@ -138,8 +117,6 @@ export async function handleInteractionRequest(
       {
         hafAdminGuildId: options.hafAdminGuildId,
         communityTools: options.communityTools,
-        wardogsCommunity: options.wardogsCommunity,
-        reputationServiceForGuild: options.reputationServiceForGuild,
         hafAdminRoleId: options.hafAdminRoleId,
         services,
         waitUntil: options.waitUntil,
@@ -232,16 +209,6 @@ export async function handleInteractionRequest(
       );
     }
 
-    if (features.clans !== false && services.clanService && isClanInteraction(interaction)) {
-      return handleClanComponentInteraction(
-        interaction,
-        options.stores,
-        services.clanService,
-        options.waitUntil,
-        options.componentIdSigner,
-      );
-    }
-
     if (features.lfg && lfgCustomIdParts) {
       return handleLfgComponentInteraction(
         interaction,
@@ -254,43 +221,6 @@ export async function handleInteractionRequest(
 
     if (features.events && isEventComponentInteraction(interaction)) {
       return handleEventsComponentInteraction(interaction, services);
-    }
-
-    if (customId === WARDOGS_LINK_STEAM_BUTTON || customId === WARDOGS_SYNC_STATS_BUTTON) {
-      if (
-        features.wardogsCommunity === false ||
-        !features.steamLink ||
-        !options.wardogsCommunity ||
-        !options.communityTools ||
-        !guildId
-      ) {
-        return Response.json(buildEphemeralMessage("WARDOGS linking is unavailable."));
-      }
-      const { panel } = await options.communityTools.readWardogsSettings(guildId);
-      if (
-        !panel ||
-        panel.messageId !== interaction.message?.id ||
-        panel.channelId !== interaction.channel_id
-      ) {
-        return Response.json(buildEphemeralMessage("Use this server’s latest WARDOGS link panel."));
-      }
-      if (customId === WARDOGS_LINK_STEAM_BUTTON) {
-        return handleSteamLinkButtonInteraction(
-          interaction,
-          services.platformLinkService,
-          new URL(request.url).origin,
-        );
-      }
-      return handleWardogsCommunityCommand(
-        { commandName: "wardogs", subcommandName: "sync", steamId: null },
-        {
-          ...options.wardogsCommunity,
-          guildId,
-          actorUserId: getInteractionUserId(interaction) ?? undefined,
-          platformLink: options.stores.platformLink,
-          steamLinkEnabled: true,
-        },
-      );
     }
 
     if (features.steamLink && isSteamLinkButtonInteraction(interaction)) {
@@ -307,10 +237,6 @@ export async function handleInteractionRequest(
         services.platformLinkService,
         new URL(request.url).origin,
       );
-    }
-
-    if (features.playstationLink && isPlayStationLinkButtonInteraction(interaction)) {
-      return handlePlayStationLinkButton(interaction, services.platformLinkService);
     }
 
     if (features.evidenceVault && isEvidenceVaultComponentInteraction(interaction)) {
@@ -347,14 +273,6 @@ export async function handleInteractionRequest(
       );
     }
 
-    if (features.suggestions && isSuggestionInteraction(interaction)) {
-      return handleSuggestionComponentInteraction(
-        interaction,
-        services.suggestionService,
-        options.componentIdSigner,
-      );
-    }
-
     if (features.tickets) {
       return handleMessageComponentInteraction(interaction, {
         stores: options.stores,
@@ -385,15 +303,6 @@ export async function handleInteractionRequest(
       return handleMarketplaceModalSubmitInteraction(interaction, services.marketplaceService);
     }
 
-    if (features.clans !== false && services.clanService && isClanInteraction(interaction)) {
-      return handleClanModalSubmitInteraction(
-        interaction,
-        options.stores,
-        services.clanService,
-        options.waitUntil,
-      );
-    }
-
     if (features.lfg && isLfgInteraction(interaction)) {
       return handleLfgModalSubmitInteraction(
         interaction,
@@ -403,16 +312,8 @@ export async function handleInteractionRequest(
       );
     }
 
-    if (features.playstationLink && isPlayStationLinkModalSubmit(interaction)) {
-      return handlePlayStationLinkModalSubmit(interaction, services.platformLinkService);
-    }
-
     if (features.evidenceVault && isEvidenceVaultModalSubmitInteraction(interaction)) {
       return handleEvidenceVaultModalSubmitInteraction(interaction, services.evidenceVaultService);
-    }
-
-    if (features.suggestions && isSuggestionInteraction(interaction)) {
-      return handleSuggestionModalSubmitInteraction(interaction, services.suggestionService);
     }
 
     if (features.events && isEventModalSubmitInteraction(interaction)) {

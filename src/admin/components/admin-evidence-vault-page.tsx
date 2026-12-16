@@ -30,13 +30,11 @@ import type { EvidenceVaultLoaderData } from "../lib/admin-route-loaders";
 type EvidenceVaultAutoSaveKey = "subjectsEnabled";
 
 export function AdminEvidenceVaultPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement: EntitlementInfo | null;
   initialData?: EvidenceVaultLoaderData | null;
@@ -50,7 +48,6 @@ export function AdminEvidenceVaultPage({
       description="Configure evidence audit storage and delegated access roles for this guild."
       readinessFeature="evidence-vault"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -63,7 +60,6 @@ export function AdminEvidenceVaultPage({
       ) : (
         <EvidenceVaultEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           entitlement={entitlement}
           initialData={initialData}
@@ -76,14 +72,12 @@ export function AdminEvidenceVaultPage({
 
 function EvidenceVaultEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement: EntitlementInfo | null;
   initialData?: EvidenceVaultLoaderData | null;
@@ -125,7 +119,7 @@ function EvidenceVaultEditor({
               subjectsEnabled: nextValue,
               evidenceFields,
             },
-            { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+            { guildId: selectedGuildId },
           ),
         onRouteDataRefresh,
       );
@@ -137,7 +131,7 @@ function EvidenceVaultEditor({
     },
   });
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   const enumValueUsage = initialData?.enumValueUsage ?? {};
   const recordUsage = initialData?.recordUsage ?? {
@@ -226,7 +220,7 @@ function EvidenceVaultEditor({
           subjectsEnabled,
           evidenceFields: nextEvidenceFields,
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       setSavedConfig({
         auditChannelId: auditChannelId.trim(),
@@ -317,7 +311,7 @@ function EvidenceVaultEditor({
                       await createAdminLoaderClient().postJson(
                         "/admin/api/evidence-vault/enabled",
                         { enabled: next },
-                        { guildId: selectedGuildId, workspaceId: selectedWorkspaceId },
+                        { guildId: selectedGuildId },
                       );
                       await refreshAdminRouteData(onRouteDataRefresh);
                     },
@@ -352,7 +346,6 @@ function EvidenceVaultEditor({
               placeholder="Select an audit channel"
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "evidence_vault",
                 dependencyKey: "audit_channel",
                 label: "audit channel",
@@ -373,7 +366,6 @@ function EvidenceVaultEditor({
               onChange={setAccessRoleIds}
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "evidence_vault",
                 dependencyKey: "access_role",
                 label: "access role",

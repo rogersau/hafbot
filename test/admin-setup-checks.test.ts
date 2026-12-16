@@ -36,7 +36,6 @@ test("Event and Guild Audit Log setup checks use saved Discord destinations", ()
   const event: EventRecord = {
     guildId: "guild-1",
     id: "event-1",
-    templateId: null,
     title: "Raid",
     description: "",
     status: "draft",

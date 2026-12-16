@@ -13,7 +13,6 @@ import { readFinancialActionWorkflow } from "../src/commerce/financial-action-wo
 import { initialAdminRequest, transitionAdminRequest } from "../src/admin/lib/request-workflow";
 import { transitionRestore, type RestoreWorkflow } from "../src/admin/lib/restore-workflow";
 import { transitionAutoSave } from "../src/admin/lib/auto-save-workflow";
-import { transitionFeedback } from "../src/admin/lib/feedback-workflow";
 import {
   transitionSetupDependency,
   type SetupDependencyWorkflow,
@@ -29,11 +28,6 @@ import {
   eventLifecycleTarget,
   dueEventLifecycleAction,
 } from "../src/services/event-lifecycle-workflow";
-import { decideSuggestionStatusChange } from "../src/services/suggestion-status-workflow";
-import {
-  nextClanProvisioningStep,
-  nextClanCleanupStep,
-} from "../src/services/clan-resource-workflow";
 import { platformLinkFailure } from "../src/services/platform-link-workflow";
 import {
   transitionPublicIngress,
@@ -63,47 +57,6 @@ test("missed Event deadlines end the Event without reopening signup", () => {
   assert.equal(eventLifecycleTarget("archived", "publish"), null);
   assert.equal(eventLifecycleTarget("live", "archive"), null);
   assert.equal(eventLifecycleTarget("ended", "archive"), "archived");
-});
-
-test("Suggestion authors cannot reopen staff outcomes or grant themselves review authority", () => {
-  const author = { isModerator: false, isAuthor: true };
-  assert.deepEqual(decideSuggestionStatusChange("needs_work", "gathering_feedback", author), {
-    kind: "allowed",
-    reopening: false,
-    requiresOutcome: false,
-  });
-  assert.equal(
-    decideSuggestionStatusChange("rejected", "gathering_feedback", author).kind,
-    "forbidden",
-  );
-  assert.equal(
-    decideSuggestionStatusChange("gathering_feedback", "planned", author).kind,
-    "forbidden",
-  );
-  assert.deepEqual(
-    decideSuggestionStatusChange("rejected", "under_review", {
-      isModerator: true,
-      isAuthor: false,
-    }),
-    { kind: "allowed", reopening: true, requiresOutcome: false },
-  );
-});
-
-test("Clan recovery skips saved resources and removes channels before the role", () => {
-  const resources = { roleId: "role-1", textChannelId: "text-1", voiceChannelId: null };
-  assert.equal(nextClanProvisioningStep(resources, "category-1"), "create-voice-channel");
-  assert.deepEqual(nextClanCleanupStep(resources), {
-    kind: "delete-text-channel",
-    resourceId: "text-1",
-  });
-  assert.deepEqual(nextClanCleanupStep({ ...resources, textChannelId: null }), {
-    kind: "delete-role",
-    resourceId: "role-1",
-  });
-  assert.equal(
-    nextClanCleanupStep({ roleId: null, textChannelId: null, voiceChannelId: null }).kind,
-    "resources-removed",
-  );
 });
 
 test("committed Platform Links report finalization failure rather than a failed save", () => {
@@ -259,13 +212,6 @@ test("an old autosave acknowledgement cannot clear a newer save of the same key"
     second,
   );
   assert.equal(transitionAutoSave(second, { type: "started", key: "other" }), second);
-});
-
-test("a feedback receipt cannot be replaced by late failure or resubmission", () => {
-  const submitting = transitionFeedback({ kind: "editing", error: null }, { type: "submitted" });
-  const receipt = transitionFeedback(submitting, { type: "received", reference: "receipt-1" });
-  assert.equal(transitionFeedback(receipt, { type: "submitted" }), receipt);
-  assert.equal(transitionFeedback(receipt, { type: "failed", error: "late" }), receipt);
 });
 
 test("setup cannot create another resource after creation intent is recorded", () => {

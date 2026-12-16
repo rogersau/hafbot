@@ -34,7 +34,6 @@ test("Event roster export returns operational CSV with Event Team and readiness 
     name: "Night Owls",
     normalizedName: "night owls",
     captainUserId: "captain-1",
-    openToRequests: true,
     status: "active",
     createdByUserId: "captain-1",
     createdAtMs: 1,
@@ -159,7 +158,6 @@ test("Event Team administrator overrides require explicit confirmation and authe
               name: "Renamed",
               normalizedName: "renamed",
               captainUserId: "captain-1",
-              openToRequests: true,
               status: "active",
               createdByUserId: "captain-1",
               createdAtMs: 1,
@@ -198,7 +196,6 @@ function buildTeamEvent(): EventRecord {
   return {
     guildId: "guild-1",
     id: "event-1",
-    templateId: null,
     title: "Raid Night",
     description: "",
     status: "scheduled",

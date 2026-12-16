@@ -1,15 +1,9 @@
 import { DISCORD_API, discordRequest } from "./client";
 import type { CreateTicketChannelConfig } from "../services/ticket-service";
-import type {
-  CreateLfgPrivateVoiceChannelInput,
-  UpdateLfgPrivateVoiceChannelAccessInput,
-} from "../services/lfg-service";
 import type { DiscordChannelResource } from "./guilds";
 import type { NormalizedPermissionOverwrite } from "../services/channel-permission-copy-service";
 
 const VIEW_CHANNEL = 1n << 10n;
-const CONNECT = 1n << 20n;
-const SPEAK = 1n << 21n;
 const SEND_MESSAGES = 1n << 11n;
 const MANAGE_THREADS = 1n << 34n;
 const CREATE_PRIVATE_THREADS = 1n << 36n;
@@ -204,60 +198,6 @@ export async function removeTicketParticipantAccess(
     botToken,
   );
   response.body?.cancel();
-}
-
-export async function createLfgPrivateVoiceChannel(
-  input: CreateLfgPrivateVoiceChannelInput,
-  botToken: string,
-): Promise<{ id: string }> {
-  const response = await discordRequest(
-    `${DISCORD_API}/guilds/${input.guildId}/channels`,
-    "POST",
-    botToken,
-    {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: input.name,
-        type: 2,
-        parent_id: input.parentId,
-        permission_overwrites: buildLfgVoicePermissionOverwrites(input),
-      }),
-    },
-  );
-
-  const channel = (await response.json()) as DiscordChannelResource;
-  return { id: channel.id };
-}
-
-export async function updateLfgPrivateVoiceChannelAccess(
-  input: UpdateLfgPrivateVoiceChannelAccessInput,
-  botToken: string,
-): Promise<void> {
-  await modifyChannel(
-    input.channelId,
-    { permission_overwrites: buildLfgVoicePermissionOverwrites(input) },
-    botToken,
-  );
-}
-
-function buildLfgVoicePermissionOverwrites(
-  input: Pick<CreateLfgPrivateVoiceChannelInput, "guildId" | "ownerUserId" | "acceptedUserIds">,
-) {
-  const memberAllow = VIEW_CHANNEL | CONNECT | SPEAK;
-  return [
-    {
-      id: input.guildId,
-      type: 0,
-      allow: "0",
-      deny: String(memberAllow),
-    },
-    ...Array.from(new Set([input.ownerUserId, ...input.acceptedUserIds])).map((userId) => ({
-      id: userId,
-      type: 1,
-      allow: String(memberAllow),
-      deny: "0",
-    })),
-  ];
 }
 
 export async function createPrivateThread(

@@ -3,13 +3,10 @@ import { adminOperationErrors, defineAdminOperation } from "./core";
 import { operationalIncidentViewSchema } from "./operations-incidents";
 
 const guildPlanSchema = z.enum(["free", "premium", "premium_plus"]);
-const workspaceRoleSchema = z.enum(["owner", "admin", "viewer"]);
 const emptyQuerySchema = z.object({});
 const guildQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().min(1).optional(),
 });
-const workspaceQuerySchema = z.object({ workspaceId: z.string().min(1) });
 const crossReadErrors = [
   adminOperationErrors.authenticationRequired,
   adminOperationErrors.permissionDenied,
@@ -81,10 +78,6 @@ const entitlementLimitsSchema = z.object({
   ticketsMaxTypesPerPanel: z.number().int().nullable(),
   platformLinkMaxLinks: z.number().int().nullable(),
   managedMessagesMax: z.number().int().nullable(),
-  clansMax: z.number().int().nullable(),
-  clanMembersMax: z.number().int().nullable(),
-  clanOfficersMax: z.number().int().nullable(),
-  messageTemplatesMax: z.number().int().nullable(),
   evidenceVaultMaxRecords: z.number().int().nullable(),
   r2MaxBytes: z.number().int(),
   paidFeatures: z.boolean(),
@@ -182,7 +175,6 @@ export const getGuildDirectory = defineAdminOperation({
   method: "GET",
   path: "/admin/api/guilds",
   query: z.object({
-    workspaceId: z.string().min(1).optional(),
     refresh: z.literal("1").optional(),
   }),
   summary: "List authorized Guilds",
@@ -232,7 +224,6 @@ export const getAdminOverview = defineAdminOperation({
   method: "GET",
   path: "/admin/api/overview",
   query: z.object({
-    workspaceId: z.string().min(1).optional(),
     refresh: z.literal("1").optional(),
   }),
   summary: "Read Admin overview",
@@ -246,87 +237,6 @@ export const getAdminOverview = defineAdminOperation({
   },
   errors: crossReadErrors,
   access: { scope: "customer", mode: "read" },
-});
-
-const workspaceSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  slug: z.string(),
-  role: workspaceRoleSchema,
-});
-const workspaceGuildSchema = z.object({
-  workspaceId: z.string(),
-  guildId: z.string(),
-  linkedByUserId: z.string(),
-  linkedAtMs: z.number().int(),
-});
-const workspaceGuildBodySchema = z.object({
-  workspaceId: z.string().min(1),
-  guildId: z.string().min(1),
-});
-
-export const listWorkspaces = defineAdminOperation({
-  ...metadata,
-  operationId: "workspaces.get",
-  method: "GET",
-  path: "/admin/api/workspaces",
-  query: emptyQuerySchema,
-  summary: "List Workspaces",
-  success: {
-    status: 200,
-    schema: z.object({ workspaces: z.array(workspaceSchema) }),
-    description: "Workspaces available to the customer",
-  },
-  errors: crossReadErrors,
-  access: { scope: "workspace", mode: "read" },
-});
-
-export const listWorkspaceGuilds = defineAdminOperation({
-  ...metadata,
-  operationId: "workspaceGuilds.get",
-  method: "GET",
-  path: "/admin/api/workspace-guilds",
-  query: workspaceQuerySchema,
-  summary: "List Workspace Guilds",
-  success: {
-    status: 200,
-    schema: z.object({ workspaceId: z.string(), guilds: z.array(workspaceGuildSchema) }),
-    description: "Guilds linked to a Workspace",
-  },
-  errors: [...crossReadErrors, adminOperationErrors.resourceNotFound],
-  access: { scope: "workspace", mode: "read" },
-});
-
-export const linkWorkspaceGuild = defineAdminOperation({
-  ...metadata,
-  operationId: "workspaceGuilds.post",
-  method: "POST",
-  path: "/admin/api/workspace-guilds",
-  body: workspaceGuildBodySchema,
-  summary: "Link a Guild to a Workspace",
-  success: {
-    status: 200,
-    schema: z.object({ ok: z.literal(true) }),
-    description: "The Guild was linked",
-  },
-  errors: [...crossWriteErrors, adminOperationErrors.permissionDenied],
-  access: { scope: "workspace", mode: "write" },
-});
-
-export const unlinkWorkspaceGuild = defineAdminOperation({
-  ...metadata,
-  operationId: "workspaceGuildsDelete.post",
-  method: "POST",
-  path: "/admin/api/workspace-guilds/delete",
-  body: workspaceGuildBodySchema,
-  summary: "Unlink a Guild from a Workspace",
-  success: {
-    status: 200,
-    schema: z.object({ ok: z.literal(true) }),
-    description: "The Guild was unlinked",
-  },
-  errors: [...crossWriteErrors, adminOperationErrors.permissionDenied],
-  access: { scope: "workspace", mode: "write" },
 });
 
 export const getGuildAdminRole = defineAdminOperation({
@@ -359,7 +269,6 @@ export const saveGuildAdminRole = defineAdminOperation({
   body: z
     .object({
       guildId: z.string().min(1),
-      workspaceId: z.string().min(1).optional(),
       manageServerAdminEnabled: z.boolean().optional(),
       adminRoleId: z
         .string()
@@ -414,7 +323,6 @@ export const saveProductAnalyticsPreference = defineAdminOperation({
   body: z
     .object({
       guildId: z.string().min(1),
-      workspaceId: z.string().min(1).optional(),
       enabled: z.boolean(),
     })
     .strict(),
@@ -434,7 +342,6 @@ const productFeatureSchema = z.enum([
   "lfg",
   "member_verification",
   "player_link",
-  "server_levels",
 ]);
 const productFailureCodeSchema = z.enum([
   "discord_rejected",
@@ -446,7 +353,6 @@ const productFailureCodeSchema = z.enum([
 ]);
 const analyticsGuildBodySchema = {
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
 };
 
 export const createDashboardProductAnalyticsEvent = defineAdminOperation({
@@ -467,7 +373,6 @@ export const createDashboardProductAnalyticsEvent = defineAdminOperation({
           "lfg",
           "member_verification",
           "player_link",
-          "server_levels",
           "billing",
           "other",
         ]),
@@ -519,8 +424,4 @@ export const crossCuttingContracts = {
   productAnalyticsEventPost: createDashboardProductAnalyticsEvent,
   profileGet: getProfilePreferences,
   profilePatch: patchProfilePreferences,
-  workspaceGuildsGet: listWorkspaceGuilds,
-  workspaceGuildsPost: linkWorkspaceGuild,
-  workspaceGuildsDelete: unlinkWorkspaceGuild,
-  workspaces: listWorkspaces,
 } as const;

@@ -15,7 +15,6 @@ const VIEW_CHANNEL = 1n << 10n;
 
 const guildIdQuerySchema = z.object({
   guildId: z.string().min(GUILD_ID_MIN).optional(),
-  workspaceId: z.string().min(GUILD_ID_MIN).optional(),
 });
 
 const publicIdFieldSchema = z

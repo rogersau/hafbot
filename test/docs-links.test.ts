@@ -14,9 +14,12 @@ function proseFiles(): string[] {
   const rootFiles = readdirSync(ROOT, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
     .map((entry) => entry.name);
-  const docsFiles = readdirSync(join(ROOT, "docs"), { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-    .map((entry) => join("docs", entry.name));
+  const docsDir = join(ROOT, "docs");
+  const docsFiles = existsSync(docsDir)
+    ? readdirSync(docsDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+        .map((entry) => join("docs", entry.name))
+    : [];
   return [...rootFiles, ...docsFiles].sort();
 }
 

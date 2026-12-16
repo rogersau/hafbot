@@ -47,11 +47,9 @@ const settingsOf = (panel: ReactionRolePanel | null): ReactionRoleSettings =>
     : defaults;
 
 export function AdminReactionRolesPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: { panel: ReactionRolePanel | null; panels?: ReactionRolePanel[] } | null;
 }) {
@@ -65,11 +63,7 @@ export function AdminReactionRolesPage({
   const api = useAdminApi();
   const toast = useToast();
   const confirmDialog = useConfirmDialog();
-  const resources = useGuildResources(
-    selectedWorkspaceId,
-    selectedGuildId,
-    "/admin/api/reaction-roles/resources",
-  );
+  const resources = useGuildResources(selectedGuildId, "/admin/api/reaction-roles/resources");
   const dirty = JSON.stringify(settings) !== JSON.stringify(settingsOf(panel));
 
   if (!selectedGuildId) return <NoGuildSelected feature="Reaction Roles" />;
@@ -86,7 +80,6 @@ export function AdminReactionRolesPage({
         ...(panel ? { panelId: panel.id } : {}),
         ...body,
         guildId: selectedGuildId,
-        ...(selectedWorkspaceId ? { workspaceId: selectedWorkspaceId } : {}),
       }),
     });
     if (!response.ok)

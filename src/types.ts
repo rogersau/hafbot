@@ -217,10 +217,6 @@ export interface GuildEntitlementLimits {
   ticketsMaxTypesPerPanel: GuildEntitlementNullableLimit;
   platformLinkMaxLinks: GuildEntitlementNullableLimit;
   managedMessagesMax: GuildEntitlementNullableLimit;
-  clansMax?: GuildEntitlementNullableLimit;
-  clanMembersMax?: GuildEntitlementNullableLimit;
-  clanOfficersMax?: GuildEntitlementNullableLimit;
-  messageTemplatesMax?: GuildEntitlementNullableLimit;
   evidenceVaultMaxRecords: GuildEntitlementNullableLimit;
   r2MaxBytes: number;
   paidFeatures: boolean;
@@ -287,28 +283,6 @@ export interface ManagedMessageDraft {
   attemptCount: number;
   createdAtMs: number;
   updatedAtMs: number;
-}
-
-export interface MessageTemplate {
-  id: string;
-  guildId: string;
-  internalName: string;
-  embeds: ManagedMessageEmbed[];
-  availableForTicketReplies: boolean;
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
-export interface TicketTemplateReply {
-  interactionId: string;
-  guildId: string;
-  ticketChannelId: string;
-  templateId: string;
-  templateInternalName: string;
-  staffUserId: string;
-  botMessageId: string | null;
-  status: "pending" | "sent";
-  createdAtMs: number;
 }
 
 export interface EvidenceVaultConfig {
@@ -644,25 +618,6 @@ export interface GuildPlanProjection {
   updatedAtMs: number;
 }
 
-export type WhiteLabelBotStatus =
-  | "pending_install"
-  | "active"
-  | "suspended"
-  | "decommissioning"
-  | "decommissioned";
-
-export interface WhiteLabelBot {
-  guildId: string;
-  applicationId: string;
-  botUserId: string;
-  displayName: string;
-  brandFooterText: string | null;
-  status: WhiteLabelBotStatus;
-  tokenSecretRef: string;
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
 const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
   free: {
     blocklistMaxEmojis: 10,
@@ -671,10 +626,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: 1,
     platformLinkMaxLinks: 100,
     managedMessagesMax: 3,
-    clansMax: 5,
-    clanMembersMax: 25,
-    clanOfficersMax: 5,
-    messageTemplatesMax: 3,
     evidenceVaultMaxRecords: 30,
     r2MaxBytes: 100 * 1024 * 1024,
     paidFeatures: false,
@@ -686,10 +637,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    clansMax: 25,
-    clanMembersMax: null,
-    clanOfficersMax: 5,
-    messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1024 * 1024 * 1024,
     paidFeatures: true,
@@ -701,10 +648,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    clansMax: 25,
-    clanMembersMax: null,
-    clanOfficersMax: 5,
-    messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1024 * 1024 * 1024,
     paidFeatures: true,
@@ -744,7 +687,7 @@ export type TicketQuestionValidation = "none" | "steamId";
 
 export type TicketButtonStyle = "primary" | "secondary" | "success" | "danger";
 
-export type TicketLinkPlatform = "steam" | "xbox" | "playstation";
+export type TicketLinkPlatform = "steam" | "xbox";
 
 export type TicketResponseCondition =
   | { kind: "has-role"; roleId: string }
@@ -960,7 +903,6 @@ export interface LfgConfig {
   counterDisplayFormat: string;
   approvalFlowEnabled: boolean;
   approvalAuditChannelId: string | null;
-  approvalVoiceCategoryId: string | null;
   expiryAction: "close" | "delete" | "nothing";
   expiryDurationHours: number;
   serverOptions: LfgServerOption[];
@@ -987,10 +929,6 @@ export interface LfgPost {
   renewalsCount: number;
   closedAtMs: number | null;
   closedByUserId: string | null;
-  scope?: "public" | "clan";
-  clanId?: string | null;
-  clanTag?: string | null;
-  persistentVoiceChannelId?: string | null;
 }
 
 export type LfgApplicationStatus = "pending" | "accepted" | "rejected";
@@ -1006,14 +944,6 @@ export interface LfgApplication {
   updatedAtMs: number;
   reviewedByUserId: string | null;
   reviewedAtMs: number | null;
-}
-
-export interface LfgVoiceChannel {
-  guildId: string;
-  postId: string;
-  channelId: string;
-  createdAtMs: number;
-  updatedAtMs: number;
 }
 
 export type EventStatus = "draft" | "scheduled" | "live" | "ended" | "cancelled" | "archived";
@@ -1051,26 +981,9 @@ export interface EventReminder {
   sentAtMs: number | null;
 }
 
-export interface EventTemplate {
-  guildId: string;
-  id: string;
-  name: string;
-  description: string;
-  signupMode: EventSignupMode;
-  participationMode: EventParticipationMode;
-  requiredTeamSize: number | null;
-  threadEnabled: boolean;
-  waitlistedMembersJoinThread: boolean;
-  groups: EventSignupGroup[];
-  reminders: EventReminder[];
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
 export interface EventRecord {
   guildId: string;
   id: string;
-  templateId: string | null;
   title: string;
   description: string;
   status: EventStatus;
@@ -1115,7 +1028,6 @@ export interface EventTeam {
   name: string;
   normalizedName: string;
   captainUserId: string;
-  openToRequests: boolean;
   status: EventTeamStatus;
   createdByUserId: string;
   createdAtMs: number;
@@ -1132,93 +1044,6 @@ export interface EventTeamMembership {
   userId: string;
   joinedAtMs: number;
   leftAtMs: number | null;
-}
-
-export type EventTeamProposalKind = "join_request" | "invitation";
-export type EventTeamProposalStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "rejected"
-  | "withdrawn"
-  | "cancelled"
-  | "expired";
-
-/** An append-only proposal between an Event Team and a participant. */
-export interface EventTeamProposal {
-  guildId: string;
-  eventId: string;
-  id: string;
-  teamId: string;
-  kind: EventTeamProposalKind;
-  requesterUserId: string;
-  targetUserId: string;
-  status: EventTeamProposalStatus;
-  createdAtMs: number;
-  updatedAtMs: number;
-  resolvedAtMs: number | null;
-}
-
-/** A permanent per-team decline barrier for invitations. */
-export interface EventTeamInvitationBlock {
-  guildId: string;
-  eventId: string;
-  teamId: string;
-  userId: string;
-  createdAtMs: number;
-}
-
-/** Immutable record of a Team-scoped mutation. Payloads are intentionally JSON-safe snapshots. */
-export interface EventTeamAuditRecord {
-  guildId: string;
-  eventId: string;
-  id: string;
-  actorUserId: string;
-  action: string;
-  targetType: "team" | "proposal" | "member" | "captain" | "admin" | "event";
-  targetId: string;
-  prior?: unknown;
-  result?: unknown;
-  occurredAtMs: number;
-}
-
-export interface EventTeamRosterSnapshotMember {
-  membershipId: string;
-  userId: string;
-  groupId: string;
-  signupStatus: EventSignupStatus | null;
-}
-
-/** Captured once when a team Event becomes live; subsequent roster changes never mutate it. */
-export interface EventTeamRosterSnapshot {
-  guildId: string;
-  eventId: string;
-  teamId: string;
-  requiredTeamSize: number;
-  members: EventTeamRosterSnapshotMember[];
-  capturedAtMs: number;
-}
-
-export type EventTeamDeliveryOutboxKind = "notification" | "canonical_refresh";
-export type EventTeamDeliveryOutboxStatus = "pending" | "processing" | "delivered" | "failed";
-
-/** Durable delivery intent. Payloads remain available for retries and terminal diagnostics. */
-export interface EventTeamDeliveryOutboxRecord {
-  guildId: string;
-  eventId: string;
-  id: string;
-  kind: EventTeamDeliveryOutboxKind;
-  dedupeKey: string;
-  payload?: unknown;
-  status: EventTeamDeliveryOutboxStatus;
-  attemptCount: number;
-  maxAttempts: number;
-  lastError: string | null;
-  terminalFailureReason: string | null;
-  nextAttemptAtMs: number;
-  createdAtMs: number;
-  updatedAtMs: number;
-  deliveredAtMs: number | null;
 }
 
 export interface EventLifecycleHistoryRecord {
@@ -1362,16 +1187,12 @@ export type AuditEventGroupId =
   | "evidence-vault"
   | "platform-link"
   | "player-count"
-  | "server-level"
-  | "reputation"
   | "image-rule"
   | "ban-case"
   | "member-verification"
   | "bot-defense"
   | "mention-protection"
   | "managed-message"
-  | "clan-management"
-  | "suggestion"
   | "guild-audit-log";
 
 export type AuditEventId =
@@ -1413,8 +1234,6 @@ export type AuditEventId =
   | "lfg.post-create"
   | "lfg.post-close"
   | "lfg.application-decision"
-  | "lfg.voice-channel-create"
-  | "lfg.voice-channel-cleanup"
   | "marketplace.post-create"
   | "marketplace.post-close"
   | "marketplace.trade"
@@ -1429,17 +1248,6 @@ export type AuditEventId =
   | "platform-link.panel-publish-failed"
   | "player-count.fetch-failed"
   | "player-count.server-delete"
-  | "server-level.config-change"
-  | "server-level.enable"
-  | "server-level.disable"
-  | "server-level.server-add"
-  | "server-level.server-remove"
-  | "server-level.capacity-accept"
-  | "server-level.credential-rotate"
-  | "server-level.webhook-verified"
-  | "server-level.support-adjustment"
-  | "server-level.personal-erasure"
-  | "reputation.personal-erasure"
   | "image-rule.on-topic"
   | "image-rule.off-topic-delete"
   | "image-rule.classification-failed"
@@ -1478,32 +1286,6 @@ export type AuditEventId =
   | "managed-message.publish"
   | "managed-message.publish-failed"
   | "managed-message.draft-delete"
-  | "clan-management.request"
-  | "clan-management.provisioning"
-  | "clan-management.profile"
-  | "clan-management.application"
-  | "clan-management.invitation"
-  | "clan-management.membership"
-  | "clan-management.leadership"
-  | "clan-management.override"
-  | "clan-management.degradation"
-  | "clan-management.repair"
-  | "clan-management.board"
-  | "clan-management.lifecycle"
-  | "clan-management.dormancy"
-  | "clan-management.deletion"
-  | "suggestion.config-change"
-  | "suggestion.panel-publish"
-  | "suggestion.create"
-  | "suggestion.revision"
-  | "suggestion.status-change"
-  | "suggestion.outcome"
-  | "suggestion.reply-collapse"
-  | "suggestion.mod-decision"
-  | "suggestion.repair"
-  | "message-template.create"
-  | "message-template.update"
-  | "message-template.delete"
   | "guild-audit-log.exclusion-policy-change"
   | "guild-audit-log.webhook-credential-reveal";
 
@@ -1535,16 +1317,12 @@ export const AUDIT_EVENT_GROUP_LABELS: Record<AuditEventGroupId, string> = {
   "evidence-vault": "Evidence Vault Events",
   "platform-link": "Play Link Events",
   "player-count": "Player Count Events",
-  "server-level": "Server Levels Events",
-  reputation: "Reputation Events",
   "image-rule": "Image Rule Events",
   "ban-case": "Ban Case Events",
   "member-verification": "Member Verification Events",
   "bot-defense": "Bot Defense Events",
   "mention-protection": "Mention Protection Events",
   "managed-message": "Managed Message Events",
-  "clan-management": "Clan Management Events",
-  suggestion: "Suggestion Events",
   "guild-audit-log": "Guild Audit Log Events",
 };
 
@@ -1587,8 +1365,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "lfg.post-create": "LFG Post Creation",
   "lfg.post-close": "LFG Post Closure",
   "lfg.application-decision": "LFG Application Decision",
-  "lfg.voice-channel-create": "LFG Voice Channel Creation",
-  "lfg.voice-channel-cleanup": "LFG Voice Channel Cleanup",
   "marketplace.post-create": "Marketplace Post Creation",
   "marketplace.post-close": "Marketplace Post Closure",
   "marketplace.trade": "Marketplace Trade",
@@ -1603,17 +1379,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "platform-link.panel-publish-failed": "Play Link Panel Publish Failed",
   "player-count.fetch-failed": "Player Count Fetch Failed",
   "player-count.server-delete": "Player Count Server Deleted",
-  "server-level.config-change": "Server Levels Configuration Changed",
-  "server-level.enable": "Server Levels Enabled",
-  "server-level.disable": "Server Levels Disabled",
-  "server-level.server-add": "Configured Game Server Added",
-  "server-level.server-remove": "Configured Game Server Removed",
-  "server-level.capacity-accept": "Server Levels Capacity Accepted",
-  "server-level.credential-rotate": "Server Levels Credential Rotated",
-  "server-level.webhook-verified": "Server Levels Webhook Verified",
-  "server-level.support-adjustment": "Server XP Support Adjustment",
-  "server-level.personal-erasure": "Server Levels Personal Data Erased",
-  "reputation.personal-erasure": "Reputation Personal Data Erased",
   "image-rule.on-topic": "On-Topic Image Classified",
   "image-rule.off-topic-delete": "Off-Topic Image Deleted",
   "image-rule.classification-failed": "Image Classification Failed",
@@ -1652,38 +1417,11 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "managed-message.publish": "Managed Message Published",
   "managed-message.publish-failed": "Managed Message Publication Failed",
   "managed-message.draft-delete": "Managed Message Draft Deleted",
-  "clan-management.request": "Clan Request Change",
-  "clan-management.provisioning": "Clan Provisioning Change",
-  "clan-management.profile": "Clan Profile Change",
-  "clan-management.application": "Clan Application Change",
-  "clan-management.invitation": "Clan Invitation Change",
-  "clan-management.membership": "Clan Membership Change",
-  "clan-management.leadership": "Clan Leadership Change",
-  "clan-management.override": "Clan Admin Override",
-  "clan-management.degradation": "Clan Degraded",
-  "clan-management.repair": "Clan Repaired",
-  "clan-management.board": "Clan Board Projection Change",
-  "clan-management.lifecycle": "Clan Lifecycle Change",
-  "clan-management.dormancy": "Clan Plan Dormancy Change",
-  "clan-management.deletion": "Clan Deletion Change",
-  "suggestion.config-change": "Suggestion Configuration Changed",
-  "suggestion.panel-publish": "Suggestion Panel Published",
-  "suggestion.create": "Suggestion Created",
-  "suggestion.revision": "Suggestion Revised",
-  "suggestion.status-change": "Suggestion Status Changed",
-  "suggestion.outcome": "Suggestion Outcome Recorded",
-  "suggestion.reply-collapse": "Considered Reply Collapsed",
-  "suggestion.mod-decision": "Suggestion Moderation Decision",
-  "suggestion.repair": "Suggestion Projection Repaired",
-  "message-template.create": "Message Template Created",
-  "message-template.update": "Message Template Updated",
-  "message-template.delete": "Message Template Deleted",
   "guild-audit-log.exclusion-policy-change": "Audit Exclusion Policy Changed",
   "guild-audit-log.webhook-credential-reveal": "Webhook Credential Revealed",
 };
 
 export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly AuditEventId[]> = {
-  reputation: ["reputation.personal-erasure"],
   member: [
     "member.join",
     "member.leave",
@@ -1723,13 +1461,7 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "event.reminder",
     "event.lifecycle",
   ],
-  lfg: [
-    "lfg.post-create",
-    "lfg.post-close",
-    "lfg.application-decision",
-    "lfg.voice-channel-create",
-    "lfg.voice-channel-cleanup",
-  ],
+  lfg: ["lfg.post-create", "lfg.post-close", "lfg.application-decision"],
   marketplace: ["marketplace.post-create", "marketplace.post-close", "marketplace.trade"],
   "evidence-vault": [
     "evidence-vault.hide",
@@ -1745,18 +1477,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "platform-link.panel-publish-failed",
   ],
   "player-count": ["player-count.fetch-failed", "player-count.server-delete"],
-  "server-level": [
-    "server-level.config-change",
-    "server-level.enable",
-    "server-level.disable",
-    "server-level.server-add",
-    "server-level.server-remove",
-    "server-level.capacity-accept",
-    "server-level.credential-rotate",
-    "server-level.webhook-verified",
-    "server-level.support-adjustment",
-    "server-level.personal-erasure",
-  ],
   "image-rule": [
     "image-rule.on-topic",
     "image-rule.off-topic-delete",
@@ -1801,36 +1521,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "managed-message.publish",
     "managed-message.publish-failed",
     "managed-message.draft-delete",
-    "message-template.create",
-    "message-template.update",
-    "message-template.delete",
-  ],
-  "clan-management": [
-    "clan-management.request",
-    "clan-management.provisioning",
-    "clan-management.profile",
-    "clan-management.application",
-    "clan-management.invitation",
-    "clan-management.membership",
-    "clan-management.leadership",
-    "clan-management.override",
-    "clan-management.degradation",
-    "clan-management.repair",
-    "clan-management.board",
-    "clan-management.lifecycle",
-    "clan-management.dormancy",
-    "clan-management.deletion",
-  ],
-  suggestion: [
-    "suggestion.config-change",
-    "suggestion.panel-publish",
-    "suggestion.create",
-    "suggestion.revision",
-    "suggestion.status-change",
-    "suggestion.outcome",
-    "suggestion.reply-collapse",
-    "suggestion.mod-decision",
-    "suggestion.repair",
   ],
   "guild-audit-log": [
     "guild-audit-log.exclusion-policy-change",

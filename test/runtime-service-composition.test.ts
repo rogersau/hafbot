@@ -329,7 +329,7 @@ test("scheduled maintenance claims due drafts through the composed suspension-aw
       }),
     );
 
-    await app.refreshPlayerCount();
+    await app.runScheduledMaintenance();
     const suspended = await fixture.stores.managedMessages.readDraftById("guild-1", "draft-1");
     assert.equal(suspended?.status, "scheduled", "suspended Guild drafts are never claimed");
     assert.deepEqual(posts, []);
@@ -342,7 +342,7 @@ test("scheduled maintenance claims due drafts through the composed suspension-aw
     // The suspended scan already consumed draft-1's claim lease, so a restored
     // draft demonstrates that the same composed graph publishes due work.
     await fixture.stores.managedMessages.upsertDraft(draft("guild-1", "draft-2"));
-    await app.refreshPlayerCount();
+    await app.runScheduledMaintenance();
     const published = await fixture.stores.managedMessages.readById("guild-1", "draft-2");
     assert.equal(published?.status, "published");
     assert.equal(published?.messageId, "message-1");

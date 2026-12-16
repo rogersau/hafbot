@@ -5,12 +5,10 @@ import { wrapLoaded, type AdminLoaderContext } from "./admin-loader-client";
 
 export async function loadTicketsRoute(ctx: AdminLoaderContext) {
   const { ticketsClient } = await import("../generated/admin-client/tickets");
-  const workspaceId =
-    new URLSearchParams(ctx.location?.searchStr ?? "").get("workspaceId")?.trim() ?? "";
   const guildId = (ctx.params?.guildId ?? "").trim();
   const selectedPanelId =
     new URLSearchParams(ctx.location?.searchStr ?? "").get("panelId")?.trim() ?? "";
-  const query = { workspaceId: workspaceId || undefined, guildId };
+  const query = { guildId };
   const signal = ctx.abortController?.signal;
   const [resources, panelResponse, closedTicketsPage, setupCheck] = await Promise.all([
     ticketsClient.resources(query, signal),

@@ -99,8 +99,8 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
           </p>
           <ul>
             <li>1 ticket panel &amp; type with standard transcripts</li>
-            <li>Up to 100 player links (Steam, Xbox &amp; PS)</li>
-            <li>LFG, Marketplace, Suggestions and Timed Roles</li>
+            <li>Up to 100 player links (Steam &amp; Xbox)</li>
+            <li>LFG, Marketplace and Timed Roles</li>
             <li>Up to 3 Managed Messages (drafts + live)</li>
             <li>100 MB managed storage</li>
           </ul>
@@ -137,7 +137,6 @@ export function LandingPricing({ prices }: { prices: readonly PublicLandingPrice
           <ul>
             <li>Paid features for up to 3 assigned Discord servers</li>
             <li>Same per-server features as Premium</li>
-            <li>1 shared white-label bot name and brand</li>
             <li>1 GB managed storage per assigned server</li>
           </ul>
           <a href={`/admin/billing?plan=premium_plus&frequency=${frequency}`}>

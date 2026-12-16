@@ -19,7 +19,6 @@ export function createPublicWeb(options: PublicWebOptions = {}) {
       admin: {
         authenticated: false,
         userProfile: null,
-        playstationLinkEnabled: false,
         workerVersion: "",
       },
       haf: endpoints as WebRequestContext["haf"],

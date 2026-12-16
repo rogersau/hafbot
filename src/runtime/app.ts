@@ -1,21 +1,14 @@
 import { createPublicRuntimeEndpoints } from "../web/public-runtime-endpoints";
 import { fetchStart } from "../node/start-web";
-import { APIError } from "better-auth/api";
-import { isRecord } from "../unknown-parse";
 import { reportOperationalEvent } from "../observability/operational-reporter";
 import { logScheduledCompletion } from "../observability/scheduled-telemetry";
 import { purgeExpiredTicketTranscripts } from "./ticket-transcript-retention";
 import { AdminOverviewService } from "../services/admin-overview-service";
 import { fetchGuildMember } from "../discord/members";
+import { DiscordApiError } from "../discord/client";
 import { createAdminApiHandler } from "./admin-api";
 import { buildAdminOverviewGuilds } from "./admin-overview-guilds";
-import {
-  createRuntimeAdminAccess,
-  readAdminAccessDeniedResponse,
-  type AdminAccessRequirement,
-} from "./admin-access";
-import { authorizeWorkspaceRequest } from "./admin-authorization";
-import type { AuthorizationResult, WorkspaceMembershipResolver } from "./admin-authorization";
+import { createRuntimeAdminAccess, type AdminAccessRequirement } from "./admin-access";
 import {
   getCachedBotGuilds,
   getCachedCurrentUserGuilds,
@@ -27,9 +20,8 @@ import {
 import { getMemberBaseGuildPermissions } from "./admin-permissions";
 import { redirect } from "./admin-redirects";
 import type { RuntimeAppOptions } from "./app-types";
-import type { CustomerAuth } from "./auth/customer-auth";
 import { readCustomerSession } from "./auth/customer-session";
-import { createGuildDiscoveryService, type GuildDiscoveryService } from "./discord-guild-discovery";
+import { createGuildDiscoveryService } from "./discord-guild-discovery";
 import { ALL_FEATURES_ENABLED } from "./features";
 import {
   resolveGuildAdminAccess,
@@ -37,8 +29,6 @@ import {
   hasDiscordAdministrator,
   type GuildMemberRolesFetcher,
 } from "./guild-admin-access";
-import type { WorkspaceRole, WorkspaceSummary } from "./workspace-types";
-import { WorkspaceGuildAlreadyLinkedError, type WorkspaceStore } from "./workspace-store";
 import { createBillingApiHandler } from "./billing/billing-api";
 import { createBillingAssignmentService } from "./billing/assignments";
 import {
@@ -46,6 +36,10 @@ import {
   GuildServicePolicy,
   findGuildIdInValue,
 } from "./guild-service-policy";
+import {
+  OPERATIONAL_INCIDENT_OBSERVED_EVENT_RETENTION_MS,
+  OPERATIONAL_INCIDENT_RESOLVED_RETENTION_MS,
+} from "../operations/incidents";
 
 export type { RuntimeAppOptions } from "./app-types";
 
@@ -73,13 +67,10 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     webhookProxyService,
     lfgService,
     eventsService,
-    eventTeamDeliveryService,
     playerCountService,
     banCaseService,
     managedMessageService,
     operationalIncidentService,
-    clanService,
-    suggestionService,
   } = services;
   const gatewayService = services.gatewayService;
   const readCustomerAdminSession =
@@ -145,7 +136,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
         readSession: readCustomerAdminSession,
       })
     : undefined;
-  const customerAdminMode = Boolean(options.customerAuth);
   const adminOverviewService = new AdminOverviewService(
     options.stores.blocklist,
     options.stores.timedRoles,
@@ -154,32 +144,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       buildAdminOverviewGuilds(config, timedRoles, options.discordBotToken, refreshDiscordCache),
   );
 
-  const resolveCustomerWorkspaceAuthorization =
-    options.customerAuth && options.workspaceStore
-      ? async (request: Request, authorization: AdminAccessRequirement) => {
-          const url = new URL(request.url);
-          const workspaceId =
-            authorization.workspaceId ??
-            (await readWorkspaceIdForAuthorization(request, url)) ??
-            (authorization.guildId
-              ? await options.workspaceStore!.readWorkspaceIdForGuild(authorization.guildId)
-              : null);
-          const session = await readCustomerSession(request, options.customerAuth);
-          const result = await authorizeWorkspaceRequest({
-            session,
-            workspaceId,
-            guildId: authorization.guildId,
-            mode: authorization.mode,
-            workspaceStore: options.workspaceStore,
-            membershipResolver: createMembershipResolver(
-              request,
-              options.customerAuth,
-              session?.activeOrganizationId ?? null,
-            ),
-          });
-          return result;
-        }
-      : undefined;
   const fetchMemberRoleIds: GuildMemberRolesFetcher = async (guildId, userId) => {
     const member = await fetchGuildMember(guildId, userId, options.discordBotToken);
     return Array.isArray(member?.roles) ? member.roles : null;
@@ -188,7 +152,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     ? async (request: Request, authorization: AdminAccessRequirement) => {
         if (
           authorization.mode === "owner" ||
-          authorization.workspaceOnly ||
           (!authorization.guildId && !authorization.allowGuildAdminDirectory)
         ) {
           return null;
@@ -200,7 +163,7 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
 
         if (authorization.guildCapability && authorization.guildId) {
           try {
-            // Access-control edits use fresh Discord evidence and never workspace/delegated authority.
+            // Access-control edits use fresh Discord evidence and never delegated authority.
             const guild = await getCachedGuildSummary(
               authorization.guildId,
               options.discordBotToken,
@@ -259,37 +222,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
           return Response.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const guildIds = new Set<string>();
-        let workspaceResponse: Response | null = null;
-        let workspaceAuthorized = false;
-        const workspaceId = await readWorkspaceIdForAuthorization(request, new URL(request.url));
-        if (resolveCustomerWorkspaceAuthorization && workspaceId) {
-          const result = await resolveCustomerWorkspaceAuthorization(request, {
-            mode: "read",
-          });
-          if (!result.ok) {
-            workspaceResponse = result.response;
-          } else if (options.workspaceStore) {
-            workspaceAuthorized = true;
-            for (const link of await options.workspaceStore.listGuildsForWorkspace(
-              result.membership.workspaceId,
-            )) {
-              guildIds.add(link.guildId);
-            }
-          }
-        } else if (options.workspaceStore && options.customerAuth) {
-          const organizations = await listCustomerOrganizations(options.customerAuth, request);
-          for (const organization of organizations) {
-            if (!normalizeWorkspaceRole(organization.role)) continue;
-            workspaceAuthorized = true;
-            for (const link of await options.workspaceStore.listGuildsForWorkspace(
-              organization.id,
-            )) {
-              guildIds.add(link.guildId);
-            }
-          }
-        }
-
         let guildAdminGuildIds: string[] = [];
         try {
           guildAdminGuildIds = await listCustomerGuildAdminGuildIds(
@@ -299,57 +231,27 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
             botGuilds,
           );
         } catch (error) {
-          console.warn("Failed to resolve Guild-admin fallback access", error);
+          if (error instanceof DiscordApiError && error.status === 429) throw error;
+          console.warn("Failed to resolve Guild-admin access", error);
         }
-        if (!workspaceAuthorized && guildIds.size === 0 && guildAdminGuildIds.length === 0) {
-          return workspaceResponse ?? Response.json({ error: "Forbidden" }, { status: 403 });
+        if (guildAdminGuildIds.length === 0) {
+          return Response.json({ error: "Forbidden" }, { status: 403 });
         }
-        for (const guildId of guildAdminGuildIds) {
-          guildIds.add(guildId);
-        }
+        const guildIds = new Set(guildAdminGuildIds);
         const suspendedGuildIds = new Set(await guildServicePolicy.listSuspendedGuildIds());
         return [...guildIds].filter((guildId) => !suspendedGuildIds.has(guildId));
       }
     : undefined;
-  const workspaceApi =
-    customerAdminMode && options.workspaceStore && options.customerAuth
-      ? createWorkspaceAdminApi({
-          customerAuth: options.customerAuth,
-          workspaceStore: options.workspaceStore,
-          guildDiscoveryService,
-          resolveAuthorization: resolveCustomerWorkspaceAuthorization!,
-          canCreateGuildLink: async (request, guildId) =>
-            (await options.stores.guildRbac.readManageServerAdminEnabled(guildId)) ||
-            (await resolveCustomerGuildAdminAuthorization!(request, {
-              mode: "write",
-              guildId,
-              guildCapability: "manage-delegation",
-            })) !== null,
-        })
-      : undefined;
   const adminAccess = createRuntimeAdminAccess({
     readCustomerSession: options.customerAuth ? readCustomerAdminSession : async () => null,
-    authorizeWorkspaceAccess: resolveCustomerWorkspaceAuthorization
-      ? async (request, authorization) => {
-          const result = await resolveCustomerWorkspaceAuthorization(request, authorization);
-          return result.ok
-            ? { ok: true }
-            : {
-                ok: false,
-                error: await readAdminAccessDeniedResponse(result.response),
-              };
-        }
-      : undefined,
     authorizeGuildAccess: resolveCustomerGuildAdminAuthorization
       ? async (request, authorization) =>
           (await resolveCustomerGuildAdminAuthorization(request, authorization)) !== null
       : undefined,
   });
   const handleAdminApiRequest = createAdminApiHandler({
-    resolveGuildBotIdentity: options.resolveGuildBotIdentity,
     stores: options.stores,
     discordBotToken: options.discordBotToken,
-    opsFeedbackChannelId: options.opsFeedbackChannelId,
     workerVersion: options.workerVersion,
     environment: options.environment,
     reportOperationalEvent: operationalReporter,
@@ -373,12 +275,7 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     aiTranscriptSummarizerEnv: options.aiTranscriptSummarizerEnv,
     webhookCredentialService: options.webhookCredentialService,
     webhookIngressGuard: options.webhookIngressGuard,
-    serverLevelCredentialService: options.serverLevelCredentialService,
-    serverLevelProcessingAvailable: options.serverLevelProcessingAvailable,
-    banAppealServiceForGuild: options.banAppealServiceForGuild,
     communityTools: options.communityTools,
-    wardogsCommunity: options.wardogsCommunity,
-    reputationServiceForGuild: options.reputationServiceForGuild,
     componentIdSigner: options.componentIdSigner,
     configurationRevisionSigningSecret: options.configurationRevisionSigningSecret,
     commerce: options.commerceAdmin,
@@ -405,7 +302,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       blocklistService,
       timedRoleService,
     },
-    workspaceApi,
   });
 
   const haf = {
@@ -461,7 +357,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
           enabled: features.adminUi,
           authenticated: false,
           userProfile: null,
-          playstationLinkEnabled: features.playstationLink,
           workerVersion: options.workerVersion ?? "",
         },
         selfHostedSite: options.selfHostedSite,
@@ -473,7 +368,13 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     async bootstrap() {
       return gatewayService.bootstrap();
     },
-    async refreshPlayerCount() {
+    /**
+     * Runs every scheduled maintenance sweep (billing/commerce outboxes,
+     * timed roles, LFG, events, managed messages, retention purges, and
+     * finally the player-count refresh when enabled). Each
+     * task is isolated via runTask so one failure never blocks the rest.
+     */
+    async runScheduledMaintenance() {
       if (options.sweepBillingSyncOutbox) {
         await runTask("Billing sync outbox sweep", options.sweepBillingSyncOutbox);
       }
@@ -507,9 +408,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       if (options.processBillingGrace) {
         await runTask("Billing Grace processing", options.processBillingGrace);
       }
-      if (options.sweepServerLevels) {
-        await runTask("Server Levels processing", options.sweepServerLevels);
-      }
       await runTask("Timed Role expiry", () => timedRoleService.expireDueTimedRoles());
       if (features.botDefense && options.repairBotDefenseQueueDeliveries) {
         await runTask("Bot Defense queue delivery repair", options.repairBotDefenseQueueDeliveries);
@@ -527,34 +425,22 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       if (features.events) {
         await runTask("Event reminders", () => eventsService.processDueReminders());
         await runTask("Event lifecycle processing", () => eventsService.processDueLifecycle());
-        await runTask("Recurring Event publication", () => eventsService.processDueRecurrences());
-        if (eventTeamDeliveryService) {
-          await runTask("Event Team delivery outbox", () => eventTeamDeliveryService.processDue());
-        }
       }
       await runTask("Managed Message Scheduled Publish", () =>
         managedMessageService.processScheduledDrafts(),
       );
-      await runTask("Operational Incident retention", () =>
-        operationalIncidentService.purgeResolved(Date.now() - 30 * 24 * 60 * 60 * 1000, 100),
-      );
-      if (options.stores.adminFeedback?.purgeExpired) {
-        await runTask("Admin feedback retention", () =>
-          options.stores.adminFeedback!.purgeExpired(Date.now() - 180 * 24 * 60 * 60 * 1000, 100),
+      await runTask("Operational Incident retention", async () => {
+        await operationalIncidentService.purgeResolved(
+          Date.now() - OPERATIONAL_INCIDENT_RESOLVED_RETENTION_MS,
+          100,
         );
-      }
-      if (clanService) {
-        await runTask("Clan lifecycle processing", () =>
-          clanService.processScheduledLifecycle({
-            limit: 100,
-            isGuildSuspended: (guildId) => guildServicePolicy.isGuildSuspended(guildId),
-          }),
+        // Legacy `observed` spam rows on long-lived open incidents are pruned
+        // even though the incident itself is not resolved yet.
+        await operationalIncidentService.purgeObservedEventsBefore(
+          Date.now() - OPERATIONAL_INCIDENT_OBSERVED_EVENT_RETENTION_MS,
+          1_000,
         );
-        await runTask("Clan history retention purge", () => clanService.purgeExpiredHistory(100));
-      }
-      if (features.suggestions) {
-        await runTask("Suggestion Digest delivery", () => suggestionService.processDueDigests());
-      }
+      });
       if (options.stores.configurationRevisions?.purgeExpired) {
         await runTask("Configuration revision retention purge", () =>
           options.stores.configurationRevisions!.purgeExpired!({
@@ -623,7 +509,7 @@ export async function readGuildIdFromRequest(
   if (queryGuildId) return queryGuildId;
 
   const adminGuildMatch =
-    /^\/admin\/(?!api(?:\/|$)|global(?:\/|$)|login(?:\/|$)|billing(?:\/|$)|profile(?:\/|$)|gateway(?:\/|$)|workspaces(?:\/|$))([^/]+)/.exec(
+    /^\/admin\/(?!api(?:\/|$)|global(?:\/|$)|login(?:\/|$)|billing(?:\/|$)|profile(?:\/|$)|gateway(?:\/|$))([^/]+)/.exec(
       url.pathname,
     );
   if (adminGuildMatch?.[1]) return decodeURIComponent(adminGuildMatch[1]);
@@ -659,11 +545,6 @@ export async function runScheduledTask(
     }
   }
 }
-
-type CustomerWorkspaceAuthorizationResolver = (
-  request: Request,
-  authorization: AdminAccessRequirement,
-) => Promise<AuthorizationResult>;
 
 async function listCustomerGuildAdminGuildIds(
   request: Request,
@@ -796,229 +677,4 @@ async function hasCustomerGuildAdminAccess(
   } catch {
     return false;
   }
-}
-
-interface WorkspaceAdminApiOptions {
-  customerAuth: CustomerAuth;
-  workspaceStore: WorkspaceStore;
-  guildDiscoveryService?: GuildDiscoveryService;
-  resolveAuthorization: CustomerWorkspaceAuthorizationResolver;
-  canCreateGuildLink(request: Request, guildId: string): Promise<boolean>;
-}
-
-function workspaceGuildLinkDeniedResponse(): Response {
-  return Response.json({ error: "Forbidden" }, { status: 403 });
-}
-
-function createWorkspaceAdminApi(options: WorkspaceAdminApiOptions) {
-  return {
-    async listWorkspaces(request: Request) {
-      const session = await readCustomerSession(request, options.customerAuth);
-      if (!session) {
-        return { workspaces: [] };
-      }
-
-      const organizations = await listCustomerOrganizations(options.customerAuth, request);
-      return {
-        workspaces: organizations
-          .map((organization): WorkspaceSummary | null => {
-            const role = normalizeWorkspaceRole(organization.role);
-            if (!role) return null;
-            return {
-              id: organization.id,
-              name: organization.name,
-              slug: organization.slug,
-              role,
-            };
-          })
-          .filter((workspace): workspace is WorkspaceSummary => Boolean(workspace)),
-      };
-    },
-    async listWorkspaceGuilds(request: Request, workspaceId: string) {
-      const authorization = await options.resolveAuthorization(request, {
-        mode: "read",
-      });
-      if (!authorization.ok) {
-        return authorization.response;
-      }
-      return {
-        workspaceId,
-        guilds: await options.workspaceStore.listGuildsForWorkspace(workspaceId),
-      };
-    },
-    async linkGuild(
-      request: Request,
-      body: { workspaceId: string; guildId: string },
-    ): Promise<Response> {
-      const authorization = await options.resolveAuthorization(request, {
-        mode: "write",
-        guildId: null,
-      });
-      if (!authorization.ok) return authorization.response;
-      if (authorization.membership.workspaceId !== body.workspaceId) {
-        return Response.json({ error: "Workspace access is required." }, { status: 403 });
-      }
-      if (!options.guildDiscoveryService) {
-        return workspaceGuildLinkDeniedResponse();
-      }
-
-      try {
-        const eligibleGuilds = await options.guildDiscoveryService.discoverGuildsForUser(
-          authorization.session.user.id,
-          authorization.session.user.discordUserId,
-          true,
-          { requireFreshBotGuilds: true },
-        );
-        if (!eligibleGuilds.some((guild) => guild.guildId === body.guildId)) {
-          return workspaceGuildLinkDeniedResponse();
-        }
-        // Preserve existing grants; creating a new one must respect the owner's HAF policy.
-        if (
-          !(await options.workspaceStore.isGuildLinkedToWorkspace(
-            body.workspaceId,
-            body.guildId,
-          )) &&
-          !(await options.canCreateGuildLink(request, body.guildId))
-        ) {
-          return workspaceGuildLinkDeniedResponse();
-        }
-      } catch {
-        return workspaceGuildLinkDeniedResponse();
-      }
-
-      try {
-        await options.workspaceStore.linkGuildToWorkspace({
-          workspaceId: body.workspaceId,
-          guildId: body.guildId,
-          linkedByUserId: authorization.session.user.id,
-          linkedAtMs: Date.now(),
-        });
-      } catch (error) {
-        if (error instanceof WorkspaceGuildAlreadyLinkedError) {
-          return workspaceGuildLinkDeniedResponse();
-        }
-        throw error;
-      }
-      return Response.json({ ok: true });
-    },
-    async unlinkGuild(
-      request: Request,
-      body: { workspaceId: string; guildId: string },
-    ): Promise<Response> {
-      const authorization = await options.resolveAuthorization(request, {
-        mode: "write",
-        guildId: body.guildId,
-      });
-      if (!authorization.ok) return authorization.response;
-      if (authorization.membership.workspaceId !== body.workspaceId) {
-        return Response.json({ error: "Workspace access is required." }, { status: 403 });
-      }
-      await options.workspaceStore.unlinkGuildFromWorkspace({
-        workspaceId: body.workspaceId,
-        guildId: body.guildId,
-        unlinkedByUserId: authorization.session.user.id,
-        unlinkedAtMs: Date.now(),
-      });
-      return Response.json({ ok: true });
-    },
-  };
-}
-
-function createMembershipResolver(
-  request: Request,
-  customerAuth: CustomerAuth | undefined,
-  activeOrganizationId: string | null,
-): WorkspaceMembershipResolver {
-  return async ({ workspaceId, userId }) => {
-    if (!customerAuth) return null;
-
-    if (activeOrganizationId !== workspaceId) {
-      try {
-        await customerAuth.api.setActiveOrganization({
-          headers: request.headers,
-          body: { organizationId: workspaceId },
-        });
-      } catch (error) {
-        if (error instanceof APIError) return null;
-        throw error;
-      }
-    }
-
-    const member = await customerAuth.api.getActiveMember({ headers: request.headers });
-    if (!member || member.userId !== userId || member.organizationId !== workspaceId) {
-      return null;
-    }
-    const role = normalizeWorkspaceRole(member.role);
-    return role ? { workspaceId, userId, role } : null;
-  };
-}
-
-async function listCustomerOrganizations(
-  customerAuth: CustomerAuth,
-  request: Request,
-): Promise<Array<{ id: string; name: string; slug: string; role: unknown }>> {
-  const api = customerAuth.api as typeof customerAuth.api & {
-    listOrganizations?: (input: { headers: Headers }) => Promise<unknown>;
-  };
-  const result: unknown = api.listOrganizations
-    ? await api.listOrganizations({ headers: request.headers })
-    : [];
-  const rawOrganizations: unknown[] = Array.isArray(result)
-    ? result
-    : isRecord(result) && Array.isArray(result.organizations)
-      ? result.organizations
-      : [];
-  const organizations = rawOrganizations.flatMap((organization: unknown) => {
-    if (!isRecord(organization)) return [];
-    const id = asString(organization.id);
-    const name = asString(organization.name);
-    const slug = asString(organization.slug);
-    if (!id || !name || !slug) return [];
-    return [{ id, name, slug, role: organization.role }];
-  });
-  return Promise.all(
-    organizations.map(async (organization) => {
-      const member = await customerAuth.api.getActiveMemberRole({
-        headers: request.headers,
-        query: { organizationId: organization.id },
-      });
-      return { ...organization, role: member?.role };
-    }),
-  );
-}
-
-async function readWorkspaceIdForAuthorization(request: Request, url: URL): Promise<string | null> {
-  const queryWorkspaceId = url.searchParams.get("workspaceId");
-  if (queryWorkspaceId) {
-    return queryWorkspaceId;
-  }
-  if (request.method === "GET" || request.method === "HEAD") {
-    return null;
-  }
-
-  try {
-    const body = await request.clone().json();
-    return isRecord(body) && typeof body.workspaceId === "string" && body.workspaceId.length > 0
-      ? body.workspaceId
-      : null;
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      return null;
-    }
-    if (error instanceof TypeError) {
-      return null;
-    }
-    throw error;
-  }
-}
-
-function normalizeWorkspaceRole(role: unknown): WorkspaceRole | null {
-  if (role === "member") {
-    return "viewer";
-  }
-  return role === "owner" || role === "admin" || role === "viewer" ? role : null;
-}
-
-function asString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }

@@ -35,12 +35,10 @@ export async function deliverTicketRecovery(
                 { deleteChannel: deleteResource, deleteStaffThread: deleteResource },
                 envelope.recovery,
               )
-            : envelope.kind === "close-cleanup"
-              ? await lifecycle.resumeCloseCleanup(
-                  { deleteChannel: deleteResource, deleteStaffThread: deleteResource },
-                  envelope.recovery,
-                )
-              : await lifecycle.resumeTemplateReplyCompletion(envelope.recovery);
+            : await lifecycle.resumeCloseCleanup(
+                { deleteChannel: deleteResource, deleteStaffThread: deleteResource },
+                envelope.recovery,
+              );
       return result.ok
         ? { status: "complete" }
         : { status: "retry", reasonCode: "ticket_recovery_incomplete", delaySeconds: 60 };
@@ -92,16 +90,6 @@ function parseTicketRecoveryEnvelope(body: unknown): TicketRecoveryEnvelope | nu
           "ticket-channel",
         ].includes(String(step)),
       )
-    ) {
-      return null;
-    }
-    return body as unknown as TicketRecoveryEnvelope;
-  }
-  if (body.kind === "template-reply-completion") {
-    if (
-      !hasStrings(recovery, "interactionId", "botMessageId") ||
-      !isRecord(recovery.ticket) ||
-      !isRecord(recovery.template)
     ) {
       return null;
     }

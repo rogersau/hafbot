@@ -43,22 +43,14 @@ test("getDiscordSignInCallbackUrl keeps safe dashboard paths and rejects externa
 test("admin overview and guild directory refresh paths bypass cached Discord lookups", () => {
   assert.equal(buildAdminOverviewApiPath(false), "/admin/api/overview");
   assert.equal(buildAdminOverviewApiPath(true), "/admin/api/overview?refresh=1");
-  assert.equal(
-    buildAdminOverviewApiPath(true, "workspace-1"),
-    "/admin/api/overview?workspaceId=workspace-1&refresh=1",
-  );
   assert.equal(buildAdminGuildDirectoryApiPath(false), "/admin/api/guilds");
   assert.equal(buildAdminGuildDirectoryApiPath(true), "/admin/api/guilds?refresh=1");
-  assert.equal(
-    buildAdminGuildDirectoryApiPath(true, "workspace-1"),
-    "/admin/api/guilds?workspaceId=workspace-1&refresh=1",
-  );
 });
 
-test("guild admin role path preserves workspace and guild ids", () => {
+test("guild admin role path preserves the guild id", () => {
   assert.equal(
-    buildGuildAdminRoleApiPath("guild 1", "workspace-1"),
-    "/admin/api/guild-rbac/admin-role?guildId=guild+1&workspaceId=workspace-1",
+    buildGuildAdminRoleApiPath("guild 1"),
+    "/admin/api/guild-rbac/admin-role?guildId=guild+1",
   );
 });
 
@@ -68,7 +60,6 @@ test("admin guild overview and guild-scoped feature routes are dashboard routes"
   assert.equal(isAdminDashboardPath("/admin/guild-1/tickets"), true);
   assert.equal(normalizeAdminDashboardPath("/admin/guild-1/tickets"), "/admin/guild-1/tickets");
   assert.equal(isAdminDashboardPath("/admin/guild-1/player-link"), true);
-  assert.equal(isAdminDashboardPath("/admin/guild-1/clans"), true);
   assert.equal(
     normalizeAdminDashboardPath("/admin/guild-1/player-link"),
     "/admin/guild-1/player-link",
@@ -98,37 +89,25 @@ test("admin billing route is a dashboard route", () => {
   assert.equal(normalizeAdminDashboardPath("/admin/billing"), "/admin/billing");
 });
 
-test("dashboard href preserves workspace and guild ids", () => {
+test("dashboard href preserves the guild id", () => {
+  assert.equal(buildAdminDashboardHref("/admin/blocklist", "guild-1"), "/admin/guild-1/blocklist");
+  assert.equal(buildAdminDashboardHref("/admin/audit-log", "guild-1"), "/admin/guild-1/audit-log");
   assert.equal(
-    buildAdminDashboardHref("/admin/blocklist", "workspace-1", "guild-1"),
-    "/admin/guild-1/blocklist?workspaceId=workspace-1",
+    buildAdminDashboardHref("/admin/image-rules", "guild-1"),
+    "/admin/guild-1/image-rules",
   );
   assert.equal(
-    buildAdminDashboardHref("/admin/audit-log", "workspace-1", "guild-1"),
-    "/admin/guild-1/audit-log?workspaceId=workspace-1",
+    buildAdminDashboardHref("/admin/automation", "guild-1"),
+    "/admin/guild-1/automation",
   );
-  assert.equal(
-    buildAdminDashboardHref("/admin/image-rules", "workspace-1", "guild-1"),
-    "/admin/guild-1/image-rules?workspaceId=workspace-1",
-  );
-  assert.equal(
-    buildAdminDashboardHref("/admin/wardogs-community", "workspace-1", "guild-1"),
-    "/admin/guild-1/wardogs-community?workspaceId=workspace-1",
-  );
-  assert.equal(buildAdminDashboardHref("/admin/guild-1", "", "guild-2"), "/admin/guild-2");
-  assert.equal(
-    buildAdminDashboardHref("/admin/tickets", "workspace-1", ""),
-    "/admin?workspaceId=workspace-1",
-  );
+  assert.equal(buildAdminDashboardHref("/admin/guild-1", "guild-2"), "/admin/guild-2");
+  assert.equal(buildAdminDashboardHref("/admin/tickets", ""), "/admin");
 });
 
 test("every guild-scoped dashboard route builds a guild-scoped href", () => {
   for (const path of ADMIN_GUILD_DASHBOARD_PATHS) {
     const section = path.slice("/admin/".length);
-    assert.equal(
-      buildAdminDashboardHref(path, "workspace-1", "guild-1"),
-      `/admin/guild-1/${section}?workspaceId=workspace-1`,
-    );
+    assert.equal(buildAdminDashboardHref(path, "guild-1"), `/admin/guild-1/${section}`);
     assert.equal(isAdminDashboardPath(`/admin/guild-1/${section}`), true);
   }
 });
@@ -161,7 +140,7 @@ test("commerce route state selects a supported tab and defaults to offerings", (
 
 test("buildCommerceTabHref preserves existing route search", () => {
   assert.equal(
-    buildCommerceTabHref("/admin/guild-1/commerce?workspaceId=workspace-1#support", "support"),
-    "/admin/guild-1/commerce?workspaceId=workspace-1&tab=support",
+    buildCommerceTabHref("/admin/guild-1/commerce?guildId=guild-1#support", "support"),
+    "/admin/guild-1/commerce?guildId=guild-1&tab=support",
   );
 });

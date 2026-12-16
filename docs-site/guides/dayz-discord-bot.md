@@ -15,11 +15,10 @@ Help staff connect a Discord member to a game account, handle a player report pr
 
 [Player Link](/features/player-link) connects a Discord member to a game-platform identity that staff can look up during a report, appeal or dispute.
 
-| Platform    | Link method                     | Important limit                                                           |
-| ----------- | ------------------------------- | ------------------------------------------------------------------------- |
-| Steam       | Steam sign-in through OpenID    | Identifies the authenticated Steam account; it is not an anti-cheat check |
-| Xbox        | Microsoft/Xbox sign-in flow     | Identifies the account returned by that flow                              |
-| PlayStation | Member supplies a PSN Online ID | Self-reported; HAF does not verify control of the PSN account             |
+| Platform | Link method                  | Important limit                                                           |
+| -------- | ---------------------------- | ------------------------------------------------------------------------- |
+| Steam    | Steam sign-in through OpenID | Identifies the authenticated Steam account; it is not an anti-cheat check |
+| Xbox     | Microsoft/Xbox sign-in flow  | Identifies the account returned by that flow                              |
 
 Manual staff links are administrative records, not proof that the member completed platform sign-in. Free supports up to **100 links combined across supported platforms**, not 100 per platform.
 
@@ -43,23 +42,17 @@ For staff who need a separate record of a sensitive Discord message, [Evidence V
 
 Evidence Vault is a separate staff action, not an automatic archive of every Ticket. Records do not automatically expire, and its customer workflow does not include record deletion or bulk export. Read its access and privacy-request limitations before using it for sensitive records; test only with harmless content.
 
-## Recognise players who help populate the server
-
-[Server Levels](/features/server-levels) is a paid beta for DayZ communities using CFTools Hephaistos. It awards Server XP for confirmed attendance and gives higher scoring rates during quieter occupancy periods. It requires Steam Player Link and supports up to five configured DayZ servers per Discord server.
-
-This is not generic Discord chat XP or a guarantee of increased player numbers. Read the provider requirements, scoring limits and no-backfill behaviour before enabling it.
-
 ## What this setup does not do
 
 This guide covers Discord community administration. It does not set up a killfeed, remote game-server administration, in-game ban synchronisation or anti-cheat detection. Keep existing specialist tools for those requirements unless you have separately verified a supported HAF integration for your exact setup.
 
-Account linking is not a guarantee that a player is trustworthy. PlayStation IDs and manual links have the assurance limits described above.
+Account linking is not a guarantee that a player is trustworthy. Manual links have the assurance limits described above.
 
 ## Start small; upgrade for a specific need
 
 A Free pilot can combine 100 platform links, one support panel and one Ticket type. It also includes LFG and Marketplace, with a shared **100 MB managed-storage allowance per Discord server**. Paid plans raise the storage allowance to **1 GB per assigned Discord server** and remove the relevant Free quantity limits.
 
-Premium covers **one Discord server**. Premium Plus covers **up to three Discord servers** and can use **one shared white-label bot identity** across the assigned servers. These are Discord-server assignments, not a promise about how many DayZ game servers an integration supports.
+Premium covers **one Discord server**. Premium Plus covers **up to three Discord servers**. These are Discord-server assignments, not a promise about how many DayZ game servers an integration supports.
 
 Use [Compare Plans](/plans) and the [current HAF website](https://hafbot.xyz/) for current standard subscription prices when choosing a subscription.
 

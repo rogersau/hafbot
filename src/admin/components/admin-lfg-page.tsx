@@ -35,12 +35,10 @@ interface LfgResource {
 }
 
 export function AdminLfgPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: LfgLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -53,7 +51,6 @@ export function AdminLfgPage({
       description="Configure looking-for-group noticeboards, server choices, and active post management."
       readinessFeature="lfg"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -66,7 +63,6 @@ export function AdminLfgPage({
       ) : (
         <LfgEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -78,13 +74,11 @@ export function AdminLfgPage({
 
 function LfgEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: LfgLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -112,7 +106,7 @@ function LfgEditor({
     }
   }
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   function discardChanges() {
     if (!savedConfig) return;
@@ -137,9 +131,7 @@ function LfgEditor({
     api.setError(null);
     setSaving(true);
     try {
-      await createAdminLoaderClient().postJson("/admin/api/lfg/config", resource.config, {
-        workspaceId: selectedWorkspaceId,
-      });
+      await createAdminLoaderClient().postJson("/admin/api/lfg/config", resource.config, {});
       setSavedConfig(resource.config);
       toast.success(NOTICEBOARD_SAVE_SUCCESS_MESSAGE);
       setSaved(true);
@@ -171,7 +163,6 @@ function LfgEditor({
         "/admin/api/lfg/disable",
         {},
         {
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
         },
       );
@@ -231,7 +222,7 @@ function LfgEditor({
           postId: post.id,
           closedByUserId: "admin-dashboard",
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       toast.success(`Closed LFG post ${post.id}.`);
       await reconcile("LFG post close");
@@ -313,7 +304,6 @@ function LfgEditor({
               }
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "lfg",
                 dependencyKey: "notice_channel",
                 label: "noticeboard channel",
@@ -343,7 +333,6 @@ function LfgEditor({
               placeholder="Optional LFG alerts role"
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "lfg",
                 dependencyKey: "notification_role",
                 label: "notification role",
@@ -374,7 +363,6 @@ function LfgEditor({
             resource.config.counterVoiceChannelId ||
             resource.config.approvalFlowEnabled ||
             resource.config.approvalAuditChannelId ||
-            resource.config.approvalVoiceCategoryId ||
             resource.config.expiryDurationHours !== 24 ||
             resource.config.expiryAction !== "close",
           )}
@@ -383,7 +371,7 @@ function LfgEditor({
             Advanced automation
             <span className="ml-2 text-xs font-normal text-muted-foreground">
               {resource.config.approvalFlowEnabled
-                ? "Approval required · private rooms enabled"
+                ? "Approval required"
                 : "Counters, approvals, expiry and audit"}
             </span>
           </summary>
@@ -410,7 +398,6 @@ function LfgEditor({
                 placeholder="Optional LFG counter channel"
                 creation={{
                   guildId: selectedGuildId,
-                  workspaceId: selectedWorkspaceId,
                   surfaceKey: "lfg",
                   dependencyKey: "counter_voice_channel",
                   label: "counter voice channel",
@@ -443,7 +430,7 @@ function LfgEditor({
             <FormField
               label="Approval flow"
               htmlFor="lfg-approval-flow-enabled"
-              hint="Require the LFG post owner to approve someone before a private voice room is shared."
+              hint="Require the LFG post owner to approve someone before they are accepted into the group."
             >
               <label className="flex min-h-10 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm">
                 <Checkbox
@@ -459,14 +446,14 @@ function LfgEditor({
                     })
                   }
                 />
-                Require poster approval before sharing a private voice room
+                Require poster approval before someone is accepted
               </label>
             </FormField>
             {resource.config.approvalFlowEnabled ? (
               <FormField
                 label="LFG audit channel"
                 htmlFor="lfg-approval-audit-channel"
-                hint="Optional channel where LFG approvals and private room actions are logged."
+                hint="Optional channel where LFG applications and approval decisions are logged."
               >
                 <ChannelSelect
                   allowClear
@@ -485,42 +472,10 @@ function LfgEditor({
                   placeholder="Optional LFG audit channel"
                   creation={{
                     guildId: selectedGuildId,
-                    workspaceId: selectedWorkspaceId,
                     surfaceKey: "lfg",
                     dependencyKey: "approval_audit_channel",
                     label: "audit channel",
                     recommendedName: "lfg-approvals",
-                  }}
-                />
-              </FormField>
-            ) : null}
-            {resource.config.approvalFlowEnabled ? (
-              <FormField
-                label="Private voice category"
-                htmlFor="lfg-approval-voice-category"
-                hint="Category where the bot creates temporary private voice rooms."
-              >
-                <ChannelSelect
-                  id="lfg-approval-voice-category"
-                  channels={resources?.categories ?? []}
-                  value={resource.config.approvalVoiceCategoryId ?? ""}
-                  onChange={(value) =>
-                    setResource({
-                      ...resource,
-                      config: {
-                        ...resource.config,
-                        approvalVoiceCategoryId: value || null,
-                      },
-                    })
-                  }
-                  placeholder="Category for private rooms"
-                  creation={{
-                    guildId: selectedGuildId,
-                    workspaceId: selectedWorkspaceId,
-                    surfaceKey: "lfg",
-                    dependencyKey: "approval_voice_category",
-                    label: "voice category",
-                    recommendedName: "LFG Voice",
                   }}
                 />
               </FormField>

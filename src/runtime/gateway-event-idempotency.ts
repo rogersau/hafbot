@@ -371,4 +371,9 @@ import {
 } from "./queue-delivery";
 
 export const GATEWAY_EVENT_OPERATION_LEASE_MS = 2 * 60 * 1_000;
-export const GATEWAY_EVENT_RECEIPT_RETENTION_MS = 14 * 24 * 60 * 60 * 1_000;
+/**
+ * Completed/terminal Gateway Event receipts are idempotency records for jobs
+ * that settle within minutes; 24 hours covers redelivery and retry windows
+ * without letting high-throughput event traffic grow the table for weeks.
+ */
+export const GATEWAY_EVENT_RECEIPT_RETENTION_MS = 24 * 60 * 60 * 1_000;

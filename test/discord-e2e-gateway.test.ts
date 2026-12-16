@@ -77,7 +77,6 @@ test("Gateway message moderation uses tester views for creates and partial updat
     GATEWAY_EVENT_QUEUE: { send: async () => {}, sendBatch: async () => {} },
     STAGING_MODE: "true",
     DISABLE_BLOCKLIST: "true",
-    DISABLE_SUGGESTIONS: "true",
   } satisfies Env;
   const e2eEnv = { ...env, discordE2eActors: actors() };
   const event = (sequence: number, data: unknown, type = "MESSAGE_CREATE") =>
@@ -176,7 +175,6 @@ test("the Gateway grants and removes a tester bot's reaction role only in the E2
     GATEWAY_EVENT_QUEUE: { send: async () => {}, sendBatch: async () => {} },
     STAGING_MODE: "true",
     DISABLE_BLOCKLIST: "true",
-    DISABLE_SUGGESTIONS: "true",
   } satisfies Env;
   const event = (sequence: number) =>
     gatewayEnvelope({

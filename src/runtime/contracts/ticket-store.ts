@@ -3,7 +3,6 @@ import type {
   TicketPanelConfig,
   TicketParticipant,
   TicketParticipantEvent,
-  TicketTemplateReply,
 } from "../../types";
 
 export interface ClosedTicketInstancesPage {
@@ -172,11 +171,4 @@ export interface TicketStore {
     staffMessageId: string;
   }): Promise<void>;
   cleanupStaffMessages(body: { guildId: string; ticketChannelId: string }): Promise<void>;
-  claimTicketTemplateReply(reply: TicketTemplateReply): Promise<boolean>;
-  completeTicketTemplateReply(body: { interactionId: string; botMessageId: string }): Promise<void>;
-  releaseTicketTemplateReply(interactionId: string): Promise<void>;
-  listTicketTemplateReplies(
-    guildId: string,
-    ticketChannelId: string,
-  ): Promise<TicketTemplateReply[]>;
 }

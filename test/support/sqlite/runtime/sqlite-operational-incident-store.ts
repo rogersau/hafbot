@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { operationalIncidentTables } from "../db/operational-incident-tables";
 const { operationalIncidentEvents, operationalIncidents } = operationalIncidentTables();
 import type {
@@ -129,17 +129,22 @@ export function createSqliteOperationalIncidentStore(
         .get();
       if (!updated) throw new Error("Operational incident update did not return a row.");
 
-      await insertEvent(db, operationalIncidentEvents, {
-        incidentId: updated.id,
-        guildId: updated.guildId,
-        eventType: reopened ? "reopened" : severityChanged ? "severity_changed" : "observed",
-        observationId: input.observationId,
-        reasonCode: input.key.condition,
-        safeArgs: input.safeArgs,
-        correlationId: input.correlationId,
-        actorUserId: null,
-        createdAtMs: input.observedAtMs,
-      });
+      // Only genuine state transitions earn a history row (see the PostgreSQL
+      // store): repeated observations of an already-open incident at the same
+      // severity update the incident row without an `observed` event.
+      if (reopened || severityChanged) {
+        await insertEvent(db, operationalIncidentEvents, {
+          incidentId: updated.id,
+          guildId: updated.guildId,
+          eventType: reopened ? "reopened" : "severity_changed",
+          observationId: input.observationId,
+          reasonCode: input.key.condition,
+          safeArgs: input.safeArgs,
+          correlationId: input.correlationId,
+          actorUserId: null,
+          createdAtMs: input.observedAtMs,
+        });
+      }
       return rowToIncident(updated);
     },
 
@@ -265,6 +270,32 @@ export function createSqliteOperationalIncidentStore(
           .run();
         await db.delete(operationalIncidents).where(eq(operationalIncidents.id, id)).run();
       }
+      return rows.length;
+    },
+
+    async purgeObservedEventsBefore(beforeMs, limit = 1_000) {
+      const rows = await db
+        .select({ id: operationalIncidentEvents.id })
+        .from(operationalIncidentEvents)
+        .where(
+          and(
+            eq(operationalIncidentEvents.eventType, "observed"),
+            lt(operationalIncidentEvents.createdAtMs, beforeMs),
+          ),
+        )
+        .orderBy(asc(operationalIncidentEvents.createdAtMs))
+        .limit(Math.min(Math.max(limit, 1), 5_000))
+        .all();
+      if (rows.length === 0) return 0;
+      await db
+        .delete(operationalIncidentEvents)
+        .where(
+          inArray(
+            operationalIncidentEvents.id,
+            rows.map((row) => row.id),
+          ),
+        )
+        .run();
       return rows.length;
     },
   };

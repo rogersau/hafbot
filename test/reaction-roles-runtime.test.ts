@@ -95,7 +95,7 @@ test("malformed ticket protection fails deliberately for invalid wrappers and ro
   }
 });
 
-test("reaction-role API publishes through Discord, enforces guild/workspace access, and honors the feature switch", async (t) => {
+test("reaction-role API publishes through Discord, enforces guild access, and honors the feature switch", async (t) => {
   const f = createProductionRuntimeStores();
   t.after(f.close);
   await f.stores.tickets!.upsertTicketPanelConfig(ticketPanel());
@@ -145,12 +145,8 @@ test("reaction-role API publishes through Discord, enforces guild/workspace acce
   const routes = createReactionRolesAdminRoutes({
     stores: f.stores,
     services: composeTestServices(f.stores),
-    discordBotToken: "unused-standard-token",
-    discordBotUserId: "unused-standard-bot",
-    resolveGuildBotIdentity: async (guildId) => {
-      assert.equal(guildId, "100");
-      return { token: "test-token", userId: "900" };
-    },
+    discordBotToken: "test-token",
+    discordBotUserId: "900",
     adminAccess: allowAllAdminAccess,
   });
   const options = {
@@ -165,10 +161,10 @@ test("reaction-role API publishes through Discord, enforces guild/workspace acce
         ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
         : {}),
     });
-  const scope = { guildId: "100", workspaceId: "workspace-1" };
+  const scope = { guildId: "100" };
   const resourcesResponse = await dispatchAdminRoute(
     routes,
-    request("/resources?guildId=100&workspaceId=workspace-1", "GET"),
+    request("/resources?guildId=100", "GET"),
     options,
   );
   assert.equal(resourcesResponse?.status, 200);
@@ -232,24 +228,20 @@ test("reaction-role API publishes through Discord, enforces guild/workspace acce
   const deniedOptions = {
     ...options,
     adminAccess: {
-      authorize: async (
-        _request: Request,
-        access: { guildId?: string | null; workspaceId?: string | null },
-      ) => {
+      authorize: async (_request: Request, access: { guildId?: string | null }) => {
         assert.equal(access.guildId, "100");
-        assert.equal(access.workspaceId, "wrong-workspace");
         return {
           ok: false as const,
-          error: { _tag: "Forbidden" as const, message: "Guild is not linked to this workspace." },
+          error: { _tag: "Forbidden" as const, message: "Forbidden" },
         };
       },
     },
   };
   for (const [path, method, body] of [
-    ["?guildId=100&workspaceId=wrong-workspace", "GET", undefined],
-    ["/resources?guildId=100&workspaceId=wrong-workspace", "GET", undefined],
-    ["/publish", "POST", { guildId: "100", workspaceId: "wrong-workspace" }],
-    ["", "DELETE", { guildId: "100", workspaceId: "wrong-workspace" }],
+    ["?guildId=100", "GET", undefined],
+    ["/resources?guildId=100", "GET", undefined],
+    ["/publish", "POST", { guildId: "100" }],
+    ["", "DELETE", { guildId: "100" }],
   ] as const)
     assert.equal(
       (await dispatchAdminRoute(routes, request(path, method, body), deniedOptions))?.status,
@@ -303,12 +295,12 @@ test("Discord reaction lookup checks the exact member across normal and super re
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
     calls.push(url);
-    assert.equal(new Headers(init?.headers).get("authorization"), "Bot white-label-token");
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bot test-token");
     assert.equal(url.searchParams.get("after"), "799");
     assert.equal(url.searchParams.get("limit"), "1");
     return Response.json(url.searchParams.get("type") === "1" ? [{ id: "800" }] : [{ id: "801" }]);
   };
-  const discord = createDiscordReactionRoleOperations("white-label-token");
+  const discord = createDiscordReactionRoleOperations("test-token");
   assert.equal(await discord.hasReaction("200", "500", "game:123", "800"), true);
   assert.equal(calls.length, 2);
   assert.match(calls[0].pathname, /game%3A123/);
@@ -403,7 +395,6 @@ test("ticket-panel storage allows publication and queued grant/removal after a r
     DISCORD_PUBLIC_KEY: "test-public-key",
     GATEWAY_SESSION_DO: {} as Env["GATEWAY_SESSION_DO"],
     GATEWAY_EVENT_QUEUE: { send: async () => {}, sendBatch: async () => {} },
-    DISABLE_SUGGESTIONS: "true",
     DISABLE_BLOCKLIST: "true",
   } satisfies Env;
   const service = new ReactionRoleService(
@@ -461,29 +452,23 @@ test("ticket-panel storage allows publication and queued grant/removal after a r
 test("the Gateway handler forwards event receipt time before reconciling a resumed panel", async (t) => {
   const f = createProductionRuntimeStores();
   t.after(f.close);
-  const seedLease = { token: "seed", nowMs: Date.now() };
-  await f.stores.reactionRoles!.claimLease("100", seedLease.token, seedLease.nowMs);
-  await f.stores.reactionRoles!.savePanel(
-    {
-      ...settings,
-      guildId: "100",
-      id: "panel",
-      botUserId: "900",
-      messageId: "500",
-      enabled: true,
-      updatedAtMs: 3000,
-      activatedAtMs: 3000,
-      publishedOptions: settings.options,
-    },
-    seedLease,
-  );
-  await f.stores.reactionRoles!.releaseLease("100", seedLease.token);
-  const leaseClaims: string[] = [];
+  await f.stores.reactionRoles!.savePanel({
+    ...settings,
+    guildId: "100",
+    id: "panel",
+    botUserId: "900",
+    messageId: "500",
+    enabled: true,
+    updatedAtMs: 3000,
+    activatedAtMs: 3000,
+    publishedOptions: settings.options,
+  });
+  const panelReads: string[] = [];
   const fetchedMembers: string[] = [];
   const reactionRoles = withStoreOverrides(f.stores.reactionRoles!, {
-    async claimLease(guildId: string, token: string, nowMs: number) {
-      leaseClaims.push(guildId);
-      return f.stores.reactionRoles!.claimLease(guildId, token, nowMs);
+    async readPanel(guildId: string, panelId?: string) {
+      panelReads.push(guildId);
+      return f.stores.reactionRoles!.readPanel(guildId, panelId);
     },
   });
   const capabilities = {
@@ -523,7 +508,7 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
   };
   await reactionRoleGatewayHandler.handle(capabilities, envelope);
 
-  assert.deepEqual(leaseClaims, [], "an event received before activation must not reconcile");
+  assert.deepEqual(panelReads, [], "an event received before activation must not reconcile");
   assert.deepEqual(fetchedMembers, []);
 
   await reactionRoleGatewayHandler.handle(capabilities, {
@@ -532,6 +517,6 @@ test("the Gateway handler forwards event receipt time before reconciling a resum
     receivedAtMs: 3500,
   });
 
-  assert.deepEqual(leaseClaims, ["100"], "an event received after activation reconciles");
+  assert.deepEqual(panelReads, ["100"], "an event received after activation reconciles");
   assert.deepEqual(fetchedMembers, ["800"]);
 });

@@ -7,7 +7,7 @@ description: "Run Discord event signups with HAF Bot's paid Events feature. Conf
 Events are scheduled community activities with Discord signups. Use Signup Groups for squads, raid roles, teams, volunteer shifts, vendor slots, or any other roster shape.
 
 ::: warning Paid feature
-Events require Premium or Premium Plus. Saved Events, templates, signups, and reminder settings remain stored but inactive if the server returns to Free.
+Events require Premium or Premium Plus. Saved Events, signups, and reminder settings remain stored but inactive if the server returns to Free.
 :::
 
 ## Create an Event
@@ -16,7 +16,7 @@ Create or choose the Discord channel where the Event will be posted, then open *
 
 ![Events dashboard with event details and scheduling areas numbered](/images/generated/admin-events.png)
 
-1. **Create an event** — enter new details or start from a saved template.
+1. **Create an event** — enter new Event details.
 2. **Event title** — the name members see in Discord.
 3. **Schedule and signups** — start, end, signup cutoff, and Signup Groups.
 4. **Create event** — saves the Event when the required fields are valid.
@@ -32,10 +32,6 @@ To create your first Event:
 7. Save the draft or publish it when ready.
 
 Discord displays Event timestamps in each member's local timezone.
-
-## Templates
-
-An Event Template preloads reusable details such as Signup Groups and reminders. Applying a template copies those settings into the Event draft. Editing the template later does not silently change an existing Event.
 
 ## Publishing and Editing
 
@@ -109,23 +105,9 @@ The current **Not signed up** option also posts an unmentioned public reminder. 
 
 Reminder timing is set as a number of minutes before the Event start. Each configured reminder is sent once.
 
-## Recurring Events
+## Event Teams
 
-Select a saved, published Event with a valid end time, then use **Recurring Events** to choose **Every day** or **Every week**. Optionally set a final start time. Leave it empty to continue until staff stop the series.
-
-The series copies that Event's saved title, description, channel, Signup Groups, team settings, and reminders by value. Each occurrence receives a new Event identity and starts with empty signups, teams, memberships, and reminder history. A template or individual Event edited later does not change the series.
-
-HAF publishes the next occurrence after the preceding Event has ended and completed its role and thread cleanup. Each Event's duration must be shorter than the repeat interval. This prevents the previous occurrence from removing signup access that belongs to the next one. The existing Events lifecycle and signup rules apply to every occurrence.
-
-Before preparing the next occurrence, HAF confirms removal of the preceding Event's signup roles and thread membership. Confirmed member departure or already-absent roles and thread membership count as completed cleanup. Permission, ownership, network or unrecognised provider failures block the series as **Needs review**, even if the preceding Event is already ended, cancelled or archived. Inspect and resolve the old access before starting a new series from a reviewed published Event.
-
-The repeat interval is a fixed UTC day or week. Discord displays local timestamps, but a local start time can shift when daylight-saving offsets change. The final start time is inclusive: no occurrence with a later start is created.
-
-**Stop series** prevents future occurrence creation. Events already created, their signups, and their lifecycle remain unchanged. Cancelling one occurrence does not stop the series; use the separate series control. To change the cadence or frozen settings, stop the old series and start from a new published Event.
-
-While paid access is inactive, HAF retains the series and stops creating occurrences. On recovery it skips missed starts and creates only a future occurrence. It does not replay old signups or reminders.
-
-If publication has an ambiguous result, the series becomes **Needs review** and HAF does not automatically post again. Inspect the generated Event and its Discord channel, resolve any partial publication, then start a new series from a reviewed published Event. Existing occurrence records are retained for staff review.
+A team Event requires a fixed team size between 2 and 50 and single-choice Signup Groups. Members keep their normal Signup Group, and organizers build teams manually in the dashboard: create a team for a signed-up captain, assign signed-up participants to teams, and use the confirmed override actions to rename a team, remove a member, transfer captaincy, or disband a team. Members can leave a team themselves, and the dashboard can export the roster as CSV with each participant's team and readiness.
 
 ## Lifecycle
 
@@ -142,8 +124,7 @@ Events without an end time remain Live until an organizer cancels them.
 
 ## Current Limitations
 
-- Recurrence supports fixed daily and weekly UTC intervals. Custom calendars and automatic daylight-saving adjustments are not supported.
-- Proxy signup is not part of the member flow. Captain-managed Event Team controls are listed in the [command reference](/commands#events-and-event-teams).
+- Proxy signup, team invitations, join requests, bulk team formation, recurring Events, and Event Templates are not supported. Event Teams are assigned manually by organizers; members can create a team for themselves and leave a team from Discord. See the [command reference](/commands#events-and-event-teams).
 - The **Not signed up** reminder currently behaves like an unmentioned public reminder rather than identifying non-signups.
 
 Use **Setup check** after saving to inspect saved publish channels and optional thread permissions. It does not publish an Event or submit a signup.

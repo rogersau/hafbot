@@ -10,9 +10,14 @@ import {
   createGatewayEventOperationRunner,
   deriveGatewayEventKey,
   deriveGatewayOperationNonce,
+  GATEWAY_EVENT_RECEIPT_RETENTION_MS,
 } from "../src/runtime/gateway-event-idempotency";
 import { createGatewayEventOperationStore } from "./support/sqlite-gateway-operation-store";
 import { SqliteD1Database } from "./support/sqlite-d1-database";
+
+test("Gateway Event receipts are retained for 24 hours, not weeks", () => {
+  assert.equal(GATEWAY_EVENT_RECEIPT_RETENTION_MS, 24 * 60 * 60 * 1_000);
+});
 
 test("Gateway Event operations allow one concurrent lease and suppress completed duplicates", async () => {
   const database = new SqliteD1Database();
@@ -173,7 +178,7 @@ test("Gateway Event fallback keys are deterministic and identity-scoped", () => 
       gatewayEnvelope({
         type: "MESSAGE_CREATE",
         data: { id: "message-1", guild_id: "guild-1" },
-        botIdentityId: "white-label:guild-1",
+        botIdentityId: "secondary:guild-1",
       }),
     ),
   );

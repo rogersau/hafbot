@@ -1,7 +1,6 @@
 import { DEFAULT_COMMERCE_ACCENT_COLOR, defaultCommerceBranding } from "../commerce/branding";
 import { listGuildRoles } from "../discord/guilds";
 import { fetchGuildMember } from "../discord/members";
-import { createBanAppealPublicEndpoints } from "../moderation-appeals/routes";
 import { browserPrivacySignalEnabled, createInsertionId } from "../product-analytics";
 import { createAuthRoutes } from "../routes/auth-routes";
 import { createCommerceBuyerEndpoints } from "../routes/commerce-buyer-routes";
@@ -13,7 +12,7 @@ import { report } from "../routes/public-analytics";
 import { createPublicEndpoints, type PublicRouteOptions } from "../routes/public-routes";
 import { getCachedGuildSummary } from "../runtime/admin-discord-cache";
 import type { RuntimeAppOptions } from "../runtime/app-types";
-import { readCustomerSession, type CustomerSession } from "../runtime/auth/customer-session";
+import type { CustomerSession } from "../runtime/auth/customer-session";
 import { DiscordPaidRoleAdapter } from "../runtime/commerce/discord-paid-role-adapter";
 import type { FeatureFlags } from "../runtime/features";
 import { handleInteractionRequest } from "../runtime/interaction-handler";
@@ -48,14 +47,6 @@ export function createPublicRuntimeEndpoints(
       tagline: configured?.tagline ?? fallback.tagline,
     };
   };
-  const banAppealRoutes =
-    options.banAppealServiceForGuild && options.publicUrl
-      ? createBanAppealPublicEndpoints({
-          serviceForGuild: options.banAppealServiceForGuild,
-          readCustomerSession: (request) => readCustomerSession(request, options.customerAuth),
-          publicBaseUrl: options.publicUrl,
-        })
-      : undefined;
   const publicRoutes = createPublicRuntimeResponses({
     selfHostedSite: options.selfHostedSite,
     microsoftApplicationId: options.xboxOAuthClientId,
@@ -74,7 +65,6 @@ export function createPublicRuntimeEndpoints(
     banCaseService,
     productAnalytics: options.productAnalytics,
     waitUntil: options.waitUntil,
-    serverLevelIngressHandler: options.serverLevelIngressHandler,
   });
   const steamLinkRoutes = features.steamLink
     ? createPlatformLinkEndpoints({
@@ -169,8 +159,6 @@ export function createPublicRuntimeEndpoints(
   const interactionRoutes = createInteractionRoutes({
     selfHostedSite: options.selfHostedSite,
     communityTools: options.communityTools,
-    wardogsCommunity: options.wardogsCommunity,
-    reputationServiceForGuild: options.reputationServiceForGuild,
     discordPublicKey: options.discordPublicKey,
     discordBotToken: options.discordBotToken,
     hafAdminGuildId: options.hafAdminGuildId,
@@ -184,7 +172,6 @@ export function createPublicRuntimeEndpoints(
     services,
     handleInteractionRequest,
     features,
-    workspaceStore: options.workspaceStore,
     waitUntil: options.waitUntil,
     componentIdSigner: options.componentIdSigner,
   });
@@ -192,11 +179,6 @@ export function createPublicRuntimeEndpoints(
   return {
     ...publicRoutes,
     auth: respond(authRoutes),
-    banAppealPage: respond(banAppealRoutes?.banAppealPage),
-    banAppealScript: respond(banAppealRoutes?.banAppealScript),
-    banAppealScriptMethodNotAllowed: respond(banAppealRoutes?.banAppealScriptMethodNotAllowed),
-    banAppealMethodNotAllowed: respond(banAppealRoutes?.banAppealMethodNotAllowed),
-    banAppealSubmission: respond(banAppealRoutes?.banAppealSubmission),
     billingStripeWebhook: respond(options.billingWebhookHandler),
     commerceBuyerMethodNotAllowed: respond(commerceBuyerRoutes?.methodNotAllowed),
     commerceCheckout: respond(commerceBuyerRoutes?.commerceCheckout),
@@ -215,8 +197,6 @@ export function createPublicRuntimeEndpoints(
     memberVerificationMethodNotAllowed: respond(memberVerificationRoutes?.methodNotAllowed),
     steamLinkStart: respond(steamLinkRoutes?.start),
     steamLinkCallback: respond(steamLinkRoutes?.callback),
-    wardogsTrackerStart: respond(options.wardogsCommunity?.connect?.start),
-    wardogsTrackerCallback: respond(options.wardogsCommunity?.connect?.callback),
     xboxLinkStart: respond(xboxLinkRoutes?.start),
     xboxLinkCallback: respond(xboxLinkRoutes?.callback),
   };
@@ -228,7 +208,6 @@ export function createPublicRuntimeResponses(options: PublicRouteOptions) {
     ...endpoints,
     evidenceImage: respond(endpoints.evidenceImage),
     managedMedia: respond(endpoints.managedMedia),
-    serverLevelIngress: respond(endpoints.serverLevelIngress),
     transcript: respond(endpoints.transcript),
     transcriptMedia: respond(endpoints.transcriptMedia),
   };

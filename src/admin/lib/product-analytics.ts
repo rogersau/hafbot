@@ -10,12 +10,10 @@ export type DashboardAnalyticsFeature =
   | "tickets"
   | "lfg"
   | "member_verification"
-  | "player_link"
-  | "server_levels";
+  | "player_link";
 
 export async function reportDashboardMilestone(input: {
   guildId: string;
-  workspaceId?: string;
   action: DashboardMilestoneAction;
   feature?: DashboardAnalyticsFeature;
 }): Promise<void> {
@@ -24,7 +22,6 @@ export async function reportDashboardMilestone(input: {
   await crossCuttingClient.createProductAnalyticsEvent({
     event: "milestone",
     guildId: input.guildId,
-    workspaceId: input.workspaceId || undefined,
     action: input.action,
     feature: input.feature,
   });

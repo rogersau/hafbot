@@ -10,7 +10,6 @@ export interface OperationalEvent {
   message: string;
   cause?: unknown;
   guildId?: string;
-  workspaceId?: string;
   operation?: string;
   environment?: string;
   correlationId?: string;
@@ -73,7 +72,6 @@ export function reportOperationalEvent(event: OperationalEvent): void {
       message: safeMessage,
       ...(safeCause !== undefined ? { cause: safeCause } : {}),
       ...(event.guildId ? { guildId: truncateId(event.guildId) } : {}),
-      ...(event.workspaceId ? { workspaceId: truncateId(event.workspaceId) } : {}),
       ...(event.operation ? { operation: truncate(event.operation, 160) } : {}),
       ...(event.environment ? { environment: truncate(event.environment, 64) } : {}),
       ...(event.correlationId ? { correlationId: truncateId(event.correlationId) } : {}),
@@ -92,7 +90,6 @@ export function reportOperationalEvent(event: OperationalEvent): void {
       scope.setTag("event_code", code);
       scope.setTag("severity", severity);
       if (event.guildId) scope.setTag("guild_id", truncateId(event.guildId));
-      if (event.workspaceId) scope.setTag("workspace_id", truncateId(event.workspaceId));
       if (event.operation) scope.setTag("operation", truncate(event.operation, 160));
       if (event.environment) scope.setTag("environment", truncate(event.environment, 64));
       if (event.correlationId) scope.setTag("correlation_id", truncateId(event.correlationId));

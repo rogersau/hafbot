@@ -120,7 +120,6 @@ function classifyTest(file) {
 }
 
 const INTEGRATION_TESTS = new Set([
-  "test/community-feed-transport.test.ts",
   "test/admin-api-community-tools.test.ts",
   "test/reaction-roles.test.ts",
   "test/reaction-roles-runtime.test.ts",

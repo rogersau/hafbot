@@ -1,3 +1,5 @@
+import { decodeBase64Url, encodeBase64Url, hmacSha256, timingSafeEqual } from "./crypto-utils";
+
 const PURPOSE = "hafbot:evidence-media:v1";
 const MAX_FUTURE_SECONDS = 15 * 60;
 const CLOCK_SKEW_SECONDS = 30;
@@ -33,18 +35,9 @@ export function createEvidenceMediaCapability(
 ): EvidenceMediaCapability {
   if (!secret.trim()) throw new Error("EVIDENCE_MEDIA_SIGNING_SECRET must be configured");
   const now = options.now ?? (() => Date.now());
-  const keyPromise = crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
 
-  async function signature(input: string): Promise<Uint8Array> {
-    return new Uint8Array(
-      await crypto.subtle.sign("HMAC", await keyPromise, new TextEncoder().encode(input)),
-    );
+  function signature(input: string): Uint8Array {
+    return hmacSha256(secret, input);
   }
 
   return {
@@ -54,7 +47,7 @@ export function createEvidenceMediaCapability(
       validateClaimPart(claims.imageId);
       const expiresAtSeconds = Math.trunc(claims.expiresAtSeconds);
       const input = canonicalInput({ ...claims, expiresAtSeconds });
-      return `v1.${expiresAtSeconds}.${base64url(await signature(input))}`;
+      return `v1.${expiresAtSeconds}.${encodeBase64Url(signature(input))}`;
     },
 
     async verify(token, expected) {
@@ -70,11 +63,11 @@ export function createEvidenceMediaCapability(
         return { ok: false, reason: "future_expiry" };
       let supplied: Uint8Array;
       try {
-        supplied = fromBase64url(parts[2] ?? "");
+        supplied = decodeBase64Url(parts[2] ?? "");
       } catch {
         return { ok: false, reason: "malformed" };
       }
-      const wanted = await signature(canonicalInput({ ...expected, expiresAtSeconds }));
+      const wanted = signature(canonicalInput({ ...expected, expiresAtSeconds }));
       if (!timingSafeEqual(wanted, supplied)) return { ok: false, reason: "invalid_signature" };
       return { ok: true, expiresAtSeconds };
     },
@@ -102,26 +95,4 @@ function containsControlCharacter(value: string): boolean {
     const code = character.charCodeAt(0);
     return code <= 31 || code === 127;
   });
-}
-
-function base64url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function fromBase64url(value: string): Uint8Array {
-  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("invalid base64url");
-  const padded = value
-    .replace(/-/g, "+")
-    .replace(/_/g, "/")
-    .padEnd(Math.ceil(value.length / 4) * 4, "=");
-  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
-}
-
-function timingSafeEqual(left: Uint8Array, right: Uint8Array): boolean {
-  if (left.byteLength !== right.byteLength) return false;
-  let difference = 0;
-  for (let index = 0; index < left.byteLength; index += 1) difference |= left[index] ^ right[index];
-  return difference === 0;
 }

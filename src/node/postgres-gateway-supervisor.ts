@@ -656,7 +656,7 @@ function readDuration(value: number, name: string, maximum: number): number {
 }
 
 function validateIdentity(identity: GatewayIdentityConfig): void {
-  if (!/^(standard|white-label:[A-Za-z0-9_-]{1,128})$/.test(identity.identityId)) {
+  if (identity.identityId !== "standard") {
     throw new Error(`Invalid Gateway identity: ${identity.identityId}.`);
   }
   if (!identity.botUserId || !identity.token) {

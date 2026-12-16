@@ -300,7 +300,7 @@ export async function handleSteamManualLinkCommand(
 
   return Response.json(
     buildEphemeralMessage(
-      `Manually linked <@${targetUser}> to SteamID64: ${steamId64}\nProfile: https://steamcommunity.com/profiles/${steamId64}${needsFollowUp ? "\nThe link was saved, but follow-up processing is incomplete. Ask a server admin to check Server Levels, the linked role, and the audit log." : ""}`,
+      `Manually linked <@${targetUser}> to SteamID64: ${steamId64}\nProfile: https://steamcommunity.com/profiles/${steamId64}${needsFollowUp ? "\nThe link was saved, but follow-up processing is incomplete. Ask a server admin to check the linked role and the audit log." : ""}`,
     ),
   );
 }

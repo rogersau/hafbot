@@ -79,8 +79,8 @@ export function LandingHomePage({
               </ul>
             </div>
 
-            <figure className="workspace-preview">
-              <div className="workspace-panel">
+            <figure className="dashboard-preview">
+              <div className="dashboard-panel">
                 <h2>Tickets in Discord</h2>
                 {discordScreenshot ? (
                   <img src={discordScreenshot} alt="HAF ticket workflow in Discord" />
@@ -93,7 +93,7 @@ export function LandingHomePage({
                   </p>
                 )}
               </div>
-              <div className="workspace-panel">
+              <div className="dashboard-panel">
                 <h2>Tickets in the staff dashboard</h2>
                 {dashboardScreenshot && (
                   <a

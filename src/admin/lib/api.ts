@@ -62,13 +62,8 @@ export function formatHeartbeatInterval(intervalMs: number | null): string {
   return `${Math.round(intervalMs / 1000)}s`;
 }
 
-export function buildWorkspaceGuildPath(
-  path: string,
-  workspaceId: string,
-  guildId: string,
-): string {
+export function buildGuildPath(path: string, guildId: string): string {
   const params = new URLSearchParams({ guildId });
-  if (workspaceId.trim()) params.set("workspaceId", workspaceId.trim());
   return `${path}?${params.toString()}`;
 }
 

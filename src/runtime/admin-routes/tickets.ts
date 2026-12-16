@@ -482,9 +482,8 @@ function ticketPanelFailureResponse(
 function normalizeTicketPanelConfig(
   body: z.input<typeof ticketPanelConfigSchema>,
 ): TicketPanelConfig {
-  const { workspaceId: _workspaceId, ...rest } = body;
   return {
-    ...rest,
+    ...body,
     panelEmoji: body.panelEmoji ?? null,
     panelTitle: body.panelTitle ?? null,
     panelDescription: body.panelDescription ?? null,
@@ -512,16 +511,14 @@ async function readConfiguredTicketLinkPlatforms(
   options: AdminRoutesOptions,
   guildId: string,
 ): Promise<TicketLinkPlatform[]> {
-  const [steam, xbox, playstation] = await Promise.all([
+  const [steam, xbox] = await Promise.all([
     options.stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
     options.stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
-    options.stores.platformLink.readPlatformLinkConfig(guildId, "playstation"),
   ]);
 
   return [
     ...(steam?.linkedRoleId ? ["steam" as const] : []),
     ...(xbox?.linkedRoleId ? ["xbox" as const] : []),
-    ...(playstation?.linkedRoleId ? ["playstation" as const] : []),
   ];
 }
 

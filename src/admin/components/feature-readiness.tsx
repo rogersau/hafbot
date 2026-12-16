@@ -18,19 +18,15 @@ type ReadinessState =
 export function FeatureReadiness({
   feature,
   selectedGuildId,
-  selectedWorkspaceId,
   hasUnsavedChanges = false,
 }: {
   feature: AdminPermissionFeature;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   hasUnsavedChanges?: boolean;
 }) {
   const guildId = selectedGuildId.trim();
-  const workspaceId = selectedWorkspaceId.trim();
   async function load(refresh = false) {
     const params = new URLSearchParams({ guildId });
-    if (workspaceId) params.set("workspaceId", workspaceId);
     if (refresh) params.set("refresh", "1");
     const diagnostics = await readJsonOrThrow<AdminPermissionDiagnosticsResponse>(
       `/admin/api/permissions/diagnostics?${params.toString()}`,
@@ -40,7 +36,7 @@ export function FeatureReadiness({
   }
 
   const { read, data, loading, error } = useAdminRead(
-    guildId ? JSON.stringify(["feature-readiness", workspaceId, guildId]) : null,
+    guildId ? JSON.stringify(["feature-readiness", guildId]) : null,
     load,
   );
   const state: ReadinessState = loading
@@ -50,7 +46,7 @@ export function FeatureReadiness({
       : { kind: "ready", checks: data?.[feature] ?? [] };
 
   if (!guildId) return null;
-  const troubleshootingHref = buildFeatureTroubleshootingHref(feature, workspaceId, guildId);
+  const troubleshootingHref = buildFeatureTroubleshootingHref(feature, guildId);
   const summary = summarizeFeatureReadiness(state, hasUnsavedChanges);
 
   if (shouldHideFeatureReadiness(state, hasUnsavedChanges)) return null;
@@ -92,14 +88,9 @@ export function shouldHideFeatureReadiness(
 
 export function buildFeatureTroubleshootingHref(
   feature: AdminPermissionFeature,
-  workspaceId: string,
   guildId: string,
 ): string {
-  return `${buildAdminDashboardHref(
-    "/admin/troubleshooting",
-    workspaceId,
-    guildId,
-  )}#feature-${feature}`;
+  return `${buildAdminDashboardHref("/admin/troubleshooting", guildId)}#feature-${feature}`;
 }
 
 export function summarizeFeatureReadiness(

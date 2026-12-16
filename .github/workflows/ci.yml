@@ -65,6 +65,8 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Admin bundle budgets
+        run: pnpm admin:bundle-report && pnpm admin:bundle-check
       - name: Run test suites
         run: node scripts/run-public-tests.mjs --prebuilt --prebuilt-tests
 

@@ -82,14 +82,14 @@ export async function handleLfgComponentInteraction(
     return Response.json(buildEphemeralMessage("Unsupported LFG interaction."));
   }
 
-  if (["create", "create-clan", "server", "server-clan", "toggle-alerts"].includes(parsed.action)) {
+  if (["create", "server", "toggle-alerts"].includes(parsed.action)) {
     const availability = await service.getConfig(guildId);
     if (!availability.noticeChannelId || availability.enabled === false) {
       return Response.json(buildEphemeralMessage("LFG is disabled in this server."));
     }
   }
 
-  if (parsed.action === "create" || parsed.action === "create-clan") {
+  if (parsed.action === "create") {
     try {
       const activePost = await stores.lfg.readActiveLfgPostByOwner(guildId, userId);
       if (activePost) {
@@ -112,12 +112,7 @@ export async function handleLfgComponentInteraction(
           ),
         );
       }
-      return Response.json(
-        buildLfgServerResponse(
-          await service.getConfig(guildId),
-          parsed.action === "create-clan" ? "clan" : "public",
-        ),
-      );
+      return Response.json(buildLfgServerResponse(await service.getConfig(guildId)));
     } catch (error) {
       rethrowDiscordRateLimit(error);
       console.error("Failed to start LFG post", error);
@@ -147,14 +142,8 @@ export async function handleLfgComponentInteraction(
     }
   }
 
-  if (parsed.action === "server" || parsed.action === "server-clan") {
-    return Response.json(
-      buildLfgPostModal(
-        parsed.serverId,
-        { serverId: parsed.serverId },
-        { scope: parsed.action === "server-clan" ? "clan" : "public" },
-      ),
-    );
+  if (parsed.action === "server") {
+    return Response.json(buildLfgPostModal(parsed.serverId, { serverId: parsed.serverId }));
   }
 
   if (parsed.action === "edit") {
@@ -347,7 +336,6 @@ export async function handleLfgModalSubmitInteraction(
   if (
     !parsed ||
     (parsed.action !== "modal" &&
-      parsed.action !== "modal-clan" &&
       parsed.action !== "edit-modal" &&
       parsed.action !== "apply-modal") ||
     typeof interaction.guild_id !== "string"
@@ -362,7 +350,7 @@ export async function handleLfgModalSubmitInteraction(
 
   const fields = parseInteractionModalFieldValues(interaction);
   try {
-    if (parsed.action === "modal" || parsed.action === "modal-clan") {
+    if (parsed.action === "modal") {
       const post = await service.createPost({
         guildId: interaction.guild_id,
         channelId,
@@ -372,7 +360,6 @@ export async function handleLfgModalSubmitInteraction(
         whenPlay: fields.when_play ?? "",
         lookingFor: fields.looking_for ?? "",
         extraInfo: fields.extra_info ?? "",
-        scope: parsed.action === "modal-clan" ? "clan" : "public",
       });
       return Response.json(buildEphemeralMessage("LFG post created." + lfgPostLink(post)));
     }
@@ -403,7 +390,7 @@ export async function handleLfgModalSubmitInteraction(
     });
     return Response.json(buildEphemeralMessage("LFG post updated."));
   } catch (error) {
-    if (parsed.action === "modal" || parsed.action === "modal-clan") {
+    if (parsed.action === "modal") {
       const existing = await stores.lfg.readActiveLfgPostByOwner(interaction.guild_id, userId);
       if (existing?.messageId) {
         return Response.json(

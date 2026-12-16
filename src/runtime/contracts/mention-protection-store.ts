@@ -12,6 +12,10 @@ export interface MentionProtectionStore {
   upsertConfig(config: MentionProtectionConfig): Promise<void>;
   deleteConfig(guildId: string): Promise<void>;
   clearBurstWindow(guildId: string): Promise<void>;
+  /**
+   * Burst events are kept in a bounded in-memory sliding window for the
+   * lifetime of the store instance; they are not persisted.
+   */
   recordBurstMessage(input: {
     guildId: string;
     userId: string;

@@ -103,7 +103,7 @@ const mutations = new Map([
 
 /**
  * Fictional, single-Guild API model for compiled-SPA QA, not a backend emulator.
- * `responses` replaces individual GET fixtures. Workspace role does not imply
+ * `responses` replaces individual GET fixtures. Fixture roles do not imply
  * Guild Admin or billing authority. Use explicit failures for denied requests.
  * `failures` entries: { method, path, status, json?, times? }.
  * `faults.dropWrites` is a negative control: acknowledge selected mutations but
@@ -158,17 +158,11 @@ export function createApi({
     entitlement.tier = tier;
     entitlement.limits = {
       ...entitlement.limits,
-      clansMax: tier === "free" ? 5 : 25,
-      clanMembersMax: tier === "free" ? 25 : null,
-      clanOfficersMax: 5,
       r2MaxBytes: 1024 * 1024 * 1024,
       ...(tier === "free" ? freeLimits : {}),
     };
     entitlement.r2Usage.maxBytes = entitlement.limits.r2MaxBytes;
     state[`${root}/guild-overview`].tier = tier;
-    state[`${root}/workspaces`].workspaces = state[`${root}/workspaces`].workspaces.map(
-      (workspace) => ({ ...workspace, role: role === "member" ? "viewer" : "owner" }),
-    );
     for (const path of [paths.blocklist, paths.limits, paths.lfg]) {
       state[path].guildId ??= "docs-guild";
     }
@@ -288,7 +282,6 @@ const freeLimits = {
   ticketsMaxTypesPerPanel: 1,
   platformLinkMaxLinks: 100,
   managedMessagesMax: 3,
-  messageTemplatesMax: 3,
   evidenceVaultMaxRecords: 30,
   r2MaxBytes: 100 * 1024 * 1024,
   paidFeatures: false,
@@ -339,10 +332,6 @@ function syncBillingCheckout(state, body) {
 
 function refreshCommerceSeller(state, body) {
   requireGuild(body);
-  requireValue(
-    body.workspaceId === undefined || body.workspaceId === "docs-workspace",
-    "Unknown fictional workspace",
-  );
   const commerce = state[paths.commerce];
   requireValue(commerce.sellerProfile && commerce.dashboard?.seller, "Expected a connected seller");
   commerce.sellerProfile.lifecycleState = "active";
@@ -377,9 +366,7 @@ function channelFilter(body) {
 function updateBlocklist(state, body) {
   requireGuild(body);
   requireValue(
-    Object.keys(body).every((key) =>
-      ["guildId", "workspaceId", "action", "emoji", "emojis"].includes(key),
-    ),
+    Object.keys(body).every((key) => ["guildId", "action", "emoji", "emojis"].includes(key)),
     "Unknown blocklist mutation field",
   );
   requireValue(["add", "remove"].includes(body.action), "Invalid blocklist action");
@@ -529,7 +516,6 @@ function updateLfg(state, body) {
     "counterDisplayFormat",
     "approvalFlowEnabled",
     "approvalAuditChannelId",
-    "approvalVoiceCategoryId",
     "expiryAction",
     "expiryDurationHours",
     "serverOptions",
@@ -542,7 +528,6 @@ function updateLfg(state, body) {
     "notificationRoleId",
     "counterVoiceChannelId",
     "approvalAuditChannelId",
-    "approvalVoiceCategoryId",
   ]) {
     const value = body[field] ?? null;
     requireNullableString(value, field);

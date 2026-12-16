@@ -63,7 +63,6 @@ export function getMissingDiscordResourceWarning(
 
 export interface ResourceCreationProps {
   guildId: string;
-  workspaceId?: string;
   surfaceKey: string;
   dependencyKey: string;
   label: string;
@@ -464,9 +463,7 @@ interface CreatedResourceState {
 }
 
 function resourceCreationScope(creation: ResourceCreationProps | undefined): string {
-  return creation
-    ? `${creation.workspaceId ?? ""}:${creation.guildId}:${creation.surfaceKey}:${creation.dependencyKey}`
-    : "";
+  return creation ? `${creation.guildId}:${creation.surfaceKey}:${creation.dependencyKey}` : "";
 }
 
 function ResourceCreationDialog({
@@ -513,7 +510,7 @@ function ResourceCreationDialog({
           accessRoleIds: creation.accessRoleIds ?? [],
           accessChannelIds: creation.accessChannelIds ?? [],
         },
-        { workspaceId: creation.workspaceId },
+        {},
       );
       send({
         type: "preview-created",
@@ -549,7 +546,7 @@ function ResourceCreationDialog({
           accessRoleIds: workflow.accessRoleIds,
           accessChannelIds: workflow.accessChannelIds,
         },
-        { workspaceId: creation.workspaceId },
+        {},
       );
       if (result.run.status !== "completed" || !result.resource) {
         throw new Error(result.run.failureMessage ?? "Discord resource creation did not complete.");

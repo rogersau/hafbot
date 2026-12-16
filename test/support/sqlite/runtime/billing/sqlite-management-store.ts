@@ -16,15 +16,4 @@ export class SqliteBillingManagementStore implements BillingManagementStore {
       .first<{ count: number }>();
     return row?.count ?? 0;
   }
-  async hasWhiteLabelObligation(ownerId: string): Promise<boolean> {
-    const row = await this.database
-      .prepare(
-        `SELECT 1 AS present FROM billing_guild_assignments a
-       JOIN white_label_bots w ON w.guild_id = a.guild_id
-       WHERE a.owner_id = ? AND w.status != 'decommissioned' LIMIT 1`,
-      )
-      .bind(ownerId)
-      .first<{ present: number }>();
-    return row?.present === 1;
-  }
 }

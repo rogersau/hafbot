@@ -5,7 +5,10 @@ import {
   createPostgresDatabaseCapabilityFromEnvironment,
   type PostgresDatabaseCapability,
 } from "../src/runtime/postgres/postgres-capability";
-import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
+import {
+  createPostgresJobQueue,
+  POSTGRES_JOB_RETENTION_MS,
+} from "../src/runtime/postgres/postgres-job-queue";
 import { createPostgresJobWorker } from "../src/runtime/postgres/postgres-job-worker";
 import { createPostgresLeaseStore } from "../src/runtime/postgres/postgres-lease-store";
 import { resetPostgresTestDatabase } from "./support/postgres";
@@ -13,6 +16,10 @@ import { createPostgresScheduler } from "../src/runtime/postgres/postgres-schedu
 import { createPostgresQueueBinding } from "../src/runtime/postgres/postgres-queue-binding";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
+
+test("finished PostgreSQL jobs are retained for three days, not weeks", () => {
+  assert.equal(POSTGRES_JOB_RETENTION_MS, 3 * 24 * 60 * 60 * 1_000);
+});
 
 test("PostgreSQL background loops reject lease timing that cannot renew safely", () => {
   assert.throws(

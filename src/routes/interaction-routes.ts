@@ -12,7 +12,6 @@ import type {
 } from "../runtime/app-types";
 import type { FeatureFlags } from "../runtime/features";
 import type { InteractionServices } from "../runtime/handler-services";
-import type { WorkspaceStore } from "../runtime/workspace-store";
 import type { InteractionHandlerOptions } from "../runtime/interaction-handler";
 import type { ComponentIdSigner } from "../security/component-id-signer";
 
@@ -20,9 +19,6 @@ export type InteractionRouteServices = InteractionServices;
 
 export interface InteractionRouteOptions {
   communityTools?: import("../community-tools/service").CommunityToolsService;
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../reputation/service").ReputationService>;
   discordPublicKey: string;
   discordBotToken: string;
   selfHostedSite?: RuntimeAppOptions["selfHostedSite"];
@@ -34,10 +30,8 @@ export interface InteractionRouteOptions {
   ticketTranscriptBlobs?: TicketTranscriptBlobStore;
   ticketTranscriptCapabilities?: TicketTranscriptCapabilityAccess;
   evidenceVaultBlobs?: EvidenceVaultBlobStore;
-  wardogsCommunity?: RuntimeAppOptions["wardogsCommunity"];
   services: InteractionRouteServices;
   features?: FeatureFlags;
-  workspaceStore?: WorkspaceStore;
   waitUntil?: (promise: Promise<unknown>) => void;
   componentIdSigner?: ComponentIdSigner;
   handleInteractionRequest: (

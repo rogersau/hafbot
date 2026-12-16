@@ -39,7 +39,7 @@ export function createPlatformLinkEndpoints(options: PlatformLinkRouteOptions) {
         500,
         "Account linked; follow-up needed",
         `Your ${displayName} account was saved, but we could not finish the follow-up steps.`,
-        "Return to Discord and check /playlink. If a linked role or Server Levels is missing, ask a server administrator to check it.",
+        "Return to Discord and check /playlink. If a linked role is missing, ask a server administrator to check it.",
       );
 
     try {

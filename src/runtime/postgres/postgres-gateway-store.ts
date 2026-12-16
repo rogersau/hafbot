@@ -49,8 +49,14 @@ export interface PostgresGatewayStateStore {
   }): Promise<number>;
 }
 
-const MESSAGE_AUDIT_CONTEXT_RETENTION_MS = 30 * 24 * 60 * 60_000;
-const MESSAGE_AUDIT_CONTEXT_MAX_ROWS = 100_000;
+/**
+ * Message audit context is a short-lived cache used to enrich near-term
+ * MESSAGE_UPDATE / MESSAGE_DELETE dispatches, so a week is ample. The
+ * per-identity cap keeps a busy identity from growing the table without bound
+ * between hourly cleanup runs.
+ */
+export const MESSAGE_AUDIT_CONTEXT_RETENTION_MS = 7 * 24 * 60 * 60_000;
+export const MESSAGE_AUDIT_CONTEXT_MAX_ROWS = 10_000;
 
 export class GatewayLeaseLostError extends Error {
   constructor(identityId: string) {
@@ -59,9 +65,23 @@ export class GatewayLeaseLostError extends Error {
   }
 }
 
+export interface PostgresGatewayStateStoreOptions {
+  /**
+   * Called after the dispatch transaction commits when the caller can deliver
+   * the envelope in-process (single-process `HAF_ROLE=all` mode) instead of
+   * round-tripping through the `gateway-events` jobs queue. Resolving means
+   * the envelope was accepted for direct delivery (delivery may continue in
+   * the background); rejecting/throwing before acceptance makes the store
+   * fall back to `jobs.enqueue`. When omitted, every handled dispatch is
+   * enqueued inside the same transaction as before.
+   */
+  dispatchEnvelopeDirectly?: (envelope: GatewayEventEnvelope) => Promise<void>;
+}
+
 export function createPostgresGatewayStateStore(
   database: PostgresDatabaseCapability,
   jobs: PostgresJobQueue,
+  options: PostgresGatewayStateStoreOptions = {},
 ): PostgresGatewayStateStore {
   return {
     async read(identityId) {
@@ -146,7 +166,7 @@ export function createPostgresGatewayStateStore(
         assertIdentifier(ready.resumeGatewayUrl, "resumeGatewayUrl");
       }
       const now = new Date(input.nowMs ?? Date.now());
-      return database.transaction(async (transaction) => {
+      const envelope = await database.transaction(async (transaction) => {
         await requireLease(transaction, input.lease, now);
         const updated = ready
           ? await transaction.execute(
@@ -205,18 +225,40 @@ export function createPostgresGatewayStateStore(
         if (input.type === "VOICE_STATE_UPDATE") {
           envelope.emptiedVoiceChannelId = context.emptiedVoiceChannelId;
         }
-        await jobs.enqueue(
-          {
+        // Without a direct dispatcher the enqueue stays inside this
+        // transaction, so sequence/context commits and job acceptance remain
+        // atomic. With one, delivery happens after commit (below) and this
+        // transaction only owns the fenced progress/context writes.
+        if (!options.dispatchEnvelopeDirectly) {
+          await jobs.enqueue(
+            {
+              queueName: "gateway-events",
+              dedupeKey: envelope.eventKey,
+              payload: envelope,
+              maxAttempts: 4,
+              availableAt: now,
+            },
+            transaction,
+          );
+        }
+        return envelope;
+      });
+      if (envelope && options.dispatchEnvelopeDirectly) {
+        try {
+          await options.dispatchEnvelopeDirectly(envelope);
+        } catch {
+          // Direct dispatch was unavailable before accepting the envelope;
+          // fall back to the durable queue for this event.
+          await jobs.enqueue({
             queueName: "gateway-events",
             dedupeKey: envelope.eventKey,
             payload: envelope,
             maxAttempts: 4,
             availableAt: now,
-          },
-          transaction,
-        );
-        return envelope;
-      });
+          });
+        }
+      }
+      return envelope;
     },
 
     async cleanupMessageAuditContext(input = {}) {
@@ -234,32 +276,43 @@ export function createPostgresGatewayStateStore(
         1_000_000,
       );
       const batchSize = readBoundedInteger(input.batchSize ?? 1_000, "batchSize", 1, 10_000);
-      const expired = await database.execute(
-        `DELETE FROM gateway_message_audit_context
-          WHERE ctid IN (
-            SELECT ctid FROM gateway_message_audit_context
-             WHERE updated_at < $1
-             ORDER BY updated_at
-             LIMIT $2
-          )`,
-        [new Date(now.getTime() - retentionMs), batchSize],
-      );
-      const overflow = await database.execute(
-        `DELETE FROM gateway_message_audit_context
-          WHERE ctid IN (
-            SELECT ctid FROM (
-              SELECT ctid,
-                     ROW_NUMBER() OVER (
-                       PARTITION BY identity_id ORDER BY updated_at DESC, message_id DESC
-                     ) AS row_number
-                FROM gateway_message_audit_context
-            ) ranked
-            WHERE row_number > $1
-            LIMIT $2
-          )`,
-        [maxRows, batchSize],
-      );
-      return expired + overflow;
+      // Loop bounded batches until drained: a single batch per hourly run let
+      // expired rows accumulate whenever inflow outpaced one batch. Each
+      // DELETE stays small so pruning never locks the table for long.
+      let deleted = 0;
+      for (;;) {
+        const expired = await database.execute(
+          `DELETE FROM gateway_message_audit_context
+            WHERE ctid IN (
+              SELECT ctid FROM gateway_message_audit_context
+               WHERE updated_at < $1
+               ORDER BY updated_at
+               LIMIT $2
+            )`,
+          [new Date(now.getTime() - retentionMs), batchSize],
+        );
+        deleted += expired;
+        if (expired < batchSize) break;
+      }
+      for (;;) {
+        const overflow = await database.execute(
+          `DELETE FROM gateway_message_audit_context
+            WHERE ctid IN (
+              SELECT ctid FROM (
+                SELECT ctid,
+                       ROW_NUMBER() OVER (
+                         PARTITION BY identity_id ORDER BY updated_at DESC, message_id DESC
+                       ) AS row_number
+                  FROM gateway_message_audit_context
+              ) ranked
+              WHERE row_number > $1
+              LIMIT $2
+            )`,
+          [maxRows, batchSize],
+        );
+        deleted += overflow;
+        if (overflow < batchSize) return deleted;
+      }
     },
   };
 }

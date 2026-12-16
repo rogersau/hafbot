@@ -13,9 +13,6 @@ const UNMODELLED_READ_TABLES = new Set([
   "known_guilds",
   "product_analytics_preferences",
   "reaction_limit_configs",
-  "server_level_configs",
-  "suggestions",
-  "white_label_bots",
 ]);
 
 type LegacyCommunityStoreFetch = (
@@ -287,7 +284,6 @@ export function createLegacyCommunityStoreDatabase(
         counter_display_format: config.counterDisplayFormat ?? "LFG ({count})",
         approval_flow_enabled: config.approvalFlowEnabled === true ? 1 : 0,
         approval_audit_channel_id: config.approvalAuditChannelId ?? null,
-        approval_voice_category_id: config.approvalVoiceCategoryId ?? null,
         expiry_action: config.expiryAction ?? "close",
         expiry_duration_hours: config.expiryDurationHours ?? 24,
         server_options_json: JSON.stringify(config.serverOptions ?? []),
@@ -336,18 +332,6 @@ export function createLegacyCommunityStoreDatabase(
       );
       const application: any = await response.json();
       return application ? (mapLfgApplication(application) as T) : null;
-    }
-
-    if (
-      sql.includes("SELECT * FROM lfg_voice_channels WHERE channel_id = ? LIMIT 1") ||
-      (normalizedSql.includes("from lfg_voice_channels") &&
-        normalizedSql.includes("lfg_voice_channels.channel_id = ?"))
-    ) {
-      const response = await fetchStore(
-        `https://community-store/lfg/voice-channel/by-channel-id?channelId=${encodeURIComponent(String(args[0]))}`,
-      );
-      const voiceChannel: any = await response.json();
-      return voiceChannel ? (mapLfgVoiceChannel(voiceChannel) as T) : null;
     }
 
     if (
@@ -500,14 +484,6 @@ export function createLegacyCommunityStoreDatabase(
         plan,
         updated_at_ms: 1,
       } as T;
-    }
-
-    if (
-      normalizedSql.includes("from lfg_voice_channels") &&
-      normalizedSql.includes("lfg_voice_channels.guild_id = ?") &&
-      normalizedSql.includes("lfg_voice_channels.post_id = ?")
-    ) {
-      return null;
     }
 
     throw unexpectedLegacyQuery("first()", normalizedSql, args);
@@ -1200,11 +1176,10 @@ export function createLegacyCommunityStoreDatabase(
           counterDisplayFormat: args[5] ?? "LFG ({count})",
           approvalFlowEnabled: args.length > 10 ? args[6] === 1 : false,
           approvalAuditChannelId: args.length > 10 ? (args[7] ?? null) : null,
-          approvalVoiceCategoryId: args.length > 10 ? (args[8] ?? null) : null,
-          expiryAction: args.length > 10 ? (args[9] ?? "close") : (args[6] ?? "close"),
-          expiryDurationHours: Number(args.length > 10 ? (args[10] ?? 24) : (args[7] ?? 24)),
-          serverOptions: parseJson(args.length > 10 ? args[11] : args[8], []),
-          updatedAtMs: Number(args.length > 10 ? args[12] : args[9]),
+          expiryAction: args.length > 10 ? (args[8] ?? "close") : (args[6] ?? "close"),
+          expiryDurationHours: Number(args.length > 10 ? (args[9] ?? 24) : (args[7] ?? 24)),
+          serverOptions: parseJson(args.length > 10 ? args[10] : args[8], []),
+          updatedAtMs: Number(args.length > 10 ? args[11] : args[9]),
         }),
       });
       return { success: true };
@@ -1337,33 +1312,6 @@ export function createLegacyCommunityStoreDatabase(
           postId: String(args[7]),
           applicantId: String(args[8]),
         }),
-      });
-      return { success: true };
-    }
-
-    if (normalizedSql.includes("insert into lfg_voice_channels")) {
-      await fetchStore("https://community-store/lfg/voice-channel", {
-        method: "POST",
-        body: JSON.stringify({
-          guildId: String(args[0]),
-          postId: String(args[1]),
-          channelId: String(args[2]),
-          createdAtMs: Number(args[3]),
-          updatedAtMs: Number(args[4]),
-        }),
-      });
-      return { success: true };
-    }
-
-    if (
-      sql.includes("DELETE FROM lfg_voice_channels WHERE guild_id = ? AND post_id = ?") ||
-      (normalizedSql.includes("delete from lfg_voice_channels") &&
-        normalizedSql.includes("lfg_voice_channels.guild_id = ?") &&
-        normalizedSql.includes("lfg_voice_channels.post_id = ?"))
-    ) {
-      await fetchStore("https://community-store/lfg/voice-channel/delete", {
-        method: "POST",
-        body: JSON.stringify({ guildId: String(args[0]), postId: String(args[1]) }),
       });
       return { success: true };
     }
@@ -1678,7 +1626,6 @@ export function createLegacyCommunityStoreDatabase(
       (normalizedSql.includes("from lfg_posts") && !normalizedSql.includes("order by")) ||
       (normalizedSql.includes("from lfg_applications") &&
         normalizedSql.includes("lfg_applications.applicant_id = ?")) ||
-      normalizedSql.includes("from lfg_voice_channels") ||
       (normalizedSql.includes("from timed_roles") && !normalizedSql.includes("order by")) ||
       normalizedSql.includes("from new_member_timed_role_configs") ||
       normalizedSql.includes("from manual_assignment_timed_role_configs") ||
@@ -1898,10 +1845,6 @@ function mapLfgPost(post: any) {
     renewals_count: post.renewalsCount ?? 0,
     closed_at_ms: post.closedAtMs ?? null,
     closed_by_user_id: post.closedByUserId ?? null,
-    scope: post.scope ?? "public",
-    clan_id: post.clanId ?? null,
-    clan_tag: post.clanTag ?? null,
-    persistent_voice_channel_id: post.persistentVoiceChannelId ?? null,
   };
 }
 
@@ -1917,16 +1860,6 @@ function mapLfgApplication(application: any) {
     updated_at_ms: application.updatedAtMs,
     reviewed_by_user_id: application.reviewedByUserId ?? null,
     reviewed_at_ms: application.reviewedAtMs ?? null,
-  };
-}
-
-function mapLfgVoiceChannel(channel: any) {
-  return {
-    guild_id: channel.guildId,
-    post_id: channel.postId,
-    channel_id: channel.channelId,
-    created_at_ms: channel.createdAtMs,
-    updated_at_ms: channel.updatedAtMs,
   };
 }
 
@@ -1970,7 +1903,6 @@ function rowToSelectedValues(sql: string, row: Record<string, unknown>): unknown
       row.counter_display_format,
       row.approval_flow_enabled,
       row.approval_audit_channel_id,
-      row.approval_voice_category_id,
       row.expiry_action,
       row.expiry_duration_hours,
       row.server_options_json,
@@ -1991,10 +1923,6 @@ function rowToSelectedValues(sql: string, row: Record<string, unknown>): unknown
       row.reviewed_by_user_id,
       row.reviewed_at_ms,
     ];
-  }
-
-  if (normalizedSql.includes("from lfg_voice_channels")) {
-    return [row.guild_id, row.post_id, row.channel_id, row.created_at_ms, row.updated_at_ms];
   }
 
   if (normalizedSql.includes("from guild_blocked_emojis")) {
@@ -2069,10 +1997,6 @@ function rowToSelectedValues(sql: string, row: Record<string, unknown>): unknown
       row.created_at_ms,
       row.closed_at_ms,
       row.closed_by_user_id,
-      row.scope,
-      row.clan_id,
-      row.clan_tag,
-      row.persistent_voice_channel_id,
     ];
   }
 

@@ -1,19 +1,16 @@
 import { z } from "zod";
 import { adminOperationErrors, defineAdminOperation } from "./core";
 
-const platforms = ["steam", "xbox", "playstation"] as const;
+const platforms = ["steam", "xbox"] as const;
 const platformSchema = z.enum(platforms);
-const optionalWorkspaceId = z.string().optional();
 const playerLinkQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: optionalWorkspaceId,
   platform: platformSchema.optional(),
 });
 
 const customLinkSchema = z.object({ label: z.string(), url: z.string() });
 const playerLinkConfigBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceId,
   platform: platformSchema,
   linkedRoleId: z.string().nullable().optional(),
   logChannelId: z.string().nullable().optional(),
@@ -32,14 +29,12 @@ const playerLinkConfigBodySchema = z.object({
 
 const playerLinkPublishBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceId,
   platform: platformSchema,
   panelChannelId: z.string().min(1),
 });
 
 const playerLinkSyncRolesBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceId,
   platform: platformSchema,
 });
 
@@ -182,7 +177,6 @@ export const setPlayerLinkEnabled = defineAdminOperation({
   summary: "Enable or disable saved configuration",
   body: z.object({
     guildId: z.string().min(1),
-    workspaceId: z.string().optional(),
     enabled: z.boolean(),
     platform: platformSchema,
   }),

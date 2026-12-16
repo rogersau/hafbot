@@ -34,12 +34,11 @@ export function createSqliteReactionRoleStore(
         ) ?? null
       );
     },
-    async savePanel(panel, lease) {
+    async savePanel(panel) {
       const row = await database
         .prepare(`INSERT INTO reaction_role_panels
         (${panelColumns}, sort_order)
         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT MAX(sort_order) + 1 FROM reaction_role_panels WHERE guild_id = ?), 0)
-        WHERE EXISTS (SELECT 1 FROM reaction_role_leases WHERE guild_id = ? AND token = ? AND expires_at_ms > ?)
         ON CONFLICT(guild_id, id) DO UPDATE SET id = excluded.id, bot_user_id = excluded.bot_user_id,
           channel_id = excluded.channel_id, message_id = excluded.message_id, title = excluded.title,
           description = excluded.description, options_json = excluded.options_json,
@@ -65,24 +64,21 @@ export function createSqliteReactionRoleStore(
           JSON.stringify(panel.requiredRoleIds ?? []),
           JSON.stringify(panel.blockedRoleIds ?? []),
           panel.guildId,
-          panel.guildId,
-          lease.token,
-          lease.nowMs,
         )
         .first<{ guild_id: string }>();
       return row !== null;
     },
-    async deletePanel(guildId, lease, panelId) {
+    async deletePanel(guildId, panelId) {
       const panel =
         panelId === undefined
           ? (await listPanels(guildId))[0]
           : (await listPanels(guildId)).find((entry) => entry.id === panelId);
       if (!panel) return false;
       const row = await database
-        .prepare(`DELETE FROM reaction_role_panels WHERE guild_id = ? AND id = ?
-        AND EXISTS (SELECT 1 FROM reaction_role_leases WHERE guild_id = ? AND token = ? AND expires_at_ms > ?)
-        RETURNING guild_id`)
-        .bind(guildId, panel.id, guildId, lease.token, lease.nowMs)
+        .prepare(
+          `DELETE FROM reaction_role_panels WHERE guild_id = ? AND id = ? RETURNING guild_id`,
+        )
+        .bind(guildId, panel.id)
         .first<{ guild_id: string }>();
       return row !== null;
     },
@@ -118,33 +114,6 @@ export function createSqliteReactionRoleStore(
           return ids.includes(roleId);
         }),
       );
-    },
-    async claimLease(guildId, token, nowMs) {
-      await database
-        .prepare(`INSERT INTO reaction_role_leases (guild_id, token, expires_at_ms)
-        VALUES (?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET token = excluded.token, expires_at_ms = excluded.expires_at_ms
-        WHERE reaction_role_leases.expires_at_ms <= ? OR reaction_role_leases.token = ?`)
-        .bind(guildId, token, nowMs + 120_000, nowMs, token)
-        .run();
-      const row = await database
-        .prepare("SELECT token FROM reaction_role_leases WHERE guild_id = ?")
-        .bind(guildId)
-        .first<{ token: string }>();
-      return row?.token === token;
-    },
-    async releaseLease(guildId, token) {
-      await database
-        .prepare("DELETE FROM reaction_role_leases WHERE guild_id = ? AND token = ?")
-        .bind(guildId, token)
-        .run();
-    },
-    async renewLease(guildId, token, nowMs) {
-      const row = await database
-        .prepare(`UPDATE reaction_role_leases SET expires_at_ms = ?
-        WHERE guild_id = ? AND token = ? AND expires_at_ms > ? RETURNING token`)
-        .bind(nowMs + 120_000, guildId, token, nowMs)
-        .first<{ token: string }>();
-      return row !== null;
     },
   };
 }

@@ -17,13 +17,11 @@ const TicketPanelHistory = lazy(() =>
 );
 
 export function AdminTicketsPageWithHistory({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   initialData?: TicketsLoaderData | null;
@@ -40,7 +38,6 @@ export function AdminTicketsPageWithHistory({
   if (ticketsTab !== "history") {
     return (
       <AdminTicketsPage
-        selectedWorkspaceId={selectedWorkspaceId}
         selectedGuildId={selectedGuildId}
         entitlement={entitlement}
         initialData={initialData}
@@ -68,7 +65,6 @@ export function AdminTicketsPageWithHistory({
         description="Review and restore earlier saved Ticket Panel configurations."
         readinessFeature="tickets"
         selectedGuildId={selectedGuildId}
-        selectedWorkspaceId={selectedWorkspaceId}
         actions={
           <Button
             type="button"
@@ -95,7 +91,6 @@ export function AdminTicketsPageWithHistory({
       ) : (
         <Suspense fallback={<EmptyState>Loading Ticket Panel revision history...</EmptyState>}>
           <TicketPanelHistory
-            selectedWorkspaceId={selectedWorkspaceId}
             guildId={selectedGuildId}
             panelId={initialData.panel.panelId ?? "main"}
             onRestored={async () => {

@@ -1,10 +1,4 @@
-import type {
-  LfgApplication,
-  LfgApplicationStatus,
-  LfgConfig,
-  LfgPost,
-  LfgVoiceChannel,
-} from "../../types";
+import type { LfgApplication, LfgApplicationStatus, LfgConfig, LfgPost } from "../../types";
 
 export interface LfgStore {
   readLfgConfig(guildId: string): Promise<LfgConfig | null>;
@@ -46,10 +40,6 @@ export interface LfgStore {
     options?: { status?: LfgApplicationStatus },
   ): Promise<LfgApplication[]>;
   updateLfgApplication(application: LfgApplication): Promise<void>;
-  readLfgVoiceChannel(guildId: string, postId: string): Promise<LfgVoiceChannel | null>;
-  readLfgVoiceChannelByChannelId(channelId: string): Promise<LfgVoiceChannel | null>;
-  upsertLfgVoiceChannel(channel: LfgVoiceChannel): Promise<void>;
-  deleteLfgVoiceChannel(guildId: string, postId: string): Promise<void>;
   listDueLfgPostExpiries(
     nowMs: number,
     limit: number,

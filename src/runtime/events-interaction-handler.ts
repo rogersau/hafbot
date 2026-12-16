@@ -51,95 +51,6 @@ export async function handleEventsComponentInteraction(
         });
       case "team-list":
         return Response.json(await renderTeamList(service, guildId, parsed.eventId, userId));
-      case "team-join":
-        await service.createEventTeamJoinRequest({
-          guildId,
-          eventId: parsed.eventId,
-          teamId: parsed.teamId,
-          userId,
-        });
-        return Response.json(buildEphemeralMessage("Event Team join request sent."));
-      case "team-withdraw":
-        await service.withdrawEventTeamJoinRequest({
-          guildId,
-          eventId: parsed.eventId,
-          proposalId: parsed.proposalId,
-          userId,
-        });
-        return Response.json(buildEphemeralMessage("Event Team request withdrawn."));
-      case "team-accept":
-        await service.acceptEventTeamInvitation({
-          guildId,
-          eventId: parsed.eventId,
-          proposalId: parsed.proposalId,
-          userId,
-        });
-        return Response.json(buildEphemeralMessage("Event Team invitation accepted."));
-      case "team-decline":
-        await service.declineEventTeamInvitation({
-          guildId,
-          eventId: parsed.eventId,
-          proposalId: parsed.proposalId,
-          userId,
-        });
-        return Response.json(buildEphemeralMessage("Event Team invitation declined."));
-      case "team-open":
-      case "team-close":
-        await service.setEventTeamRequestsOpen({
-          guildId,
-          eventId: parsed.eventId,
-          teamId: parsed.teamId,
-          captainUserId: userId,
-          open: parsed.action === "team-open",
-        });
-        return Response.json(
-          buildEphemeralMessage(
-            parsed.action === "team-open" ? "Join requests opened." : "Join requests closed.",
-          ),
-        );
-      case "team-reject":
-        await service.rejectEventTeamJoinRequest({
-          guildId,
-          eventId: parsed.eventId,
-          proposalId: parsed.proposalId,
-          captainUserId: userId,
-        });
-        return Response.json(buildEphemeralMessage("Join request rejected."));
-      case "team-remove":
-        await service.captainRemoveEventTeamMember({
-          guildId,
-          eventId: parsed.eventId,
-          teamId: parsed.teamId,
-          captainUserId: userId,
-          userId: parsed.userId,
-        });
-        return Response.json(buildEphemeralMessage("Team member removed."));
-      case "team-transfer":
-        await service.transferEventTeamCaptain({
-          guildId,
-          eventId: parsed.eventId,
-          teamId: parsed.teamId,
-          captainUserId: userId,
-          newCaptainUserId: parsed.userId,
-        });
-        return Response.json(buildEphemeralMessage("Captain transferred."));
-      case "team-disband":
-        await service.disbandEventTeam({
-          guildId,
-          eventId: parsed.eventId,
-          teamId: parsed.teamId,
-          captainUserId: userId,
-        });
-        return Response.json(buildEphemeralMessage("Event Team disbanded."));
-      case "team-invite":
-        await service.inviteEventTeamMember({
-          guildId,
-          eventId: parsed.eventId,
-          teamId: parsed.teamId,
-          captainUserId: userId,
-          userId: parsed.userId,
-        });
-        return Response.json(buildEphemeralMessage("Invitation sent."));
       case "signup":
       case "select": {
         const groupId =
@@ -252,12 +163,10 @@ async function renderTeamList(
                 : team.readiness?.reasons?.includes("member_waitlisted")
                   ? "awaiting capacity"
                   : "incomplete";
-              return `• **${team.name}** (${team.id}) · captain <@${team.captainUserId}> · ${team.rosterCount} members · ${team.openPlaces ?? 0} open · ${readiness}${team.openToRequests ? " · requests open" : ""}`;
+              return `• **${team.name}** (${team.id}) · captain <@${team.captainUserId}> · ${team.rosterCount} members · ${team.openPlaces ?? 0} open · ${readiness}`;
             })
             .join("\n")
         : "No Event Teams have been created.";
-    const proposals = Array.isArray(view?.actionableProposals) ? view.actionableProposals : [];
-    const proposalText = formatActionableProposals(proposals, userId, eventId);
     const ownState = view?.membership
       ? `Your Event Team: ${view.membership.teamId}`
       : view?.signups?.length
@@ -273,9 +182,7 @@ async function renderTeamList(
             .join(", ")}`
         : "";
     return buildEphemeralMessage(
-      boundDiscordContent(
-        `${ownState}\nPending proposals: ${proposals.length}${proposalText}${recruitmentText}\n\n${teamText}`,
-      ),
+      boundDiscordContent(`${ownState}${recruitmentText}\n\n${teamText}`),
     );
   }
   if (typeof service.listEventTeams !== "function")
@@ -285,35 +192,9 @@ async function renderTeamList(
   const teams = await service.listEventTeams({ guildId, eventId });
   const text =
     Array.isArray(teams) && teams.length
-      ? teams
-          .map(
-            (team: any) =>
-              `• **${team.name}** (${team.id})${team.openToRequests ? " · requests open" : ""}`,
-          )
-          .join("\n")
+      ? teams.map((team: any) => `• **${team.name}** (${team.id})`).join("\n")
       : "No Event Teams have been created.";
   return buildEphemeralMessage(text);
-}
-
-function formatActionableProposals(proposals: any[], userId: string, eventId: string): string {
-  if (proposals.length === 0) return "";
-  return `\n${proposals
-    .map((proposal) => {
-      const actions =
-        proposal.kind === "join_request"
-          ? proposal.requesterUserId === userId
-            ? eventProposalCommand("withdraw-request", eventId, proposal.id)
-            : `${eventProposalCommand("accept", eventId, proposal.id)} or ${eventProposalCommand("reject-request", eventId, proposal.id)}`
-          : proposal.targetUserId === userId
-            ? `${eventProposalCommand("accept", eventId, proposal.id)} or ${eventProposalCommand("decline", eventId, proposal.id)}`
-            : "awaiting invitee response";
-      return `• ${proposal.kind} · Team \`${proposal.teamId}\` · Proposal \`${proposal.id}\` · ${actions}`;
-    })
-    .join("\n")}`;
-}
-
-function eventProposalCommand(action: string, eventId: string, proposalId: string): string {
-  return `\`/event ${action} event_id:${eventId} proposal_id:${proposalId}\``;
 }
 
 function boundDiscordContent(content: string): string {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { AdminDashboardPath } from "../dashboard-routes";
 import { cn } from "../lib/utils";
@@ -9,11 +9,6 @@ import { AdminNavSectionProvider } from "./admin-nav-section";
 import { AdminShellNav, getActiveNavSection, getCurrentPageLabel } from "./admin-shell-nav";
 import { AdminShellAccountMenu, AdminShellSearchTrigger, BrandMark } from "./admin-shell-sidebar";
 import { AdminShellSwitcher } from "./admin-shell-switcher";
-import {
-  AdminWorkspaceTabs,
-  adminWorkspaceContextKey,
-  getAdminWorkspaceRouteId,
-} from "./admin-workspace-tabs";
 import { Button } from "./ui/button";
 import {
   ActivityIcon,
@@ -40,17 +35,9 @@ import type {
 import type { GuildEntitlementTier } from "../../types";
 import type { AdminPageMetadata } from "../routes/context";
 import type { ApplyUserPreferencesOptions } from "../hooks/use-user-preferences";
-import { AdminSessionProvider, useAdminSession, useAdminSessionState } from "../lib/admin-session";
+import { useAdminSession, useAdminSessionState } from "../lib/admin-session";
 
-export function AdminShell(props: ComponentProps<typeof AdminShellContent>) {
-  return (
-    <AdminSessionProvider>
-      <AdminShellContent {...props} />
-    </AdminSessionProvider>
-  );
-}
-
-function AdminShellContent({
+export function AdminShell({
   currentPath,
   currentSearch,
   guildDirectory,
@@ -58,9 +45,7 @@ function AdminShellContent({
   selectedGuildId,
   onSelectedGuildChange,
   refreshGuildDirectory,
-  selectedWorkspaceId,
   buildNavigationHref,
-  playstationLinkEnabled,
   selectedGuildTier,
   userProfile,
   userPreferences,
@@ -75,9 +60,7 @@ function AdminShellContent({
   selectedGuildId: string;
   onSelectedGuildChange: (nextGuildId: string) => void;
   refreshGuildDirectory: () => Promise<void>;
-  selectedWorkspaceId: string;
   buildNavigationHref: (path: AdminDashboardPath) => string;
-  playstationLinkEnabled: boolean;
   selectedGuildTier?: GuildEntitlementTier | null;
   userProfile: {
     name: string;
@@ -108,7 +91,6 @@ function AdminShellContent({
     getActiveNavSection(currentPath, currentSearch, selectedGuildId) ??
     getFallbackNavSection(currentPath);
   const showRouteProgress = useMinimumVisible(isRoutePending, 300);
-  const workspaceContextKey = adminWorkspaceContextKey(selectedWorkspaceId, selectedGuildId);
 
   const closeMobileNavigation = () => setMobileNavOpen(false);
   const toggleSidebar = () =>
@@ -220,7 +202,6 @@ function AdminShellContent({
           currentSearch={currentSearch}
           selectedGuildId={selectedGuildId}
           selectedGuildTier={selectedGuildTier}
-          playstationLinkEnabled={playstationLinkEnabled}
           collapsed={sidebarCollapsed}
           buildNavigationHref={buildNavigationHref}
           onNavigate={closeMobileNavigation}
@@ -270,30 +251,12 @@ function AdminShellContent({
           currentPath={currentPath}
           pageMetadata={effectiveMetadata}
           selectedGuildId={selectedGuildId}
-          selectedWorkspaceId={selectedWorkspaceId}
           onOpenMobileNavigation={() => setMobileNavOpen(true)}
           mobileNavigationTriggerRef={mobileNavigationTriggerRef}
-        >
-          <AdminWorkspaceTabs
-            currentPath={currentPath}
-            currentSearch={currentSearch}
-            currentLabel={currentPageLabel}
-            selectedGuildTier={selectedGuildTier}
-            selectedGuildId={selectedGuildId}
-            contextKey={workspaceContextKey}
-            overviewHref={buildNavigationHref("/admin")}
-            showOverview
-          />
-        </AdminShellHeader>
+        />
         <PageRouteProgress visible={showRouteProgress} />
         <AdminBottomActionBarProvider>
-          <main
-            id="admin-workspace-panel"
-            role="tabpanel"
-            aria-label={effectiveMetadata.title}
-            aria-labelledby={`admin-workspace-tab-${getAdminWorkspaceRouteId(currentPath, selectedGuildId)}`}
-            className="admin-shell-main"
-          >
+          <main className="admin-shell-main">
             <div className="admin-shell-page">
               <AdminNavSectionProvider value={activeNavSection}>{children}</AdminNavSectionProvider>
             </div>
@@ -304,7 +267,6 @@ function AdminShellContent({
           onOpenChange={setCommandPaletteOpen}
           returnFocusRef={commandPaletteReturnFocusRef}
           guildDirectory={guildDirectory}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={selectedGuildId}
         />
       </div>
@@ -430,11 +392,6 @@ const DEFAULT_PAGE_METADATA: Record<string, AdminPageMetadata> = {
   lfg: {
     title: "LFG",
     description: "Manage looking-for-group notices and community coordination.",
-    icon: <UsersIcon className="h-6 w-6" />,
-  },
-  clans: {
-    title: "Clan Management",
-    description: "Configure managed Clans and review Clan creation requests.",
     icon: <UsersIcon className="h-6 w-6" />,
   },
   playercount: {

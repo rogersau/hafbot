@@ -33,7 +33,6 @@ import type {
   TicketPanelConfig,
   TimedRoleAssignment,
   WebhookProxyConfig,
-  WhiteLabelBot,
 } from "../src/types";
 import type { PlayerCountServer } from "../src/types/player-count";
 import type { PlatformLinkPlatform } from "../src/runtime/contracts/platform-link-store";
@@ -54,22 +53,12 @@ test("Guild Overview distinguishes enabled community tools from saved disabled s
     buildInput({
       communityTools: {
         automation: { configured: true, enabled: true },
-        "chat-moderation": { configured: true, enabled: false },
-        "content-feeds": { configured: false, enabled: false },
-        reputation: { configured: true, enabled: true },
-        "wardogs-community": { configured: true, enabled: true },
       },
     }),
   );
-  assert.equal(cards.find(({ id }) => id === "wardogs-community")?.status, "configured");
   assert.deepEqual(
-    cards.slice(0, 4).map(({ id, status, detail, locked }) => ({ id, status, detail, locked })),
-    [
-      { id: "automation", status: "configured", detail: "Enabled", locked: false },
-      { id: "chat-moderation", status: "configured", detail: "Paused / draft", locked: false },
-      { id: "content-feeds", status: "not-set-up", detail: null, locked: false },
-      { id: "reputation", status: "configured", detail: "Enabled", locked: false },
-    ],
+    cards.slice(0, 1).map(({ id, status, detail, locked }) => ({ id, status, detail, locked })),
+    [{ id: "automation", status: "configured", detail: "Enabled", locked: false }],
   );
 });
 
@@ -173,7 +162,6 @@ function configuredLfg(published = false): LfgConfig {
     counterDisplayFormat: "LFG ({count})",
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close",
     expiryDurationHours: 24,
     serverOptions: [{ id: "namalsk", label: "Namalsk", emoji: "🧊" }],
@@ -197,7 +185,7 @@ function configuredMarketplace(published = false): MarketplaceConfig {
 }
 
 function emptyPlatformLinks(): Partial<Record<PlatformLinkPlatform, PlatformLinkConfig | null>> {
-  return { steam: null, xbox: null, playstation: null };
+  return { steam: null, xbox: null };
 }
 
 function configuredPlatformLinks(published = false): ReturnType<typeof emptyPlatformLinks> {
@@ -222,7 +210,6 @@ function configuredPlatformLinks(published = false): ReturnType<typeof emptyPlat
       updatedAtMs: Date.now(),
     },
     xbox: null,
-    playstation: null,
   };
 }
 
@@ -348,20 +335,6 @@ function configuredMentionProtection(): MentionProtectionConfig {
   return config;
 }
 
-function whiteLabelBot(status: WhiteLabelBot["status"]): WhiteLabelBot {
-  return {
-    guildId,
-    applicationId: "app-1",
-    botUserId: "bot-user-1",
-    displayName: "Guild Helper",
-    brandFooterText: "Guild Helper",
-    status,
-    tokenSecretRef: "secrets-store:store-1:WHITE_LABEL_BOT_GUILD_1_TOKEN",
-    createdAtMs: 100,
-    updatedAtMs: 200,
-  };
-}
-
 function buildInput(
   overrides: {
     communityTools?: import("../src/runtime/admin-routes/guild-overview").GuildOverviewSummaryInput["communityTools"];
@@ -378,7 +351,6 @@ function buildInput(
     playerCount?: PlayerCountServer[];
     webhooks?: WebhookProxyConfig[];
     guildAuditLog?: GuildAuditLogConfig | null;
-    whiteLabelBot?: WhiteLabelBot | null;
     mentionProtection?: MentionProtectionConfig | null;
   } = {},
 ) {
@@ -398,7 +370,6 @@ function buildInput(
     playerCount: overrides.playerCount ?? emptyPlayerCount(),
     webhooks: overrides.webhooks ?? emptyWebhooks(),
     guildAuditLog: overrides.guildAuditLog ?? emptyGuildAuditLog(),
-    whiteLabelBot: overrides.whiteLabelBot ?? null,
     mentionProtection: overrides.mentionProtection ?? null,
   };
 }
@@ -409,9 +380,6 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
     cards.map((card) => card.id),
     [
       "automation",
-      "chat-moderation",
-      "content-feeds",
-      "reputation",
       "reaction-roles",
       "reaction-rules",
       "mention-protection",
@@ -420,56 +388,19 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
       "managed-messages",
       "commerce",
       "lfg",
-      "clans",
-      "suggestions",
       "marketplace",
       "events",
       "evidence-vault",
       "player-link",
-      "server-levels",
       "image-rules",
       "bot-defense",
       "member-verification",
       "player-count",
-      "wardogs-community",
       "webhooks",
       "ban-cases",
-      "white-label-bot",
       "guild-audit-log",
     ],
   );
-});
-
-test("buildGuildOverviewCards reports White-Label Bot status without exposing secret details", () => {
-  const cards = buildGuildOverviewCards(
-    buildInput({ tier: "premium_plus", whiteLabelBot: whiteLabelBot("pending_install") }),
-  );
-
-  const card = cards.find((c) => c.id === "white-label-bot");
-  assert.ok(card);
-  assert.equal(card.label, "White-Label Bot");
-  assert.equal(card.status, "configured");
-  assert.equal(card.detail, "Pending install");
-  assert.equal(card.locked, false);
-  assert.equal(card.path, "");
-  assert.doesNotMatch(JSON.stringify(card), /token|secret/i);
-});
-
-test("buildGuildOverviewCards reports no White-Label Bot and active or suspended states", () => {
-  const noBot = buildGuildOverviewCards(buildInput({ tier: "premium_plus" })).find(
-    (c) => c.id === "white-label-bot",
-  );
-  const active = buildGuildOverviewCards(
-    buildInput({ tier: "premium_plus", whiteLabelBot: whiteLabelBot("active") }),
-  ).find((c) => c.id === "white-label-bot");
-  const suspended = buildGuildOverviewCards(
-    buildInput({ tier: "premium_plus", whiteLabelBot: whiteLabelBot("suspended") }),
-  ).find((c) => c.id === "white-label-bot");
-
-  assert.equal(noBot?.status, "not-set-up");
-  assert.equal(noBot?.detail, "No White-Label Bot");
-  assert.equal(active?.detail, "Active");
-  assert.equal(suspended?.detail, "Suspended");
 });
 
 test("buildGuildOverviewCards marks only fully paid features as unavailable on Free", () => {
@@ -583,7 +514,6 @@ test("buildGuildOverviewCards exposes correct dashboard paths for click-through"
     "managed-messages": "/admin/managed-messages",
     commerce: "/admin/commerce",
     lfg: "/admin/lfg",
-    clans: "/admin/clans",
     marketplace: "/admin/marketplace",
     events: "/admin/events",
     "evidence-vault": "/admin/evidence-vault",
@@ -592,10 +522,8 @@ test("buildGuildOverviewCards exposes correct dashboard paths for click-through"
     "bot-defense": "/admin/bot-defense",
     "member-verification": "/admin/member-verification",
     "player-count": "/admin/playercount",
-    "wardogs-community": "/admin/wardogs-community",
     webhooks: "/admin/webhooks",
     "ban-cases": "/admin/ban-cases",
-    suggestions: "/admin/suggestions",
     "guild-audit-log": "/admin/audit-log",
   };
 
@@ -604,14 +532,6 @@ test("buildGuildOverviewCards exposes correct dashboard paths for click-through"
     assert.ok(card, `expected ${id} card`);
     assert.equal(card.path, expectedPath, `${id} path`);
   }
-});
-
-test("buildGuildOverviewCards includes Suggestions now that it has a deployed route", () => {
-  const cards = buildGuildOverviewCards(buildInput({ tier: "premium" }));
-  assert.equal(
-    cards.some((card) => card.id === "suggestions"),
-    true,
-  );
 });
 
 test("buildGuildOverviewCards uses configured details when published message exists", () => {
@@ -740,10 +660,6 @@ function createStubStores(tier: "free" | "premium" = "free"): RuntimeStores {
     webhookProxy: {
       listWebhookProxyConfigs: async () => [],
     },
-    whiteLabelBots: {
-      readWhiteLabelBot: async () => null,
-      listActiveWhiteLabelBots: async () => [],
-    },
     guildAuditLog: {
       readConfig: async () => null,
     },
@@ -770,7 +686,6 @@ const enabledFeatures = {
   playerCount: true,
   steamLink: true,
   xboxLink: true,
-  playstationLink: true,
   evidenceVault: true,
   imageRules: true,
   banCases: true,

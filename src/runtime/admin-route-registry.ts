@@ -125,15 +125,6 @@ const DASHBOARD_MUTATIONS: Readonly<Record<string, DashboardMutation>> = {
     feature: "player_link",
     action: "configuration_saved",
   },
-  "POST /admin/api/server-levels/config": {
-    feature: "server_levels",
-    action: "configuration_saved",
-    useEnabledAction: true,
-  },
-  "POST /admin/api/server-levels/servers": {
-    feature: "server_levels",
-    action: "resource_setup_completed",
-  },
   "POST /admin/api/tickets/test-action": {
     feature: "tickets",
     action: "onboarding_verification_completed",
@@ -160,8 +151,6 @@ export async function runAdminRoute(
       return normalizeAdminErrorResponse(parseErrorResponse(queryResult.error), adminRequest);
     }
     if (route.body) {
-      const workspaceId =
-        route.maxBodyBytes === undefined ? await readWorkspaceIdFromBodyClone(request) : null;
       const bodyResult = await parseAdminBody(request, route.body, {
         maxBytes: route.maxBodyBytes,
       });
@@ -169,9 +158,6 @@ export async function runAdminRoute(
         return normalizeAdminErrorResponse(parseErrorResponse(bodyResult.error), adminRequest);
       }
       bodyValue = bodyResult.value;
-      if (workspaceId && isRecord(bodyValue) && !("workspaceId" in bodyValue)) {
-        bodyValue = { ...bodyValue, workspaceId };
-      }
     }
     const accessResult = await runAccessGuard(route, request, url, params, options, {
       query: queryResult?.value,
@@ -281,8 +267,7 @@ function analyticsFeatureForSurface(body: Record<string, unknown>): ProductFeatu
     surfaceKey === "tickets" ||
     surfaceKey === "lfg" ||
     surfaceKey === "member_verification" ||
-    surfaceKey === "player_link" ||
-    surfaceKey === "server_levels"
+    surfaceKey === "player_link"
   ) {
     return surfaceKey;
   }
@@ -369,17 +354,6 @@ async function runRouteGuards(
   return null;
 }
 
-async function readWorkspaceIdFromBodyClone(request: Request): Promise<string | null> {
-  try {
-    const body = await request.clone().json();
-    return isRecord(body) && typeof body.workspaceId === "string" && body.workspaceId.length > 0
-      ? body.workspaceId
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 function resolveGuildIdForPremiumGuard(url: URL, params: RouteParams): string | null {
   if (params.guildId) return params.guildId;
   const fromQuery = url.searchParams.get("guildId");
@@ -397,8 +371,6 @@ function setAuthorisedScope(
   for (const value of candidates) {
     if (!isRecord(value)) continue;
     if (!context.guildId && typeof value.guildId === "string") context.guildId = value.guildId;
-    if (!context.workspaceId && typeof value.workspaceId === "string")
-      context.workspaceId = value.workspaceId;
   }
 }
 

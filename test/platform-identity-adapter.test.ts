@@ -15,11 +15,7 @@ import type {
 } from "../src/runtime/contracts/platform-link-store";
 
 test("identity adapter contract preserves each provider's metadata behavior", async () => {
-  const adapters = [
-    createSteamIdentityAdapter({}),
-    createPlatformIdentityAdapter("xbox"),
-    createPlatformIdentityAdapter("playstation"),
-  ];
+  const adapters = [createSteamIdentityAdapter({}), createPlatformIdentityAdapter("xbox")];
 
   for (const adapter of adapters) {
     const config = createConfig(adapter.platform);
@@ -89,7 +85,7 @@ function createLink(platform: PlatformLink["platform"], metadataJson: string | n
     platform,
     platformId: platform === "steam" ? "76561198000000001" : "provider-id",
     linkedAtMs: 1,
-    manual: platform === "playstation",
+    manual: false,
     actionedByUserId: null,
     metadataJson,
     active: true,

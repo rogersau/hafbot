@@ -135,84 +135,13 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
           },
         ],
       },
-      {
-        type: 1,
-        name: "reply",
-        description: "Preview and send a saved Message Template",
-        options: [
-          {
-            type: 3,
-            name: "template",
-            description: "Message Template to send",
-            required: true,
-            autocomplete: true,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    name: "clan",
-    description: "Request or manage a persistent Clan",
-    options: [
-      {
-        type: 1,
-        name: "request",
-        description: "Submit a Clan Request",
-        options: [
-          { type: 3, name: "name", description: "Clan name", required: true, max_length: 100 },
-          { type: 3, name: "tag", description: "Short Clan tag", required: true, max_length: 12 },
-          {
-            type: 3,
-            name: "description",
-            description: "Clan description",
-            required: true,
-            max_length: 1000,
-          },
-          {
-            type: 3,
-            name: "focus",
-            description: "Game or platform focus",
-            required: true,
-            max_length: 200,
-          },
-          {
-            type: 3,
-            name: "recruitment",
-            description: "Initial recruitment state",
-            required: true,
-            choices: [
-              { name: "Applications open", value: "applications-open" },
-              { name: "Invite only", value: "invite-only" },
-              { name: "Closed", value: "closed" },
-            ],
-          },
-        ],
-      },
-      { type: 1, name: "manage", description: "Open your Clan management controls" },
     ],
   },
   {
     name: "event",
     description: "Manage Event participation and Event Teams",
-    options: [
-      ...[
-        "manage",
-        "list-teams",
-        "view-team",
-        "leave",
-        "leave-team",
-        "create-team",
-        "rename-team",
-        "join-team",
-        "withdraw-request",
-        "accept",
-        "decline",
-        "open-requests",
-        "close-requests",
-        "reject-request",
-        "disband",
-      ].map((name) => ({
+    options: ["manage", "list-teams", "view-team", "leave", "leave-team", "create-team"].map(
+      (name) => ({
         type: 1,
         name,
         description: `Event ${name.replaceAll("-", " ")}`,
@@ -231,65 +160,12 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
                 },
               ]
             : []),
-          ...(name === "rename-team"
-            ? [
-                {
-                  type: 3,
-                  name: "name",
-                  description: "New Event Team name",
-                  required: true,
-                  min_length: 2,
-                  max_length: 40,
-                },
-              ]
-            : []),
-          ...(name === "join-team" ||
-          name === "view-team" ||
-          name === "rename-team" ||
-          name === "open-requests" ||
-          name === "close-requests" ||
-          name === "disband"
+          ...(name === "view-team"
             ? [{ type: 3, name: "team_id", description: "Event Team ID", required: true }]
             : []),
-          ...(name === "withdraw-request" ||
-          name === "accept" ||
-          name === "decline" ||
-          name === "reject-request"
-            ? [{ type: 3, name: "proposal_id", description: "Proposal ID", required: true }]
-            : []),
         ],
-      })),
-      {
-        type: 1,
-        name: "invite",
-        description: "Invite a participant to an Event Team",
-        options: [
-          { type: 3, name: "event_id", description: "Event ID", required: true },
-          { type: 3, name: "team_id", description: "Event Team ID", required: true },
-          { type: 6, name: "user", description: "Participant", required: true },
-        ],
-      },
-      {
-        type: 1,
-        name: "remove-member",
-        description: "Remove a participant from your Event Team",
-        options: [
-          { type: 3, name: "event_id", description: "Event ID", required: true },
-          { type: 3, name: "team_id", description: "Event Team ID", required: true },
-          { type: 6, name: "user", description: "Participant", required: true },
-        ],
-      },
-      {
-        type: 1,
-        name: "transfer-captain",
-        description: "Transfer Event Team captaincy",
-        options: [
-          { type: 3, name: "event_id", description: "Event ID", required: true },
-          { type: 3, name: "team_id", description: "Event Team ID", required: true },
-          { type: 6, name: "user", description: "New captain", required: true },
-        ],
-      },
-    ],
+      }),
+    ),
   },
   {
     name: "playercount",
@@ -524,117 +400,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
     ],
   },
   {
-    name: "playstationlink",
-    description: "Manage PlayStation platform links for this server",
-    options: [
-      {
-        type: 1,
-        name: "setup",
-        description: "Configure PlayStation platform linking",
-        options: [
-          {
-            type: 8,
-            name: "psn_linked_role",
-            description: "Role assigned to linked members",
-            required: false,
-          },
-          {
-            type: 7,
-            name: "log_channel",
-            description: "Channel for PlayStation link audit logs",
-            required: false,
-          },
-          { type: 3, name: "panel_title", description: "Panel embed title", required: false },
-          {
-            type: 3,
-            name: "panel_description",
-            description: "Panel embed description",
-            required: false,
-          },
-          {
-            type: 3,
-            name: "panel_button_label",
-            description: "Panel button label",
-            required: false,
-          },
-          {
-            type: 3,
-            name: "panel_button_style",
-            description: "Panel button style",
-            required: false,
-            choices: [
-              { name: "Primary", value: "Primary" },
-              { name: "Secondary", value: "Secondary" },
-              { name: "Success", value: "Success" },
-              { name: "Danger", value: "Danger" },
-            ],
-          },
-          {
-            type: 5,
-            name: "allow_relink",
-            description: "Allow members to replace their link",
-            required: false,
-          },
-          {
-            type: 5,
-            name: "allow_multiple_links",
-            description: "Allow multiple PlayStation links per member",
-            required: false,
-          },
-        ],
-      },
-      { type: 1, name: "panel", description: "Post the PlayStation link panel in this channel" },
-      {
-        type: 1,
-        name: "request",
-        description: "Post a PlayStation link button in this channel",
-      },
-      {
-        type: 1,
-        name: "whois",
-        description: "Admin lookup for linked PlayStation/Discord accounts",
-        options: [
-          { type: 6, name: "user", description: "Discord user to look up", required: false },
-          { type: 3, name: "psn_id", description: "PSN Online ID to look up", required: false },
-        ],
-      },
-      {
-        type: 1,
-        name: "manual-link",
-        description: "Admin manually link a Discord user to a PSN Online ID",
-        options: [
-          { type: 6, name: "user", description: "Discord user to link", required: true },
-          { type: 3, name: "psn_id", description: "PSN Online ID to assign", required: true },
-        ],
-      },
-      {
-        type: 1,
-        name: "unlink",
-        description: "Admin force unlink a user's PlayStation account (or unlink yourself)",
-        options: [
-          {
-            type: 6,
-            name: "user",
-            description: "Discord user to unlink (omit to unlink yourself)",
-            required: false,
-          },
-          {
-            type: 3,
-            name: "psn_id",
-            description: "PSN Online ID to unlink (required when user has multiple links)",
-            required: false,
-          },
-        ],
-      },
-      { type: 1, name: "linkedcount", description: "Show how many users have linked PlayStation" },
-      {
-        type: 1,
-        name: "syncroles",
-        description: "Assign the linked role to all linked PlayStation users",
-      },
-    ],
-  },
-  {
     name: "evidence-vault",
     description: "Search and amend Evidence Vault subjects",
     options: [
@@ -705,80 +470,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
           },
           { type: 3, name: "identifier", description: "Subject identifier", required: true },
         ],
-      },
-    ],
-  },
-  {
-    name: "wardogs",
-    description: "Look up WARDOGS progression and the Gold Exchange price",
-    options: [
-      {
-        type: 1,
-        name: "stats",
-        description: "Look up a public WARDOGS progression snapshot",
-        options: [
-          { type: 6, name: "user", description: "Server member to look up (defaults to you)" },
-          {
-            type: 3,
-            name: "steamid",
-            description: "Look up a public profile by its SteamID64",
-            min_length: 17,
-            max_length: 17,
-          },
-        ],
-      },
-      { type: 1, name: "gold", description: "Show the latest cash price of one WARDOGS gold bar" },
-      {
-        type: 1,
-        name: "gold-daily",
-        description: "Manage daily WARDOGS gold updates for this server",
-        options: [
-          {
-            type: 7,
-            name: "channel",
-            description: "Channel for the daily update",
-            channel_types: [0, 5],
-          },
-          { type: 5, name: "off", description: "Turn daily updates off" },
-        ],
-      },
-      {
-        type: 1,
-        name: "sync",
-        description: "Sync your WARDOGS progression with WARDOGS Tracker",
-        options: [
-          {
-            type: 3,
-            name: "steamid",
-            description: "Your linked SteamID64 if you have multiple accounts",
-            min_length: 17,
-            max_length: 17,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    name: "serverlevel",
-    description: "View Server Levels earned from trusted game-server attendance",
-    options: [
-      {
-        type: 1,
-        name: "profile",
-        description: "Show your Server Level or another current member's aggregate profile",
-        options: [
-          {
-            type: 6,
-            name: "user",
-            description: "Current server member to view",
-            required: false,
-          },
-        ],
-      },
-      {
-        type: 1,
-        name: "leaderboard",
-        description: "Show the top Server Levels for current members",
       },
     ],
   },
@@ -887,57 +578,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
       },
       {
         type: 1,
-        name: "adjust-server-xp",
-        description: "Append a reasoned Server XP support adjustment",
-        options: [
-          { type: 3, name: "guild_id", description: "Target Discord Guild ID", required: true },
-          { type: 3, name: "user_id", description: "Target Discord user ID", required: true },
-          {
-            type: 4,
-            name: "amount_xp",
-            description: "Whole Server XP amount; negative values correct XP",
-            required: true,
-          },
-          {
-            type: 3,
-            name: "reason",
-            description: "Required private support reason",
-            required: true,
-          },
-        ],
-      },
-      {
-        type: 1,
-        name: "erase-server-level-data",
-        description: "Complete a verified Server Levels personal-data erasure request",
-        options: [
-          { type: 3, name: "guild_id", description: "Target Discord Guild ID", required: true },
-          { type: 3, name: "user_id", description: "Target Discord user ID", required: true },
-          {
-            type: 3,
-            name: "reason",
-            description: "Required private erasure verification note",
-            required: true,
-          },
-        ],
-      },
-      {
-        type: 1,
-        name: "erase-reputation-data",
-        description: "Complete a verified Reputation personal-data erasure request",
-        options: [
-          { type: 3, name: "guild_id", description: "Target Discord Guild ID", required: true },
-          { type: 3, name: "user_id", description: "Target Discord user ID", required: true },
-          {
-            type: 3,
-            name: "reason",
-            description: "Required private erasure verification note",
-            required: true,
-          },
-        ],
-      },
-      {
-        type: 1,
         name: "identity-patterns",
         description: "List, add, or disable Evidence Vault identity patterns",
         options: [
@@ -977,8 +617,6 @@ export function getSlashCommandDefinitions(features: FeatureFlags) {
         return features.timedRoles;
       case "ticket":
         return features.tickets;
-      case "clan":
-        return features.clans !== false;
       case "event":
         return features.events;
       case "playercount":
@@ -987,16 +625,10 @@ export function getSlashCommandDefinitions(features: FeatureFlags) {
         return features.steamLink;
       case "xboxlink":
         return features.xboxLink;
-      case "playstationlink":
-        return features.playstationLink;
       case "evidence-vault":
         return features.evidenceVault;
       case "Hide Evidence":
         return features.evidenceVault;
-      case "serverlevel":
-        return features.serverLevels !== false;
-      case "wardogs":
-        return features.wardogsCommunity !== false;
       default:
         return true;
     }

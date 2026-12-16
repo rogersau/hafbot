@@ -107,11 +107,9 @@ export function isCommerceTabOnlyNavigation({
 }
 
 export function AdminCommercePage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: CommerceLoaderData | null;
 }) {
@@ -141,13 +139,11 @@ export function AdminCommercePage({
         title="Commerce"
         description="Configure paid Discord roles and monitor seller operations."
         selectedGuildId={selectedGuildId}
-        selectedWorkspaceId={selectedWorkspaceId}
       />
       {!trimmedGuildId ? (
         <NoGuildSelected feature="commerce" />
       ) : (
         <CommerceDashboard
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData ?? null}
           activeTab={activeTab}
@@ -159,13 +155,11 @@ export function AdminCommercePage({
 }
 
 function CommerceDashboard({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   activeTab,
   onTabChange,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData: CommerceLoaderData | null;
   activeTab: CommerceTab;
@@ -232,10 +226,9 @@ function CommerceDashboard({
   const readCommerce = useCallback(
     () =>
       client.getJson<CommerceLoaderData>("/admin/api/commerce", {
-        workspaceId: selectedWorkspaceId,
         guildId: selectedGuildId,
       }),
-    [client, selectedGuildId, selectedWorkspaceId],
+    [client, selectedGuildId],
   );
 
   const syncSellerReturn = useCallback(async () => {
@@ -250,7 +243,7 @@ function CommerceDashboard({
         await client.postJson(
           "/admin/api/commerce/seller/refresh",
           {},
-          { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+          { guildId: selectedGuildId },
         );
         attempt.synced = true;
       }
@@ -259,7 +252,6 @@ function CommerceDashboard({
       if (
         returnAttempt.current !== attempt ||
         location.pathname !== returnedLocation.pathname ||
-        location.search.workspaceId !== returnedLocation.search.workspaceId ||
         location.search.commerceConnect !== "return"
       ) {
         return;
@@ -289,7 +281,7 @@ function CommerceDashboard({
         setBusyAction((current) => (current === "seller:refresh" ? null : current));
       }
     }
-  }, [client, readCommerce, router, selectedGuildId, selectedWorkspaceId, toast]);
+  }, [client, readCommerce, router, selectedGuildId, toast]);
 
   // oxlint-disable-next-line custom/no-use-effect
   useEffect(() => {
@@ -325,7 +317,6 @@ function CommerceDashboard({
           },
           body: JSON.stringify({
             ...body,
-            workspaceId: selectedWorkspaceId,
             guildId: selectedGuildId,
           }),
         });
@@ -334,7 +325,6 @@ function CommerceDashboard({
         }
       } else {
         await client.postJson(path, body, {
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
         });
       }
@@ -528,7 +518,7 @@ function CommerceDashboard({
       const result = await client.postJson<{ url: string }>(
         "/admin/api/commerce/seller/stripe-dashboard",
         {},
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       window.location.assign(result.url);
     } catch (cause) {
@@ -557,7 +547,7 @@ function CommerceDashboard({
       const result = await client.postJson<{ onboardingUrl: string }>(
         "/admin/api/commerce/seller/connect",
         onboarding,
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       window.location.assign(result.onboardingUrl);
     } catch (cause) {

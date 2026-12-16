@@ -99,14 +99,12 @@ export function validateTicketPanelBeforeSubmit(panel: TicketPanelConfig): strin
 }
 
 export function AdminTicketsPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
   headerActions,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   initialData?: TicketsLoaderData | null;
@@ -119,7 +117,6 @@ export function AdminTicketsPage({
       description="Configure how your guild handles support tickets."
       readinessFeature="tickets"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
       actions={headerActions}
     />
@@ -129,7 +126,6 @@ export function AdminTicketsPage({
     <section className="admin-feature-page admin-page-workflow space-y-6">
       <TicketPanelsEditor
         renderHeader={renderHeader}
-        selectedWorkspaceId={selectedWorkspaceId}
         selectedGuildId={selectedGuildId}
         entitlement={entitlement}
         initialData={initialData}
@@ -162,14 +158,12 @@ function emptyPanelConfig(guildId: string): TicketPanelConfig {
 
 function TicketPanelsEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   initialData?: TicketsLoaderData | null;
@@ -240,7 +234,6 @@ function TicketPanelsEditor({
       async () => {
         const routePanelId = getRoutePanelId();
         const query = {
-          workspaceId: selectedWorkspaceId || undefined,
           guildId: normalized,
         };
         const [resources, panelData, closedTicketsPage, nextSetupCheck] = await Promise.all([
@@ -291,7 +284,6 @@ function TicketPanelsEditor({
       async () => {
         return ticketsClient
           .closed({
-            workspaceId: selectedWorkspaceId || undefined,
             guildId: loadedGuildId,
             beforeOpenedAtMs: String(closedTicketsNextCursor),
             ...(panelConfig?.panelId ? { panelId: panelConfig.panelId } : {}),
@@ -318,7 +310,6 @@ function TicketPanelsEditor({
         () =>
           ticketsClient.savePanel({
             ...nextPanelConfig,
-            workspaceId: selectedWorkspaceId || undefined,
           }),
         onRouteDataRefresh,
       );
@@ -373,7 +364,6 @@ function TicketPanelsEditor({
     try {
       await ticketsClient.savePanel({
         ...panelConfig,
-        workspaceId: selectedWorkspaceId || undefined,
       });
       setSaveMessage("Panel configuration saved.");
       setSaveAttempted(false);
@@ -410,7 +400,6 @@ function TicketPanelsEditor({
     try {
       const data = await ticketsClient.publishPanel({
         ...panelConfig,
-        workspaceId: selectedWorkspaceId || undefined,
       });
       let publishedPanelConfig = panelConfig;
       if (data.panelMessageId) {
@@ -494,7 +483,6 @@ function TicketPanelsEditor({
       async () => {
         return ticketsClient
           .closed({
-            workspaceId: selectedWorkspaceId || undefined,
             guildId: loadedGuildId,
             panelId,
           })
@@ -513,7 +501,6 @@ function TicketPanelsEditor({
     setSetupCheck(
       await ticketsClient
         .setupCheck({
-          workspaceId: selectedWorkspaceId || undefined,
           guildId: loadedGuildId,
           ...(panelId ? { panelId } : {}),
         })
@@ -529,7 +516,6 @@ function TicketPanelsEditor({
       async () =>
         ticketsClient
           .createPanel({
-            workspaceId: selectedWorkspaceId || undefined,
             guildId: loadedGuildId,
             mode,
             sourcePanelId: panelConfig.panelId,
@@ -598,7 +584,6 @@ function TicketPanelsEditor({
       async () =>
         ticketsClient
           .unpublishPanel({
-            workspaceId: selectedWorkspaceId || undefined,
             guildId: loadedGuildId,
             panelId: panelConfig.panelId!,
           })
@@ -630,7 +615,6 @@ function TicketPanelsEditor({
     await api.run(
       async () => {
         await ticketsClient.deletePanel({
-          workspaceId: selectedWorkspaceId || undefined,
           guildId: loadedGuildId,
           panelId: panelConfig.panelId!,
         });
@@ -660,7 +644,6 @@ function TicketPanelsEditor({
     setTestActionError(null);
     try {
       const result = await ticketsClient.testAction({
-        workspaceId: selectedWorkspaceId,
         guildId: loadedGuildId,
         panelId: panelConfig.panelId,
         action,
@@ -805,7 +788,6 @@ function TicketPanelsEditor({
           <TicketSetupWizard
             guildResources={guildResources}
             selectedGuildId={trimmedGuildId}
-            selectedWorkspaceId={selectedWorkspaceId}
             value={panelConfig}
             onChange={setPanelConfig}
             onSaveDraft={() =>
@@ -888,7 +870,6 @@ function TicketPanelsEditor({
           {ticketsTab === "closed" && (
             <Suspense fallback={<p role="status">Loading closed tickets…</p>}>
               <ClosedTicketsSection
-                workspaceId={selectedWorkspaceId}
                 guildId={loadedGuildId}
                 tickets={closedTickets}
                 total={closedTicketsTotal}

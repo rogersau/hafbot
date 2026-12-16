@@ -15,23 +15,87 @@ import type { GatewaySnapshot } from "../src/runtime/contracts";
 import {
   createPostgresDatabaseCapabilityFromEnvironment,
   type PostgresDatabaseCapability,
+  type PostgresExecutor,
 } from "../src/runtime/postgres/postgres-capability";
 import {
   createPostgresGatewayStateStore,
   GatewayLeaseLostError,
+  MESSAGE_AUDIT_CONTEXT_MAX_ROWS,
+  MESSAGE_AUDIT_CONTEXT_RETENTION_MS,
   type PostgresGatewayStateStore,
 } from "../src/runtime/postgres/postgres-gateway-store";
+import { createPostgresGatewayEventOperationStore } from "../src/runtime/postgres/postgres-gateway-event-operation-store";
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
 import {
   createPostgresLeaseStore,
   type PostgresLease,
   type PostgresLeaseStore,
 } from "../src/runtime/postgres/postgres-lease-store";
+import { __testing as postgresRuntimeTesting } from "../src/node/postgres-runtime";
+import type { GatewayEventEnvelope } from "../src/runtime/gateway-events/contracts";
 import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const realSetTimeout = setTimeout;
 const realClearTimeout = clearTimeout;
+
+test("gateway message audit context is retained for 7 days and capped per identity", () => {
+  assert.equal(MESSAGE_AUDIT_CONTEXT_RETENTION_MS, 7 * 24 * 60 * 60_000);
+  assert.equal(MESSAGE_AUDIT_CONTEXT_MAX_ROWS, 10_000);
+});
+
+test(
+  "PostgreSQL Gateway retention cleanup drains batched expired rows",
+  { skip: postgresUrl ? false : "TEST_POSTGRES_URL is not configured" },
+  async () => {
+    assert.ok(postgresUrl);
+    assertSafeTestDatabase(postgresUrl);
+    const database = createTestDatabase(postgresUrl);
+    try {
+      await initializeFreshTestSchema(database);
+
+      // Gateway Event operation receipts: only completed rows past the cutoff go.
+      const operations = createPostgresGatewayEventOperationStore(database);
+      const oldClaim = await operations.claim("old-event", "audit", 100, 100);
+      const recentClaim = await operations.claim("recent-event", "audit", 900, 100);
+      if (oldClaim.status !== "acquired" || recentClaim.status !== "acquired") {
+        throw new Error("expected operation leases");
+      }
+      await operations.complete(oldClaim.leaseToken, "old-event", "audit", 200, "done");
+      await operations.complete(recentClaim.leaseToken, "recent-event", "audit", 950, "done");
+      assert.equal(await operations.cleanupCompletedBefore(500), 1);
+      assert.equal(await operations.read("old-event", "audit"), null);
+      assert.equal((await operations.read("recent-event", "audit"))?.state, "completed");
+
+      // Message audit context: a batch size of 2 must still drain all 5 expired
+      // rows in one cleanup call, while the recent row survives.
+      const jobs = createPostgresJobQueue(database);
+      const gatewayState = createPostgresGatewayStateStore(database, jobs);
+      const nowMs = Date.now();
+      for (let index = 0; index < 5; index += 1) {
+        await database.execute(
+          `INSERT INTO gateway_message_audit_context
+             (identity_id, message_id, guild_id, author_json, updated_at)
+           VALUES ($1, $2, 'guild-1', '{}'::jsonb, $3)`,
+          ["bulk-test", `expired-${index}`, new Date(nowMs - 8 * 24 * 60 * 60_000)],
+        );
+      }
+      await database.execute(
+        `INSERT INTO gateway_message_audit_context
+           (identity_id, message_id, guild_id, author_json, updated_at)
+         VALUES ('bulk-test', 'recent-1', 'guild-1', '{}'::jsonb, $1)`,
+        [new Date(nowMs - 24 * 60 * 60_000)],
+      );
+      assert.equal(await gatewayState.cleanupMessageAuditContext({ nowMs, batchSize: 2 }), 5);
+      const remaining = await database.query<{ count: number }>(
+        "SELECT COUNT(*)::INTEGER AS count FROM gateway_message_audit_context WHERE identity_id = 'bulk-test'",
+      );
+      assert.equal(remaining[0]?.count, 1);
+    } finally {
+      await database.close();
+    }
+  },
+);
 
 test("Gateway cursor regression: scheduled heartbeat cannot commit a failed pending dispatch", async (t) => {
   const entered = deferred();
@@ -1055,6 +1119,159 @@ test(
     }
   },
 );
+
+test("PostgreSQL Gateway store delivers directly after commit and falls back to enqueue when unavailable", async () => {
+  const executed: string[] = [];
+  const executor = {
+    async query(statement: string) {
+      return statement.includes("scheduler_leases") ? [{ present: 1 }] : [];
+    },
+    async execute(statement: string) {
+      executed.push(statement);
+      return 1;
+    },
+    async queryResult() {
+      return { rows: [], fields: [] };
+    },
+  };
+  const database = {
+    transaction: async (operation: (executor: PostgresExecutor) => Promise<unknown>) =>
+      operation(executor as unknown as PostgresExecutor),
+  };
+  const enqueued: Array<{ queueName: string; dedupeKey?: string; payload: unknown }> = [];
+  const jobs = {
+    async enqueue(input: (typeof enqueued)[number]) {
+      enqueued.push(input);
+      return { id: "job-1", inserted: true };
+    },
+  };
+  const nowMs = Date.parse("2026-08-20T00:00:00.000Z");
+  const lease: PostgresLease = {
+    name: "gateway:standard",
+    ownerId: "direct-dispatch-test",
+    leaseToken: "direct-token",
+    fencingGeneration: 1,
+    leaseExpiresAt: new Date(nowMs + 60_000),
+  };
+  const dispatchInput = (sequence: number) =>
+    gatewayEnvelope({
+      identityId: "standard",
+      botUserId: "bot-1",
+      lease,
+      sessionId: "session-1",
+      sequence,
+      type: "MESSAGE_CREATE",
+      data: { id: `message-${sequence}` },
+      nowMs,
+    });
+
+  const direct: GatewayEventEnvelope[] = [];
+  const directStore = createPostgresGatewayStateStore(database as never, jobs as never, {
+    dispatchEnvelopeDirectly: async (envelope) => {
+      direct.push(envelope);
+    },
+  });
+  const accepted = await directStore.dispatch(dispatchInput(1));
+  assert.equal(accepted?.eventKey, direct[0]?.eventKey);
+  assert.equal(direct[0]?.type, "MESSAGE_CREATE");
+  assert.equal(enqueued.length, 0);
+  assert.ok(executed.some((statement) => statement.includes("UPDATE gateway_sessions")));
+
+  const fallbackStore = createPostgresGatewayStateStore(database as never, jobs as never, {
+    dispatchEnvelopeDirectly: async () => {
+      throw new Error("background tracker at capacity");
+    },
+  });
+  const fallback = await fallbackStore.dispatch(dispatchInput(2));
+  assert.equal(enqueued.length, 1);
+  assert.equal(enqueued[0]?.queueName, "gateway-events");
+  assert.equal(enqueued[0]?.dedupeKey, fallback?.eventKey);
+  assert.ok(enqueued[0]);
+  assert.equal((enqueued[0].payload as GatewayEventEnvelope).type, "MESSAGE_CREATE");
+});
+
+test("direct gateway dispatcher delivers via waitUntil and falls back on retry, errors, and capacity", async () => {
+  const envelope: GatewayEventEnvelope = {
+    version: 2,
+    eventKey: "v2:standard:MESSAGE_CREATE:session-1:1",
+    sessionId: "session-1",
+    sequence: 1,
+    type: "MESSAGE_CREATE",
+    data: { id: "message-1" },
+    botIdentityId: "standard",
+    botUserId: "bot-1",
+  };
+  const fallbacks: string[] = [];
+  const errors: unknown[] = [];
+  const tracked: Promise<unknown>[] = [];
+  let delivered = 0;
+  const dispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: (task) => {
+      tracked.push(task);
+    },
+    deliver: async () => {
+      delivered += 1;
+      return { status: "complete" };
+    },
+    enqueueFallback: async () => {
+      fallbacks.push("fallback");
+    },
+    onError: (error) => errors.push(error),
+  });
+  await dispatcher(envelope);
+  assert.equal(tracked.length, 1);
+  await tracked[0];
+  assert.equal(delivered, 1);
+  assert.equal(fallbacks.length, 0);
+  assert.equal(errors.length, 0);
+
+  const retryDispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: (task) => {
+      tracked.push(task);
+    },
+    deliver: async () => ({ status: "retry", reasonCode: "provider_unavailable" }),
+    enqueueFallback: async (_envelope, outcome) => {
+      fallbacks.push(outcome.status === "retry" ? outcome.reasonCode : outcome.status);
+    },
+  });
+  await retryDispatcher(envelope);
+  await tracked[1];
+  assert.deepEqual(fallbacks, ["provider_unavailable"]);
+
+  const failingDispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: (task) => {
+      tracked.push(task);
+    },
+    deliver: async () => {
+      throw new Error("delivery exploded");
+    },
+    enqueueFallback: async (_envelope, outcome) => {
+      fallbacks.push(outcome.status === "retry" ? outcome.reasonCode : outcome.status);
+    },
+    onError: (error) => errors.push(error),
+  });
+  await failingDispatcher(envelope);
+  await tracked[2];
+  assert.match(String(errors[0]), /delivery exploded/);
+  assert.deepEqual(fallbacks, ["provider_unavailable", "direct_dispatch_failed"]);
+
+  let capacityDelivered = 0;
+  const capacityDispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: () => {
+      throw new Error("Background task capacity of 1 was reached.");
+    },
+    deliver: async () => {
+      capacityDelivered += 1;
+      return { status: "complete" };
+    },
+    enqueueFallback: async () => {
+      fallbacks.push("must-not-run");
+    },
+  });
+  await assert.rejects(() => capacityDispatcher(envelope), /capacity of 1/);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(capacityDelivered, 0);
+});
 
 class FakeGatewaySocket implements GatewaySocket {
   readyState = 1;

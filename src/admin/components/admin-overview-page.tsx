@@ -26,7 +26,6 @@ import { Card, CardContent } from "./ui/card";
 import { AlertTriangleIcon, CheckIcon, SparklesIcon } from "./ui/icons";
 
 interface AdminOverviewPageProps {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   tier: GuildEntitlementTier | null;
   cards: AdminGuildOverviewCard[];
@@ -41,7 +40,6 @@ interface AdminOverviewPageProps {
 type OverviewItem = {
   card: AdminGuildOverviewCard;
   href: string;
-  workspaceId?: string;
   guildId?: string;
 };
 
@@ -76,7 +74,6 @@ const FEATURE_STATE_DOTS: Record<FeatureState, StatusDotVariant> = {
 };
 
 export function AdminOverviewPage({
-  selectedWorkspaceId,
   selectedGuildId,
   tier,
   cards,
@@ -92,8 +89,7 @@ export function AdminOverviewPage({
   const [loadError, setLoadError] = useState<unknown>(null);
   const items = cards.map((card) => ({
     card,
-    href: buildFeatureCardHref(card, selectedWorkspaceId, selectedGuildId),
-    workspaceId: selectedWorkspaceId,
+    href: buildFeatureCardHref(card, selectedGuildId),
     guildId: selectedGuildId,
   }));
   const attentionItems = getOverviewAttentionItems(items);
@@ -124,7 +120,7 @@ export function AdminOverviewPage({
         <FirstWorkflowPanel
           workflow={firstWorkflow}
           item={items.find(({ card }) => card.id === firstWorkflow.id)}
-          overviewHref={buildAdminDashboardHref("/admin", selectedWorkspaceId, selectedGuildId)}
+          overviewHref={buildAdminDashboardHref("/admin", selectedGuildId)}
         />
       ) : null}
       {items.length === 0 ? (
@@ -147,11 +143,7 @@ export function AdminOverviewPage({
         <AttentionQueue
           items={attentionItems}
           storageWarning={storageWarning}
-          billingHref={buildAdminDashboardHref(
-            "/admin/billing",
-            selectedWorkspaceId,
-            selectedGuildId,
-          )}
+          billingHref={buildAdminDashboardHref("/admin/billing", selectedGuildId)}
         />
       ) : items.length > 0 ? (
         <HealthyState />
@@ -160,7 +152,6 @@ export function AdminOverviewPage({
         <OperationsInbox
           incidents={openIncidents}
           canRemediate={canRemediate}
-          workspaceId={selectedWorkspaceId}
           onRouteDataRefresh={onRouteDataRefresh}
         />
       ) : null}
@@ -169,11 +160,7 @@ export function AdminOverviewPage({
       ) : null}
       <AllFeatures items={items} />
       {!firstWorkflow && !hasAttention && items.length > 0 ? (
-        <GoalOnboardingPanel
-          items={items}
-          workspaceId={selectedWorkspaceId}
-          guildId={selectedGuildId}
-        />
+        <GoalOnboardingPanel items={items} guildId={selectedGuildId} />
       ) : null}
     </section>
   );
@@ -306,12 +293,10 @@ function countFeatureStates(items: OverviewItem[]) {
 function OperationsInbox({
   incidents,
   canRemediate,
-  workspaceId,
   onRouteDataRefresh,
 }: {
   incidents: OperationalIncidentView[];
   canRemediate: boolean;
-  workspaceId: string;
   onRouteDataRefresh?: () => Promise<void>;
 }) {
   const [severity, setSeverity] = useState("all");
@@ -426,7 +411,6 @@ function OperationsInbox({
                           headers: { "content-type": "application/json" },
                           body: JSON.stringify({
                             guildId: incident.guildId,
-                            workspaceId,
                             incidentId: incident.id,
                             expectedVersion: incident.version,
                             action: incident.remediation.code,
@@ -504,27 +488,14 @@ function formatIncidentAge(timestampMs: number): string {
 export function getOverviewAttentionItems(items: OverviewItem[]): OverviewItem[] {
   return items
     .filter(
-      ({ card }) =>
-        !card.locked &&
-        ((card.readiness && ACTIONABLE_READINESS.has(card.readiness)) ||
-          isWhiteLabelBotAttention(card)),
+      ({ card }) => !card.locked && card.readiness && ACTIONABLE_READINESS.has(card.readiness),
     )
     .sort((left, right) => attentionPriority(left.card) - attentionPriority(right.card));
-}
-
-function isWhiteLabelBotAttention(card: AdminGuildOverviewCard) {
-  return (
-    card.id === "white-label-bot" &&
-    card.status === "configured" &&
-    card.detail !== "Active" &&
-    card.detail !== "Decommissioned"
-  );
 }
 
 function attentionPriority(card: AdminGuildOverviewCard) {
   if (card.readiness === "needs_attention") return 0;
   if (card.readiness === "setup_incomplete") return 1;
-  if (isWhiteLabelBotAttention(card)) return 2;
   if (card.readiness === "dormant") return 3;
   return 4;
 }
@@ -746,7 +717,7 @@ function AllFeatureItem({ item }: { item: OverviewItem }) {
   if (locked) {
     const upgradeHref = buildBillingUpgradeHref(
       card,
-      buildAdminDashboardHref("/admin/billing", item.workspaceId ?? "", item.guildId ?? ""),
+      buildAdminDashboardHref("/admin/billing", item.guildId ?? ""),
     );
     return (
       <a
@@ -786,8 +757,6 @@ const FEATURE_DESCRIPTIONS: Record<string, string> = {
   "player-count": "Display live game server player counts in Discord channels.",
   playercount: "Display live game server player counts in Discord channels.",
   "ban-cases": "Track cross-channel ban cases, reasons, and staff records.",
-  clans: "Give members persistent teams with private channels and managed roles.",
-  "white-label-bot": "Operate a dedicated branded bot identity for this community.",
 };
 
 function getFeatureDescription(card: AdminGuildOverviewCard): string {
@@ -807,13 +776,9 @@ export function buildBillingUpgradeHref(
   const params = new URLSearchParams();
   params.set("feature", card.id);
   params.set("plan", "premium");
-  if (fallbackHref.includes("workspaceId=")) {
-    const existing = new URLSearchParams(fallbackHref.split("?")[1] ?? "");
-    const workspaceId = existing.get("workspaceId");
-    const guildId = existing.get("guildId");
-    if (workspaceId) params.set("workspaceId", workspaceId);
-    if (guildId) params.set("guildId", guildId);
-  }
+  const existing = new URLSearchParams(fallbackHref.split("?")[1] ?? "");
+  const guildId = existing.get("guildId");
+  if (guildId) params.set("guildId", guildId);
   return `/admin/billing?${params.toString()}`;
 }
 
@@ -912,15 +877,7 @@ function FirstWorkflowPanel({
   );
 }
 
-function GoalOnboardingPanel({
-  items,
-  workspaceId,
-  guildId,
-}: {
-  items: OverviewItem[];
-  workspaceId: string;
-  guildId: string;
-}) {
+function GoalOnboardingPanel({ items, guildId }: { items: OverviewItem[]; guildId: string }) {
   const itemsById = new Map(items.map((item) => [item.card.id, item]));
 
   return (
@@ -952,7 +909,6 @@ function GoalOnboardingPanel({
                 if (!event.currentTarget.open) return;
                 void reportDashboardMilestone({
                   guildId,
-                  workspaceId,
                   action: "onboarding_goal_selected",
                 }).catch(() => undefined);
               }}
@@ -980,7 +936,7 @@ function GoalOnboardingPanel({
                         className="text-xs font-semibold text-accent"
                         href={buildBillingUpgradeHref(
                           item.card,
-                          buildAdminDashboardHref("/admin/billing", workspaceId, guildId),
+                          buildAdminDashboardHref("/admin/billing", guildId),
                         )}
                         aria-label={`${item.card.label}: view plan options`}
                       >
@@ -1018,14 +974,10 @@ function formatTier(tier: GuildEntitlementTier) {
   return tier === "premium_plus" ? "Premium Plus" : tier === "premium" ? "Premium" : "Free";
 }
 
-function buildFeatureCardHref(
-  card: AdminGuildOverviewCard,
-  workspaceId: string,
-  guildId: string,
-): string {
+function buildFeatureCardHref(card: AdminGuildOverviewCard, guildId: string): string {
   if (!card.path) return "";
 
-  const base = buildAdminDashboardHref(card.path, workspaceId, guildId);
+  const base = buildAdminDashboardHref(card.path, guildId);
   if (card.id === "reaction-rules") {
     const reactionRulesHref = buildReactionRulesTabHref(base, "blocklist");
     return card.status === "not-set-up" ? `${reactionRulesHref}&wizard=1` : reactionRulesHref;
@@ -1042,14 +994,12 @@ export function GuildDirectoryEmptyCard({
   hasGuilds = false,
   allGuildsHidden,
   lookupError,
-  workspaceId,
   onRefresh,
   firstWorkflowId,
 }: {
   hasGuilds?: boolean;
   allGuildsHidden: boolean;
   lookupError: string | null;
-  workspaceId: string;
   onRefresh: () => Promise<void>;
   firstWorkflowId?: FirstWorkflowId;
 }) {
@@ -1081,9 +1031,7 @@ export function GuildDirectoryEmptyCard({
           {!lookupError && (
             <Button asChild>
               {allGuildsHidden ? (
-                <a href={buildAdminDashboardHref("/admin/profile", workspaceId, "")}>
-                  Restore hidden servers
-                </a>
+                <a href={buildAdminDashboardHref("/admin/profile", "")}>Restore hidden servers</a>
               ) : (
                 <a
                   href={withFirstWorkflow("/install", firstWorkflowId)}
@@ -1112,7 +1060,7 @@ export function GuildDirectoryEmptyCard({
           {hasGuilds && !allGuildsHidden && !lookupError ? (
             <a
               className="text-sm text-accent underline underline-offset-4"
-              href={buildAdminDashboardHref("/admin/profile", workspaceId, "")}
+              href={buildAdminDashboardHref("/admin/profile", "")}
             >
               Manage hidden servers
             </a>

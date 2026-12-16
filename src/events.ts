@@ -16,17 +16,7 @@ export type EventCustomId =
   | { action: "manage"; eventId: string }
   | { action: "team-create"; eventId: string; groupId: string }
   | { action: "team-list"; eventId: string }
-  | { action: "team-join"; eventId: string; teamId: string }
-  | { action: "team-withdraw"; eventId: string; proposalId: string }
-  | { action: "team-accept"; eventId: string; proposalId: string }
-  | { action: "team-decline"; eventId: string; proposalId: string }
-  | { action: "team-leave"; eventId: string }
-  | { action: "team-open" | "team-close"; eventId: string; teamId: string }
-  | { action: "team-invite"; eventId: string; teamId: string; userId: string }
-  | { action: "team-reject"; eventId: string; proposalId: string }
-  | { action: "team-remove"; eventId: string; teamId: string; userId: string }
-  | { action: "team-transfer"; eventId: string; teamId: string; userId: string }
-  | { action: "team-disband"; eventId: string; teamId: string };
+  | { action: "team-leave"; eventId: string };
 
 export function parseEventCustomId(customId: string): EventCustomId | null {
   const parts = customId.split(":");
@@ -46,44 +36,8 @@ export function parseEventCustomId(customId: string): EventCustomId | null {
     return { action: "team-create", eventId: parts[2], groupId: parts.slice(3).join(":") };
   if (parts[1] === "team-list" && parts[2])
     return { action: "team-list", eventId: parts.slice(2).join(":") };
-  if (
-    (parts[1] === "team-join" ||
-      parts[1] === "team-withdraw" ||
-      parts[1] === "team-accept" ||
-      parts[1] === "team-decline" ||
-      parts[1] === "team-reject" ||
-      parts[1] === "team-disband") &&
-    parts[2] &&
-    parts[3]
-  ) {
-    const action = parts[1] as
-      | "team-join"
-      | "team-withdraw"
-      | "team-accept"
-      | "team-decline"
-      | "team-reject"
-      | "team-disband";
-    if (action === "team-join" || action === "team-disband")
-      return { action, eventId: parts[2], teamId: parts.slice(3).join(":") };
-    return { action, eventId: parts[2], proposalId: parts.slice(3).join(":") };
-  }
   if (parts[1] === "team-leave" && parts[2])
     return { action: "team-leave", eventId: parts.slice(2).join(":") };
-  if ((parts[1] === "team-open" || parts[1] === "team-close") && parts[2] && parts[3])
-    return { action: parts[1], eventId: parts[2], teamId: parts.slice(3).join(":") };
-  if (
-    (parts[1] === "team-invite" || parts[1] === "team-remove" || parts[1] === "team-transfer") &&
-    parts[2] &&
-    parts[3] &&
-    parts[4]
-  ) {
-    return {
-      action: parts[1],
-      eventId: parts[2],
-      teamId: parts[3],
-      userId: parts.slice(4).join(":"),
-    };
-  }
   return null;
 }
 

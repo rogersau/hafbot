@@ -101,12 +101,10 @@ interface PendingServerAction {
 }
 
 export function AdminPlayerCountPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: PlayerCountLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -119,7 +117,6 @@ export function AdminPlayerCountPage({
       description="Keep live server counts synced to Discord channel names."
       readinessFeature="player-count"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -132,7 +129,6 @@ export function AdminPlayerCountPage({
       ) : (
         <PlayerCountEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -144,13 +140,11 @@ export function AdminPlayerCountPage({
 
 function PlayerCountEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: PlayerCountLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -172,7 +166,7 @@ function PlayerCountEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   const hasUnsavedChanges = editing
     ? editingOriginal
@@ -214,7 +208,6 @@ function PlayerCountEditor({
     try {
       await playerCountClient.save({
         confirmReplacement: Boolean(replacing),
-        workspaceId: selectedWorkspaceId,
         id: editing.id || undefined,
         guildId: selectedGuildId,
         name: editing.name,
@@ -247,7 +240,6 @@ function PlayerCountEditor({
     api.setError(null);
     try {
       await playerCountClient.delete({
-        workspaceId: selectedWorkspaceId,
         id: server.id,
         guildId: selectedGuildId,
       });
@@ -573,7 +565,6 @@ function PlayerCountEditor({
                 }
                 creation={{
                   guildId: selectedGuildId,
-                  workspaceId: selectedWorkspaceId,
                   surfaceKey: "player_count",
                   dependencyKey: "status_voice_channel",
                   label: "status voice channel",
@@ -600,7 +591,6 @@ function PlayerCountEditor({
                 placeholder="No alerts"
                 creation={{
                   guildId: selectedGuildId,
-                  workspaceId: selectedWorkspaceId,
                   surfaceKey: "player_count",
                   dependencyKey: "alert_channel",
                   label: "alert channel",
@@ -713,7 +703,6 @@ function PlayerCountEditor({
                   id: server.id,
                   enabled,
                   guildId: selectedGuildId,
-                  workspaceId: selectedWorkspaceId,
                 });
                 await refreshAdminRouteData(onRouteDataRefresh);
               },

@@ -1,18 +1,18 @@
 ---
-description: "Link Discord members to Steam and Xbox through platform sign-in, or record self-reported PlayStation IDs. Configure panels, roles and staff lookups."
+description: "Link Discord members to Steam and Xbox through platform sign-in. Configure panels, roles and staff lookups."
 ---
 
 # Player Link
 
-Player Link connects Discord members to Steam, Xbox, and PlayStation identities. Staff can use the linked identity when handling tickets, bans, marketplace disputes, or evidence.
+Player Link connects Discord members to Steam and Xbox identities. Staff can use the linked identity when handling tickets, bans, marketplace disputes, or evidence.
 
-::: info Link assurance differs by platform
-Steam and Xbox use the platform's sign-in flow. PlayStation currently stores a self-reported PSN Online ID. Treat PlayStation links as a useful lookup value, not proof that the Discord member controls that account.
+::: info Link assurance
+Steam and Xbox use the platform's sign-in flow, so a completed link shows the member completed that platform's authentication.
 :::
 
 ## Availability
 
-Free servers can store up to **100 links combined across Steam, Xbox, and PlayStation**. Paid plans have no HAF plan limit.
+Free servers can store up to **100 links combined across Steam and Xbox**. Paid plans have no HAF plan limit.
 
 ## Set Up a Platform
 
@@ -20,7 +20,7 @@ Open **Admin Dashboard → Player Link** and configure one platform at a time.
 
 ![Player Link dashboard with platform configuration and link status numbered](/images/generated/admin-player-link.png)
 
-1. **Platform configuration** — settings for Steam, Xbox, or PlayStation.
+1. **Platform configuration** — settings for Steam or Xbox.
 2. **Linked members** — the current link count for that platform.
 3. **Log channel** — optional staff log for links, unlinks, and role syncs.
 
@@ -40,7 +40,7 @@ HAF Bot's highest Discord role must be above the linked-member role.
 ## What Members Experience
 
 1. The member selects the platform button on the published panel.
-2. Steam or Xbox sends the member through its sign-in flow. PlayStation asks for a PSN Online ID.
+2. Steam or Xbox sends the member through its sign-in flow.
 3. HAF stores the platform identifier for that Discord member.
 4. HAF grants the configured linked-member role.
 5. Staff can look up the link with the platform's `whois` command.
@@ -68,11 +68,10 @@ When **Require members to relink after leaving and rejoining** is enabled for a 
 
 ## Platform Differences
 
-| Platform    | Link method                 | What staff can rely on                                               |
-| ----------- | --------------------------- | -------------------------------------------------------------------- |
-| Steam       | Steam OpenID                | The member completed Steam authentication for the returned SteamID64 |
-| Xbox        | Microsoft OAuth             | The member completed the configured Microsoft/Xbox sign-in flow      |
-| PlayStation | Self-reported PSN Online ID | The member supplied the ID; HAF does not verify PSN account control  |
+| Platform | Link method     | What staff can rely on                                               |
+| -------- | --------------- | -------------------------------------------------------------------- |
+| Steam    | Steam OpenID    | The member completed Steam authentication for the returned SteamID64 |
+| Xbox     | Microsoft OAuth | The member completed the configured Microsoft/Xbox sign-in flow      |
 
 Manual staff links are administrative records. They do not prove that the member completed the platform's sign-in flow.
 
@@ -103,7 +102,6 @@ Use **Test configuration** with a fictional 17-digit SteamID64 before saving. Th
 - `manual-link` creates a staff-managed link.
 - `unlink` removes a link.
 - `linkedcount` shows the number of linked members for that platform.
-- PlayStation also provides setup, panel, and role-sync commands.
 
 See [Discord Commands](/commands#player-link) for parameters.
 
@@ -115,4 +113,4 @@ If linking succeeds but the role is not granted, move HAF Bot's role above the l
 
 ## Disable a platform
 
-Open **More actions (⋯)** beside the selected platform’s configuration heading and select **Disable**. Steam, Xbox, and PlayStation can be disabled independently. New links, old panel buttons, open sign-in requests, and automatic linked-role grants stop. Existing links and roles are retained; members can still view or unlink their accounts. Select **Enable** from the same menu to resume new linking.
+Open **More actions (⋯)** beside the selected platform’s configuration heading and select **Disable**. Steam and Xbox can be disabled independently. New links, old panel buttons, open sign-in requests, and automatic linked-role grants stop. Existing links and roles are retained; members can still view or unlink their accounts. Select **Enable** from the same menu to resume new linking.

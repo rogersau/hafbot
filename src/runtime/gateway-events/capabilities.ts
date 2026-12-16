@@ -1,7 +1,5 @@
 import { type GatewayCommerceLifecycle } from "../gateway-commerce-lifecycle";
 
-import type { WhiteLabelBotStore, GuildServiceSuspensionStore } from "../contracts";
-
 import type { GuildResourceValidator } from "../../discord/guild-resource-validator";
 import type { CreateChannelMessageInput } from "../../discord/messages";
 import type { Env } from "../../env";
@@ -17,7 +15,6 @@ import {
 } from "../gateway-event-idempotency";
 import { parseFeatureFlags } from "../features";
 import { createMentionProtectionMessageDependencies } from "../mention-protection-runtime";
-import { QueueTerminalError } from "../queue-delivery";
 import type {
   GatewayEventCapabilities,
   GatewayEventEnvelope,
@@ -25,19 +22,7 @@ import type {
   GatewayEventStores,
 } from "./contracts";
 import { createGatewayDiscordCapabilities } from "./discord-capabilities";
-import { ClanService } from "../../services/clan-service";
-import {
-  createClanCategory,
-  createClanRole,
-  createClanTextChannel,
-  createClanVoiceChannel,
-  deleteClanRole,
-  inspectClanResources,
-  setClanArchivedPermissions,
-} from "../../discord/clans";
-import { addGuildMemberRole, removeGuildMemberRole } from "../../discord/members";
-import { deleteChannel } from "../../discord/messages";
-import { postClanAuditEvent, postMemberAuditEvent } from "../../services/guild-audit-log-service";
+import { postMemberAuditEvent } from "../../services/guild-audit-log-service";
 
 import {
   createEnvironmentProductAnalytics,
@@ -65,18 +50,9 @@ export async function createGatewayEventCapabilities(
   logger: GatewayEventQueueLogger,
   dependencies: GatewayEventDependencies,
 ): Promise<GatewayEventCapabilities | null> {
-  const { whiteLabel: whiteLabelStore, guildServiceSuspensions: guildServiceSuspensionStore } =
-    dependencies.stores;
-  if (
-    await shouldSuppressStandardBotEnvelope(envelope, whiteLabelStore, guildServiceSuspensionStore)
-  )
-    return null;
-  const discordBotToken = await resolveGatewayDiscordBotToken(envelope, env, whiteLabelStore);
-  const botEnv =
-    discordBotToken === env.DISCORD_BOT_TOKEN
-      ? env
-      : { ...env, DISCORD_BOT_TOKEN: discordBotToken };
-  const branding = createGuildBrandingResolver(whiteLabelStore);
+  const discordBotToken = env.DISCORD_BOT_TOKEN;
+  const botEnv = env;
+  const branding = createGuildBrandingResolver();
   const actorView = (discord: ReturnType<typeof createGatewayDiscordCapabilities>) =>
     withDiscordE2eActors(
       discord,
@@ -88,30 +64,6 @@ export async function createGatewayEventCapabilities(
     createGatewayDiscordCapabilities(discordBotToken, dependencies.guildResources),
   );
   const stores = dependencies.stores;
-  const clanService = new ClanService(
-    stores.clan,
-    {
-      createCategory: ({ guildId, name }) => createClanCategory(guildId, name, discordBotToken),
-      createRole: ({ guildId, name }) => createClanRole(guildId, name, discordBotToken),
-      createTextChannel: (input) => createClanTextChannel(input, discordBotToken),
-      createVoiceChannel: (input) => createClanVoiceChannel(input, discordBotToken),
-      addMemberRole: (guildId, userId, roleId) =>
-        addGuildMemberRole(guildId, userId, roleId, discordBotToken),
-      removeMemberRole: (guildId, userId, roleId) =>
-        removeGuildMemberRole(guildId, userId, roleId, discordBotToken),
-      deleteChannel: (channelId) => deleteChannel(channelId, discordBotToken),
-      deleteRole: (guildId, roleId) => deleteClanRole(guildId, roleId, discordBotToken),
-      setClanArchivedPermissions: (input) => setClanArchivedPermissions(input, discordBotToken),
-      inspectClanResources: (input) => inspectClanResources(input, discordBotToken),
-    },
-    {
-      getTier: async (guildId) => (await stores.entitlement.readGuildEntitlement(guildId)).tier,
-    },
-    envelope.botUserId ?? env.BOT_USER_ID ?? "",
-    Date.now,
-    () => crypto.randomUUID(),
-    (event) => postClanAuditEvent(event, stores.audit, discordBotToken),
-  );
   const preferenceAwareProductAnalytics = withGuildAnalyticsPreference(
     createEnvironmentProductAnalytics(env),
     (guildId) => stores.productAnalyticsPreferences.readEnabled(guildId),
@@ -133,15 +85,8 @@ export async function createGatewayEventCapabilities(
     operations,
     commerceLifecycle: dependencies.commerceLifecycle ?? null,
     discord,
-    standardDiscord:
-      discordBotToken === env.DISCORD_BOT_TOKEN
-        ? discord
-        : actorView(
-            createGatewayDiscordCapabilities(env.DISCORD_BOT_TOKEN, dependencies.guildResources),
-          ),
     mentionProtection: createMentionProtectionMessageDependencies(botEnv, stores, discord),
     stores,
-    clanService,
     memberVerificationService,
     productAnalytics: dependencies.waitUntil
       ? withProductAnalyticsWaitUntil(preferenceAwareProductAnalytics, dependencies.waitUntil)
@@ -258,86 +203,6 @@ export function createEnvelopeOperationRunner(
       logger.info?.("gateway_event_idempotency", event);
     },
   });
-}
-
-async function shouldSuppressStandardBotEnvelope(
-  envelope: GatewayEventEnvelope,
-  whiteLabelStore: WhiteLabelBotStore,
-  guildServiceSuspensionStore: GuildServiceSuspensionStore,
-): Promise<boolean> {
-  if (envelope.botIdentityId !== "standard") return false;
-  const guildId = extractGatewayGuildId(envelope);
-  if (!guildId) return false;
-  if (
-    envelope.type === "GUILD_CREATE" &&
-    (await guildServiceSuspensionStore.readActiveSuspension(guildId))
-  ) {
-    return false;
-  }
-  const whiteLabelBot = await whiteLabelStore.readWhiteLabelBot(guildId);
-  return whiteLabelBot?.status === "active";
-}
-
-async function resolveGatewayDiscordBotToken(
-  envelope: GatewayEventEnvelope,
-  env: Env,
-  whiteLabelStore: WhiteLabelBotStore,
-): Promise<string> {
-  const botIdentityId = envelope.botIdentityId?.trim();
-  if (!botIdentityId || botIdentityId === "standard") return env.DISCORD_BOT_TOKEN;
-  if (!botIdentityId.startsWith("white-label:")) {
-    throw new QueueTerminalError(
-      "unknown_bot_identity",
-      `Unknown gateway bot identity ${botIdentityId}.`,
-    );
-  }
-  const guildId = botIdentityId.slice("white-label:".length).trim();
-  if (!guildId) {
-    throw new QueueTerminalError(
-      "invalid_bot_identity",
-      "White-Label Bot identity has no Guild ID.",
-    );
-  }
-  const eventGuildId = extractGatewayGuildId(envelope);
-  if (eventGuildId && eventGuildId !== guildId) {
-    throw new QueueTerminalError(
-      "bot_identity_guild_mismatch",
-      "White-Label Bot gateway identity does not match the event Guild.",
-    );
-  }
-
-  const bot = await whiteLabelStore.readWhiteLabelBot(guildId);
-  if (!bot || bot.status !== "active") {
-    throw new QueueTerminalError(
-      "inactive_bot_identity",
-      `White-Label Bot identity ${botIdentityId} is not active.`,
-    );
-  }
-  if (envelope.botUserId && envelope.botUserId !== bot.botUserId) {
-    throw new QueueTerminalError(
-      "bot_user_mismatch",
-      "White-Label Bot gateway identity does not match the active bot user.",
-    );
-  }
-  return resolveWhiteLabelBotToken(env, bot.tokenSecretRef);
-}
-
-function resolveWhiteLabelBotToken(env: Env, secretRef: string): string {
-  const binding = secretRef.startsWith("secrets-store:") ? secretRef.split(":").at(-1) : secretRef;
-  if (!binding) {
-    throw new QueueTerminalError(
-      "invalid_token_secret_ref",
-      "Bot token secret reference is invalid.",
-    );
-  }
-  const token = (env as unknown as Record<string, unknown>)[binding];
-  if (typeof token !== "string" || !token.trim()) {
-    throw new QueueTerminalError(
-      "missing_token_binding",
-      `White-Label Bot token binding ${binding} is not configured.`,
-    );
-  }
-  return token;
 }
 
 function extractGatewayGuildId(envelope: GatewayEventEnvelope): string | null {

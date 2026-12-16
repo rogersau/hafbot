@@ -42,7 +42,7 @@ import { copyTextToClipboard } from "../lib/clipboard";
 import { AdminRefreshNotice } from "./admin-refresh-notice";
 import { adminRefreshWarning, reconcileAdminMutation } from "../lib/mutation-reconciliation";
 
-type PlayerLinkPlatform = "steam" | "xbox" | "playstation";
+type PlayerLinkPlatform = "steam" | "xbox";
 type PlayerLinkConfig = PlatformLinkConfig;
 type PlayerLinkRecord = PlatformLink;
 type PlayerLinkPageLoaderData = AdminPlayerLinkLoaderData;
@@ -122,9 +122,6 @@ const WHOIS_FIELD_OPTIONS: Record<
     { key: "gameOwnership", label: "Game ownership", description: "Configured ownership checks" },
   ],
   xbox: [{ key: "profile", label: "Profile link", description: "Xbox profile URL" }],
-  playstation: [
-    { key: "profile", label: "Profile link", description: "PSNProfiles URL (self-attested ID)" },
-  ],
 };
 
 export function parseGameAppIdsInput(value: string): string[] {
@@ -193,30 +190,15 @@ export const PLATFORM_METADATA = {
     description:
       "Members link through Microsoft Xbox sign-in, then the bot can assign a role and optionally log the result in Discord. The bot stores the Xbox gamertag returned by Xbox services.",
   },
-  playstation: {
-    title: "PlayStation Link",
-    overviewTitle: "PlayStation link overview",
-    linkedRoleLabel: "PlayStation linked role",
-    idLabel: "PSN Online ID",
-    manualCommand: "/playstationlink manual-link",
-    defaultPanelTitle: "Link your PlayStation account",
-    defaultPanelDescription:
-      "Click the button below to link your Discord account to your PlayStation account. HAF Bot stores the PSN Online ID exactly as typed and does not verify it with Sony.",
-    defaultPanelButtonLabel: "Link PlayStation",
-    description:
-      "Members type their PSN Online ID into a modal. The bot stores the member-submitted ID without Sony verification, then can assign a role and log the result in Discord.",
-  },
 } as const;
 
 export function AdminPlatformLinkPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   activePlatform = "steam",
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   activePlatform?: PlayerLinkPlatform;
@@ -231,7 +213,6 @@ export function AdminPlatformLinkPage({
       description="Configure platform linking, role assignment, logging, and member-facing panels."
       readinessFeature="player-link"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -244,7 +225,6 @@ export function AdminPlatformLinkPage({
       ) : (
         <PlayerLinkEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           entitlement={entitlement}
           activePlatform={activePlatform}
@@ -258,7 +238,6 @@ export function AdminPlatformLinkPage({
 
 function PlayerLinkEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   activePlatform,
@@ -266,7 +245,6 @@ function PlayerLinkEditor({
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   activePlatform: PlayerLinkPlatform;
@@ -281,7 +259,6 @@ function PlayerLinkEditor({
             ? null
             : new URLSearchParams(window.location.search).get("returnTo"),
           selectedGuildId,
-          selectedWorkspaceId,
         )
       : null;
   const [resource, setResource] = useState<PlayerLinkResource | null>(initialData ?? null);
@@ -309,7 +286,6 @@ function PlayerLinkEditor({
         () =>
           playerLinkClient.save({
             ...buildPlatformLinkSavePayload(nextDraft, activePlatform, metadata),
-            workspaceId: selectedWorkspaceId,
           }),
         onRouteDataRefresh,
       );
@@ -323,13 +299,12 @@ function PlayerLinkEditor({
     },
   });
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   async function loadPlayerLinks() {
     await api.run(
       () =>
         playerLinkClient.get({
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
           platform: activePlatform,
         }),
@@ -367,7 +342,6 @@ function PlayerLinkEditor({
     try {
       await playerLinkClient.save({
         ...buildPlatformLinkSavePayload(draft, activePlatform, metadata),
-        workspaceId: selectedWorkspaceId,
       });
 
       toast.success(`${metadata.title} settings saved.`);
@@ -407,7 +381,6 @@ function PlayerLinkEditor({
 
     try {
       await playerLinkClient.publish({
-        workspaceId: selectedWorkspaceId,
         guildId: draft.guildId,
         platform: activePlatform,
         panelChannelId: draft.panelChannelId,
@@ -427,7 +400,6 @@ function PlayerLinkEditor({
 
     try {
       const result = await playerLinkClient.syncRoles({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedGuildId,
         platform: activePlatform,
       });
@@ -490,7 +462,6 @@ function PlayerLinkEditor({
                       platform: activePlatform,
                       enabled,
                       guildId: selectedGuildId,
-                      workspaceId: selectedWorkspaceId,
                     }),
                   () => {
                     setResource((current) =>
@@ -511,7 +482,6 @@ function PlayerLinkEditor({
         roles={resources?.roles ?? []}
         channels={resources?.textChannels ?? []}
         selectedGuildId={selectedGuildId}
-        selectedWorkspaceId={selectedWorkspaceId}
         autoSaveToggleStatus={{ savingKey: autoSave.savingKey, savedKey: autoSave.savedKey }}
         onAutoSaveToggle={(key, nextValue) => {
           const previousValue = draft[key];
@@ -662,7 +632,6 @@ function PlatformLinkConfigForm({
   roles,
   channels,
   selectedGuildId,
-  selectedWorkspaceId,
   autoSaveToggleStatus,
   onAutoSaveToggle,
 }: {
@@ -673,7 +642,6 @@ function PlatformLinkConfigForm({
   roles: Array<{ id: string; name: string }>;
   channels: Array<{ id: string; name: string }>;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   autoSaveToggleStatus?: {
     savingKey: PlatformLinkAutoSaveKey | null;
     savedKey: PlatformLinkAutoSaveKey | null;
@@ -708,7 +676,6 @@ function PlatformLinkConfigForm({
             onChange={(value) => onChange({ ...draft, linkedRoleId: value })}
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "player_link",
               dependencyKey: "linked_role",
               label: `${metadata.title} role`,
@@ -729,7 +696,6 @@ function PlatformLinkConfigForm({
             onChange={(value) => onChange({ ...draft, logChannelId: value })}
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "player_link",
               dependencyKey: "log_channel",
               label: "log channel",
@@ -955,7 +921,6 @@ function PlatformLinkConfigForm({
           onChange={(value) => onChange({ ...draft, panelChannelId: value })}
           creation={{
             guildId: selectedGuildId,
-            workspaceId: selectedWorkspaceId,
             surfaceKey: "player_link",
             dependencyKey: "panel_channel",
             label: "panel channel",
@@ -1444,9 +1409,6 @@ function PlatformLinkLinksTable({
 }
 
 export function getLinkTrustLabel(link: PlayerLinkRecord, platform: PlayerLinkPlatform): string {
-  if (platform === "playstation" && link.actionedByUserId === null) {
-    return "Member-submitted · unverified";
-  }
   if (link.manual) return "Manual staff link";
   return `${PLATFORM_METADATA[platform].title.replace(" Link", "")} sign-in`;
 }
@@ -1586,7 +1548,6 @@ function mapDiscordButtonVariant(
 }
 
 function getPlatformEmbedColor(activePlatform: PlayerLinkPlatform): number {
-  if (activePlatform === "playstation") return 0x003791;
   if (activePlatform === "xbox") return 0x107c10;
   return 0x5865f2;
 }

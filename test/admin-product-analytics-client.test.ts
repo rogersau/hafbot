@@ -18,7 +18,6 @@ test("Dashboard milestone client sends only the explicit Guild-scoped catalog ev
   try {
     await reportDashboardMilestone({
       guildId: "guild-1",
-      workspaceId: "workspace-1",
       action: "onboarding_goal_selected",
     });
   } finally {
@@ -30,7 +29,6 @@ test("Dashboard milestone client sends only the explicit Guild-scoped catalog ev
   assert.deepEqual(JSON.parse(requests[0]!.init?.body as string), {
     event: "milestone",
     guildId: "guild-1",
-    workspaceId: "workspace-1",
     action: "onboarding_goal_selected",
   });
 });
