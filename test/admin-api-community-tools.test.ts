@@ -4,11 +4,10 @@ import { createAdminApiHandler } from "./helpers/admin-api";
 import type { CommunityToolsService } from "../src/community-tools/service";
 import { automationConfigSchema } from "../src/community-tools/config";
 
-test("community configuration enforces Guild/workspace read and write authorization before service calls", async () => {
+test("community configuration enforces Guild read and write authorization before service calls", async () => {
   const calls: string[] = [];
   const requirements: Array<{
     guildId?: string | null;
-    workspaceId?: string | null;
     mode: string;
   }> = [];
   const config = automationConfigSchema.parse({});
@@ -36,12 +35,8 @@ test("community configuration enforces Guild/workspace read and write authorizat
     },
   });
   const denied = await handler(
-    new Request(
-      "https://haf.example/admin/api/community-automation?guildId=200&workspaceId=workspace-a",
-    ),
-    new URL(
-      "https://haf.example/admin/api/community-automation?guildId=200&workspaceId=workspace-a",
-    ),
+    new Request("https://haf.example/admin/api/community-automation?guildId=200"),
+    new URL("https://haf.example/admin/api/community-automation?guildId=200"),
   );
   assert.equal(denied?.status, 403);
   assert.deepEqual(calls, []);
@@ -50,13 +45,13 @@ test("community configuration enforces Guild/workspace read and write authorizat
     new Request(writeUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ guildId: "100", workspaceId: "workspace-a", config, revision: 0 }),
+      body: JSON.stringify({ guildId: "100", config, revision: 0 }),
     }),
     writeUrl,
   );
   assert.equal(saved?.status, 200);
   assert.deepEqual(calls, ["write:100:0"]);
-  assert.deepEqual(requirements[1], { mode: "write", guildId: "100", workspaceId: "workspace-a" });
+  assert.deepEqual(requirements[1], { mode: "write", guildId: "100" });
   const bad = await handler(
     new Request(writeUrl, {
       method: "POST",

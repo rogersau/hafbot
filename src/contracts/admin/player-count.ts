@@ -3,13 +3,11 @@ import { adminOperationErrors, defineAdminOperation } from "./core";
 
 const guildQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().optional(),
 });
 
 const playerCountServerBodySchema = z.object({
   id: z.string().optional(),
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   name: z.string().min(1),
   provider: z.literal("steam-web"),
   providerServerId: z.string(),
@@ -27,13 +25,11 @@ const playerCountServerBodySchema = z.object({
 const playerCountDeleteBodySchema = z.object({
   id: z.string().min(1),
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
 });
 
 const playerCountTestBodySchema = z.object({
   serverId: z.string().min(1),
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
 });
 
 const playerCountServerSchema = z.object({
@@ -168,7 +164,6 @@ export const setPlayerCountEnabled = defineAdminOperation({
   summary: "Enable or disable saved configuration",
   body: z.object({
     guildId: z.string().min(1),
-    workspaceId: z.string().optional(),
     enabled: z.boolean(),
     id: z.string().min(1),
   }),

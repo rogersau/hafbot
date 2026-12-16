@@ -96,11 +96,7 @@ export const ADMIN_GUILD_DASHBOARD_PATHS = ADMIN_GUILD_DASHBOARD_SECTIONS.map(
   (section) => `/admin/${section}`,
 );
 const ADMIN_GUILD_DASHBOARD_SECTION_SET = new Set(ADMIN_GUILD_DASHBOARD_SECTIONS);
-const ADMIN_NON_GUILD_SEGMENTS = new Set([
-  "gateway",
-  "workspaces",
-  ...ADMIN_GUILD_DASHBOARD_SECTION_SET,
-]);
+const ADMIN_NON_GUILD_SEGMENTS = new Set(["gateway", ...ADMIN_GUILD_DASHBOARD_SECTION_SET]);
 
 export type AdminDashboardPath = string;
 

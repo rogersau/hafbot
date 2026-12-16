@@ -13,7 +13,6 @@ import type { AdminRouterContext } from "./context";
 type PageModule = Record<string, unknown>;
 
 type BaseGuildPageProps<TExtraProps extends Record<string, unknown>> = {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: unknown;
   onRouteDataRefresh?: () => Promise<void>;
@@ -58,7 +57,6 @@ export function guildRouteOptions<
     ...(config.validateSearch ? { validateSearch: config.validateSearch } : {}),
     loaderDeps: (options: { search: unknown }) => ({
       ...config.loaderDeps?.(options),
-      workspaceId: (options.search as { workspaceId?: string }).workspaceId ?? "",
     }),
     loader: async (ctx: AdminLoaderContext) => {
       const loaderData = await config.loader(ctx);
@@ -86,7 +84,6 @@ export function guildRouteOptions<
           : config.key
             ? config.key(context, loaderData)
             : [
-                context.selectedWorkspaceId,
                 context.pathGuildId || "no-guild",
                 refreshVersion,
                 context.guildResourcesRefreshVersion,
@@ -110,7 +107,6 @@ export function guildRouteOptions<
         config.useInvalidation === false ? {} : { onRouteDataRefresh: refreshRouteData };
 
       const commonProps = {
-        selectedWorkspaceId: context.selectedWorkspaceId,
         selectedGuildId: context.pathGuildId,
         ...initialDataProp,
         ...invalidationProp,
@@ -139,7 +135,6 @@ async function reportDashboardPage(path: string, ctx: AdminLoaderContext): Promi
   const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
   await crossCuttingClient.createProductAnalyticsEvent({
     event: "page_viewed",
-    workspaceId: ctx.params?.workspaceId?.trim() || undefined,
     guildId,
     page,
     feature,

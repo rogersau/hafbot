@@ -17,36 +17,6 @@ CREATE TABLE "Account" (
     CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-CREATE TABLE "Invitation" (
-    "id" TEXT NOT NULL PRIMARY KEY,
-    "organizationId" TEXT NOT NULL,
-    "email" TEXT NOT NULL,
-    "role" TEXT,
-    "status" TEXT NOT NULL,
-    "expiresAt" DATETIME NOT NULL,
-    "inviterId" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT '1970-01-01T00:00:00.000Z',
-    CONSTRAINT "Invitation_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "Member" (
-    "id" TEXT NOT NULL PRIMARY KEY,
-    "organizationId" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
-    "role" TEXT NOT NULL,
-    "createdAt" DATETIME NOT NULL,
-    CONSTRAINT "Member_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "Member_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "Organization" (
-    "id" TEXT NOT NULL PRIMARY KEY,
-    "name" TEXT NOT NULL,
-    "slug" TEXT NOT NULL,
-    "logo" TEXT,
-    "metadata" TEXT,
-    "createdAt" DATETIME NOT NULL
-);
-
 CREATE TABLE "Session" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "token" TEXT NOT NULL,
@@ -55,7 +25,7 @@ CREATE TABLE "Session" (
     "ipAddress" TEXT,
     "userAgent" TEXT,
     "createdAt" DATETIME NOT NULL,
-    "updatedAt" DATETIME NOT NULL, "activeOrganizationId" TEXT,
+    "updatedAt" DATETIME NOT NULL,
     CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
@@ -77,38 +47,6 @@ CREATE TABLE "Verification" (
     "expiresAt" DATETIME NOT NULL,
     "createdAt" DATETIME,
     "updatedAt" DATETIME
-);
-
-CREATE TABLE "WorkspaceEntitlement" (
-    "workspaceId" TEXT NOT NULL PRIMARY KEY,
-    "plan" TEXT NOT NULL,
-    "status" TEXT NOT NULL,
-    "enabledFlagsJson" TEXT NOT NULL,
-    "updatedAtMs" INTEGER NOT NULL,
-    CONSTRAINT "WorkspaceEntitlement_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "WorkspaceGuild" (
-    "workspaceId" TEXT NOT NULL,
-    "guildId" TEXT NOT NULL,
-    "linkedByUserId" TEXT NOT NULL,
-    "linkedAtMs" INTEGER NOT NULL,
-
-    PRIMARY KEY ("workspaceId", "guildId"),
-    CONSTRAINT "WorkspaceGuild_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "WorkspaceGuildAuditEvent" (
-    "id" TEXT PRIMARY KEY NOT NULL,
-    "workspaceId" TEXT NOT NULL,
-    "guildId" TEXT NOT NULL,
-    "action" TEXT NOT NULL CHECK ("action" IN ('linked', 'unlinked')),
-    "actorUserId" TEXT NOT NULL,
-    "occurredAtMs" INTEGER NOT NULL,
-    "previousWorkspaceId" TEXT,
-    CONSTRAINT "WorkspaceGuildAuditEvent_workspaceId_fkey"
-      FOREIGN KEY ("workspaceId") REFERENCES "Organization" ("id")
-      ON DELETE CASCADE
 );
 
 
@@ -2295,22 +2233,11 @@ CREATE TABLE webhook_proxy_forward_logs (
 );
 
 
-CREATE UNIQUE INDEX "Organization_slug_key" ON "Organization"("slug");
-
 CREATE UNIQUE INDEX "Session_token_key" ON "Session"("token");
 
 CREATE UNIQUE INDEX "User_discordUserId_key" ON "User"("discordUserId");
 
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
-
-CREATE INDEX "WorkspaceGuildAuditEvent_guild_time_idx"
-  ON "WorkspaceGuildAuditEvent" ("guildId", "occurredAtMs");
-
-CREATE INDEX "WorkspaceGuildAuditEvent_workspace_time_idx"
-  ON "WorkspaceGuildAuditEvent" ("workspaceId", "occurredAtMs");
-
-CREATE UNIQUE INDEX "WorkspaceGuild_guildId_key" ON "WorkspaceGuild"("guildId");
-
 
 
 

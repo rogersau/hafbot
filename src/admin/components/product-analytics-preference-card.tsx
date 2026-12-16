@@ -8,12 +8,10 @@ import { AdminErrorNotice } from "./admin-error-notice";
 import { Button } from "./ui/button";
 
 export function ProductAnalyticsPreferenceCard({
-  selectedWorkspaceId,
   selectedGuildId,
   initialEnabled,
   loadError,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialEnabled?: boolean;
   loadError?: unknown;
@@ -30,7 +28,6 @@ export function ProductAnalyticsPreferenceCard({
     try {
       const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
       const preference = await crossCuttingClient.productAnalyticsPreference({
-        workspaceId: selectedWorkspaceId.trim() || undefined,
         guildId: selectedGuildId,
       });
       setEnabled(preference.enabled);
@@ -50,7 +47,6 @@ export function ProductAnalyticsPreferenceCard({
     try {
       const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
       const saved = await crossCuttingClient.saveProductAnalyticsPreference({
-        workspaceId: selectedWorkspaceId.trim() || undefined,
         guildId: selectedGuildId,
         enabled: nextEnabled,
       });

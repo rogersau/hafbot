@@ -24,7 +24,6 @@ interface TicketSetupWizardProps {
   onSaveDraft?: () => void;
   onSaveAndPublish?: () => void;
   selectedGuildId?: string;
-  selectedWorkspaceId?: string;
 }
 
 const SUGGESTED_PANEL_TITLE = "Support tickets";
@@ -76,10 +75,8 @@ export function TicketSetupWizard({
   onSaveDraft,
   onSaveAndPublish,
   selectedGuildId,
-  selectedWorkspaceId,
 }: TicketSetupWizardProps) {
   const setupGuildId = selectedGuildId ?? value.guildId;
-  const setupWorkspaceId = selectedWorkspaceId ?? "";
 
   function patch(next: Partial<TicketPanelConfig>) {
     onChange({ ...value, ...next });
@@ -118,7 +115,6 @@ export function TicketSetupWizard({
               patch={patch}
               moreOptionsOpen={moreOptionsOpen}
               selectedGuildId={setupGuildId}
-              selectedWorkspaceId={setupWorkspaceId}
             />
           ),
         },
@@ -135,7 +131,6 @@ export function TicketSetupWizard({
               updateTicketType={updateTicketType}
               addTicketType={addTicketType}
               selectedGuildId={setupGuildId}
-              selectedWorkspaceId={setupWorkspaceId}
             />
           ),
         },
@@ -151,7 +146,6 @@ export function TicketSetupWizard({
               value={value}
               patch={patch}
               selectedGuildId={setupGuildId}
-              selectedWorkspaceId={setupWorkspaceId}
             />
           ),
         },
@@ -168,7 +162,6 @@ export function TicketSetupWizard({
               patch={patch}
               moreOptionsOpen={moreOptionsOpen}
               selectedGuildId={setupGuildId}
-              selectedWorkspaceId={setupWorkspaceId}
             />
           ),
         },
@@ -198,14 +191,12 @@ function StepMemberEntry({
   patch,
   moreOptionsOpen,
   selectedGuildId,
-  selectedWorkspaceId,
 }: {
   guildResources: GuildResources;
   value: TicketPanelConfig;
   patch: (next: Partial<TicketPanelConfig>) => void;
   moreOptionsOpen: boolean;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
 }) {
   return (
     <SettingsBlock>
@@ -228,7 +219,6 @@ function StepMemberEntry({
             placeholder="Select a channel"
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "tickets",
               dependencyKey: "panel_channel",
               label: "panel channel",
@@ -321,14 +311,12 @@ function StepTicketTypes({
   updateTicketType,
   addTicketType,
   selectedGuildId,
-  selectedWorkspaceId,
 }: {
   guildResources: GuildResources;
   value: TicketPanelConfig;
   updateTicketType: (index: number, updater: (t: TicketTypeConfig) => TicketTypeConfig) => void;
   addTicketType: () => void;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
 }) {
   if (value.ticketTypes.length === 0) {
     return (
@@ -407,7 +395,6 @@ function StepTicketTypes({
                   placeholder="Select a role"
                   creation={{
                     guildId: selectedGuildId,
-                    workspaceId: selectedWorkspaceId,
                     surfaceKey: "tickets",
                     dependencyKey: "support_role",
                     label: "support role",
@@ -454,13 +441,11 @@ function StepPrivateTickets({
   value,
   patch,
   selectedGuildId,
-  selectedWorkspaceId,
 }: {
   guildResources: GuildResources;
   value: TicketPanelConfig;
   patch: (next: Partial<TicketPanelConfig>) => void;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
 }) {
   return (
     <SettingsBlock>
@@ -482,7 +467,6 @@ function StepPrivateTickets({
           placeholder="Select a category"
           creation={{
             guildId: selectedGuildId,
-            workspaceId: selectedWorkspaceId,
             surfaceKey: "tickets",
             dependencyKey: "ticket_category",
             label: "ticket category",
@@ -507,14 +491,12 @@ function StepClosure({
   patch,
   moreOptionsOpen,
   selectedGuildId,
-  selectedWorkspaceId,
 }: {
   guildResources: GuildResources;
   value: TicketPanelConfig;
   patch: (next: Partial<TicketPanelConfig>) => void;
   moreOptionsOpen: boolean;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
 }) {
   return (
     <SettingsBlock>
@@ -536,7 +518,6 @@ function StepClosure({
           placeholder="Select a channel"
           creation={{
             guildId: selectedGuildId,
-            workspaceId: selectedWorkspaceId,
             surfaceKey: "tickets",
             dependencyKey: "transcript_channel",
             label: "transcript channel",

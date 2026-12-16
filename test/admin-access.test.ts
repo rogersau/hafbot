@@ -8,18 +8,13 @@ import test from "node:test";
 import {
   createAdminAccessDeniedResponse,
   createRuntimeAdminAccess,
-  type AdminAccessDenied,
   type AdminAccessRequirement,
 } from "../src/runtime/admin-access";
 
-test("runtime admin access allows guild-scoped reads through guild admin fallback when workspace access is denied", async () => {
+test("runtime admin access allows guild-scoped reads through Discord guild-admin access", async () => {
   const requirement: AdminAccessRequirement = {
     mode: "read",
     guildId: "guild-1",
-  };
-  const workspaceDenied: AdminAccessDenied = {
-    _tag: "Forbidden",
-    message: "Guild is not linked to this workspace.",
   };
   const access = createRuntimeAdminAccess({
     readCustomerSession: async () => ({
@@ -29,7 +24,6 @@ test("runtime admin access allows guild-scoped reads through guild admin fallbac
         name: "User One",
       },
     }),
-    authorizeWorkspaceAccess: async () => ({ ok: false, error: workspaceDenied }),
     authorizeGuildAccess: async (_request: Request, options: AdminAccessRequirement) => {
       assert.deepEqual(options, requirement);
       return true;
@@ -37,7 +31,7 @@ test("runtime admin access allows guild-scoped reads through guild admin fallbac
   });
 
   const result = await access.authorize(
-    new Request("https://example.com/admin/api/blocklist?workspaceId=workspace-1&guildId=guild-1"),
+    new Request("https://example.com/admin/api/blocklist?guildId=guild-1"),
     requirement,
   );
 
@@ -82,7 +76,7 @@ test("runtime admin access allows customer-session-only routes for signed-in cus
   assert.deepEqual(result, { ok: true });
 });
 
-test("runtime admin access preserves workspace denial when no guild fallback allows access", async () => {
+test("runtime admin access denies access when guild-admin access fails", async () => {
   const access = createRuntimeAdminAccess({
     readCustomerSession: async () => ({
       user: {
@@ -91,18 +85,11 @@ test("runtime admin access preserves workspace denial when no guild fallback all
         name: "User One",
       },
     }),
-    authorizeWorkspaceAccess: async () => ({
-      ok: false,
-      error: {
-        _tag: "Forbidden",
-        message: "Guild is not linked to this workspace.",
-      },
-    }),
     authorizeGuildAccess: async () => false,
   });
 
   const result = await access.authorize(
-    new Request("https://example.com/admin/api/blocklist?workspaceId=workspace-1&guildId=guild-2"),
+    new Request("https://example.com/admin/api/blocklist?guildId=guild-2"),
     { mode: "read", guildId: "guild-2" },
   );
 
@@ -110,7 +97,7 @@ test("runtime admin access preserves workspace denial when no guild fallback all
     ok: false,
     error: {
       _tag: "Forbidden",
-      message: "Guild is not linked to this workspace.",
+      message: "Forbidden",
     },
   });
 });
@@ -139,28 +126,24 @@ test("typed admin access failures map to the existing HTTP responses", async () 
   );
 });
 
-test("an authorization dependency failure rejects without trying a permissive fallback", async () => {
+test("an authorization dependency failure rejects instead of failing open", async () => {
   let guildChecks = 0;
-  const failure = new Error("Workspace authorization unavailable");
+  const failure = new Error("Guild authorization unavailable");
   const access = createRuntimeAdminAccess({
     readCustomerSession: async () => ({
       user: { id: "user-1", discordUserId: "discord-1", name: "Admin" },
     }),
-    authorizeWorkspaceAccess: async () => {
-      throw failure;
-    },
     authorizeGuildAccess: async () => {
       guildChecks++;
-      return true;
+      throw failure;
     },
   });
   await assert.rejects(
     access.authorize(new Request("https://example.com/admin/api/tickets/panel"), {
       mode: "write",
       guildId: "guild-1",
-      workspaceId: "workspace-1",
     }),
     (error) => error === failure,
   );
-  assert.equal(guildChecks, 0);
+  assert.equal(guildChecks, 1);
 });

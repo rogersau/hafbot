@@ -29,8 +29,7 @@ export interface AdminCommandPaletteProps {
   }>;
   /** Guild directory entries to surface as switchable servers. */
   guildDirectory?: AdminGuildDirectoryEntry[] | null;
-  /** Workspace + guild context used to build navigation hrefs. */
-  selectedWorkspaceId: string;
+  /** Guild context used to build navigation hrefs. */
   selectedGuildId: string;
   /** Control whether the palette is open. */
   open: boolean;
@@ -47,7 +46,6 @@ export function AdminCommandPalette({
   recentActions = [],
   routes = ADMIN_DASHBOARD_ROUTES,
   guildDirectory = null,
-  selectedWorkspaceId,
   selectedGuildId,
   open,
   onOpenChange,
@@ -72,7 +70,7 @@ export function AdminCommandPalette({
   useCommandPaletteShortcut(openPalette);
 
   const resolveHref = (itemId: string) =>
-    resolveAdminCommandPaletteHref(itemId, selectedWorkspaceId, selectedGuildId, recentActions);
+    resolveAdminCommandPaletteHref(itemId, selectedGuildId, recentActions);
 
   return (
     <Suspense fallback={null}>
@@ -96,17 +94,16 @@ export function AdminCommandPalette({
 
 export function resolveAdminCommandPaletteHref(
   itemId: string,
-  selectedWorkspaceId: string,
   selectedGuildId: string,
   recentActions: ReadonlyArray<RecentCommandAction> = [],
 ): string | null {
   if (itemId.startsWith("page:")) {
     const path = itemId.slice("page:".length);
-    return buildAdminDashboardHref(path, selectedWorkspaceId, selectedGuildId);
+    return buildAdminDashboardHref(path, selectedGuildId);
   }
   if (itemId.startsWith("guild:")) {
     const guildId = itemId.slice("guild:".length);
-    return buildAdminDashboardHref("/admin", selectedWorkspaceId, guildId);
+    return buildAdminDashboardHref("/admin", guildId);
   }
   if (itemId.startsWith("recent:")) {
     const recent = recentActions.find((action) => "recent:" + action.id === itemId);

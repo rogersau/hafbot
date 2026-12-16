@@ -288,34 +288,6 @@ CREATE TABLE public."Account" (
     "updatedAt" timestamp with time zone NOT NULL
 );
 
-CREATE TABLE public."Invitation" (
-    id text NOT NULL,
-    "organizationId" text NOT NULL,
-    email text NOT NULL,
-    role text,
-    status text NOT NULL,
-    "expiresAt" timestamp with time zone NOT NULL,
-    "inviterId" text NOT NULL,
-    "createdAt" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
-);
-
-CREATE TABLE public."Member" (
-    id text NOT NULL,
-    "organizationId" text NOT NULL,
-    "userId" text NOT NULL,
-    role text NOT NULL,
-    "createdAt" timestamp with time zone NOT NULL
-);
-
-CREATE TABLE public."Organization" (
-    id text NOT NULL,
-    name text NOT NULL,
-    slug text NOT NULL,
-    logo text,
-    metadata text,
-    "createdAt" timestamp with time zone NOT NULL
-);
-
 CREATE TABLE public."Session" (
     id text NOT NULL,
     token text NOT NULL,
@@ -323,7 +295,6 @@ CREATE TABLE public."Session" (
     "expiresAt" timestamp with time zone NOT NULL,
     "ipAddress" text,
     "userAgent" text,
-    "activeOrganizationId" text,
     "createdAt" timestamp with time zone NOT NULL,
     "updatedAt" timestamp with time zone NOT NULL
 );
@@ -346,32 +317,6 @@ CREATE TABLE public."Verification" (
     "expiresAt" timestamp with time zone NOT NULL,
     "createdAt" timestamp with time zone,
     "updatedAt" timestamp with time zone
-);
-
-CREATE TABLE public."WorkspaceEntitlement" (
-    "workspaceId" text NOT NULL,
-    plan text NOT NULL,
-    status text NOT NULL,
-    "enabledFlagsJson" text NOT NULL,
-    "updatedAtMs" bigint NOT NULL
-);
-
-CREATE TABLE public."WorkspaceGuild" (
-    "workspaceId" text NOT NULL,
-    "guildId" text NOT NULL,
-    "linkedByUserId" text NOT NULL,
-    "linkedAtMs" bigint NOT NULL
-);
-
-CREATE TABLE public."WorkspaceGuildAuditEvent" (
-    id text NOT NULL,
-    "workspaceId" text NOT NULL,
-    "guildId" text NOT NULL,
-    action text NOT NULL,
-    "actorUserId" text NOT NULL,
-    "occurredAtMs" bigint NOT NULL,
-    "previousWorkspaceId" text,
-    CONSTRAINT "WorkspaceGuildAuditEvent_action_check" CHECK ((action = ANY (ARRAY['linked'::text, 'unlinked'::text])))
 );
 
 CREATE TABLE public.app_config (
@@ -2829,15 +2774,6 @@ ALTER TABLE ONLY public.ticket_staff_messages ALTER COLUMN id SET DEFAULT nextva
 ALTER TABLE ONLY public."Account"
     ADD CONSTRAINT "Account_pkey" PRIMARY KEY (id);
 
-ALTER TABLE ONLY public."Invitation"
-    ADD CONSTRAINT "Invitation_pkey" PRIMARY KEY (id);
-
-ALTER TABLE ONLY public."Member"
-    ADD CONSTRAINT "Member_pkey" PRIMARY KEY (id);
-
-ALTER TABLE ONLY public."Organization"
-    ADD CONSTRAINT "Organization_pkey" PRIMARY KEY (id);
-
 ALTER TABLE ONLY public."Session"
     ADD CONSTRAINT "Session_pkey" PRIMARY KEY (id);
 
@@ -2846,15 +2782,6 @@ ALTER TABLE ONLY public."User"
 
 ALTER TABLE ONLY public."Verification"
     ADD CONSTRAINT "Verification_pkey" PRIMARY KEY (id);
-
-ALTER TABLE ONLY public."WorkspaceEntitlement"
-    ADD CONSTRAINT "WorkspaceEntitlement_pkey" PRIMARY KEY ("workspaceId");
-
-ALTER TABLE ONLY public."WorkspaceGuildAuditEvent"
-    ADD CONSTRAINT "WorkspaceGuildAuditEvent_pkey" PRIMARY KEY (id);
-
-ALTER TABLE ONLY public."WorkspaceGuild"
-    ADD CONSTRAINT "WorkspaceGuild_pkey" PRIMARY KEY ("workspaceId", "guildId");
 
 ALTER TABLE ONLY public.app_config
     ADD CONSTRAINT app_config_pkey PRIMARY KEY (key);
@@ -3543,19 +3470,11 @@ ALTER TABLE ONLY public.webhook_proxy_configs
 ALTER TABLE ONLY public.webhook_proxy_forward_logs
     ADD CONSTRAINT webhook_proxy_forward_logs_pkey PRIMARY KEY (guild_id, log_id);
 
-CREATE UNIQUE INDEX "Organization_slug_key" ON public."Organization" USING btree (slug);
-
 CREATE UNIQUE INDEX "Session_token_key" ON public."Session" USING btree (token);
 
 CREATE UNIQUE INDEX "User_discordUserId_key" ON public."User" USING btree ("discordUserId");
 
 CREATE UNIQUE INDEX "User_email_key" ON public."User" USING btree (email);
-
-CREATE INDEX "WorkspaceGuildAuditEvent_guild_time_idx" ON public."WorkspaceGuildAuditEvent" USING btree ("guildId", "occurredAtMs");
-
-CREATE INDEX "WorkspaceGuildAuditEvent_workspace_time_idx" ON public."WorkspaceGuildAuditEvent" USING btree ("workspaceId", "occurredAtMs");
-
-CREATE UNIQUE INDEX "WorkspaceGuild_guildId_key" ON public."WorkspaceGuild" USING btree ("guildId");
 
 
 CREATE INDEX ban_case_sources_by_guild ON public.ban_case_sources USING btree (guild_id, updated_at_ms DESC);
@@ -3967,26 +3886,8 @@ CREATE TRIGGER managed_message_deleted_out_of_band_outbox AFTER UPDATE OF status
 ALTER TABLE ONLY public."Account"
     ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."User"(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
-ALTER TABLE ONLY public."Invitation"
-    ADD CONSTRAINT "Invitation_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES public."Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE;
-
-ALTER TABLE ONLY public."Member"
-    ADD CONSTRAINT "Member_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES public."Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE;
-
-ALTER TABLE ONLY public."Member"
-    ADD CONSTRAINT "Member_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."User"(id) ON UPDATE CASCADE ON DELETE CASCADE;
-
 ALTER TABLE ONLY public."Session"
     ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."User"(id) ON UPDATE CASCADE ON DELETE CASCADE;
-
-ALTER TABLE ONLY public."WorkspaceEntitlement"
-    ADD CONSTRAINT "WorkspaceEntitlement_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES public."Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE;
-
-ALTER TABLE ONLY public."WorkspaceGuildAuditEvent"
-    ADD CONSTRAINT "WorkspaceGuildAuditEvent_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES public."Organization"(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public."WorkspaceGuild"
-    ADD CONSTRAINT "WorkspaceGuild_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES public."Organization"(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.billing_delivery_attempts
     ADD CONSTRAINT billing_delivery_attempts_operation_id_fkey FOREIGN KEY (operation_id) REFERENCES public.billing_operations_ledger(id);

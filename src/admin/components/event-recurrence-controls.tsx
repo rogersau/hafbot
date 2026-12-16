@@ -9,14 +9,12 @@ import { eventsClient } from "../generated/admin-client/events";
 
 export function EventRecurrenceControls({
   guildId,
-  workspaceId,
   event,
   series,
   disabled,
   onChanged,
 }: {
   guildId: string;
-  workspaceId: string;
   event: EventRecord | null;
   series: EventRecurrenceSummary[];
   disabled?: boolean;
@@ -62,7 +60,6 @@ export function EventRecurrenceControls({
     await mutate(() =>
       eventsClient.startRecurrence({
         guildId,
-        ...(workspaceId ? { workspaceId } : {}),
         eventId: event.id,
         frequency,
         untilAtMs,
@@ -155,7 +152,6 @@ export function EventRecurrenceControls({
                           await mutate(() =>
                             eventsClient.stopRecurrence({
                               guildId,
-                              ...(workspaceId ? { workspaceId } : {}),
                               seriesId: item.id,
                             }),
                           );

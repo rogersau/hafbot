@@ -68,16 +68,6 @@ export const commonResponses = {
       },
     ],
   },
-  "/admin/api/workspaces": {
-    workspaces: [
-      {
-        id: "docs-workspace",
-        name: "Northstar Operations",
-        slug: "northstar",
-        role: "owner",
-      },
-    ],
-  },
   "/admin/api/profile/preferences": {
     hiddenGuildIds: [],
     defaultGuildId: "docs-guild",

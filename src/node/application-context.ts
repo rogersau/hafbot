@@ -14,8 +14,6 @@ import { repairStrandedBotFlagQueueMessages } from "../services/bot-defense/queu
 
 import { createPostgresDiscordAccountStore } from "../runtime/postgres/postgres-discord-account-store";
 
-import { createPostgresWorkspaceStore } from "../runtime/postgres/postgres-workspace-store";
-
 import { parseFeatureFlags } from "../runtime/features";
 
 import { getGuildEntitlementLimits } from "../types";
@@ -188,7 +186,6 @@ export function createNodeApplicationContext(
 
   const customerAuth = createOptionalPostgresAuth(env, database);
   const discordAccounts = createPostgresDiscordAccountStore(database);
-  const workspaceStore = createPostgresWorkspaceStore(database);
   const evidenceMediaCapability = env.EVIDENCE_MEDIA_SIGNING_SECRET
     ? createEvidenceMediaCapability(env.EVIDENCE_MEDIA_SIGNING_SECRET)
     : undefined;
@@ -246,7 +243,6 @@ export function createNodeApplicationContext(
     ticketRecoveryQueue: env.TICKET_RECOVERY_QUEUE,
     customerAuth,
     discordAccounts,
-    workspaceStore,
     stores: {
       blocklist: blocklistStore,
       appConfig: appConfigStore,

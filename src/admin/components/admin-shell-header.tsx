@@ -16,14 +16,12 @@ export function AdminShellHeader({
   currentPath,
   pageMetadata,
   selectedGuildId = "",
-  selectedWorkspaceId = "",
   onOpenMobileNavigation,
   mobileNavigationTriggerRef,
 }: {
   currentPath: string;
   pageMetadata: AdminPageMetadata;
   selectedGuildId?: string;
-  selectedWorkspaceId?: string;
   onOpenMobileNavigation: () => void;
   mobileNavigationTriggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
@@ -44,11 +42,7 @@ export function AdminShellHeader({
       </Button>
       <div className="ml-auto flex items-center gap-1">
         <CopyPageLinkButton />
-        <ViewGuideLink
-          guideUrl={guideUrl}
-          selectedGuildId={selectedGuildId}
-          selectedWorkspaceId={selectedWorkspaceId}
-        />
+        <ViewGuideLink guideUrl={guideUrl} selectedGuildId={selectedGuildId} />
       </div>
     </header>
   );
@@ -83,11 +77,9 @@ function CopyPageLinkButton() {
 function ViewGuideLink({
   guideUrl,
   selectedGuildId,
-  selectedWorkspaceId,
 }: {
   guideUrl: string;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
 }) {
   return (
     <Button asChild variant="ghost" size="sm">
@@ -100,7 +92,6 @@ function ViewGuideLink({
         onClick={() => {
           void reportDashboardMilestone({
             guildId: selectedGuildId,
-            workspaceId: selectedWorkspaceId,
             action: "help_opened",
           }).catch(() => undefined);
         }}

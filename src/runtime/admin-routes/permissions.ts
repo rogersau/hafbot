@@ -66,13 +66,11 @@ const ADMIN_PERMISSION_FEATURES = [
 
 const permissionsQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().min(1).optional(),
   feature: z.string().min(1).optional(),
 });
 
 const diagnosticsQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().min(1).optional(),
 });
 
 export interface PermissionsAdminRoutesOptions {
@@ -182,7 +180,7 @@ export function createPermissionsAdminRoutes(
       path: "/admin/api/permissions/diagnostics",
       query: diagnosticsQuerySchema,
       access: ({ query }) => {
-        const queryRecord = query as { guildId?: unknown; workspaceId?: unknown } | undefined;
+        const queryRecord = query as { guildId?: unknown } | undefined;
         const guildId =
           typeof queryRecord?.guildId === "string" && queryRecord.guildId.length > 0
             ? queryRecord.guildId
@@ -190,11 +188,7 @@ export function createPermissionsAdminRoutes(
         if (!guildId) {
           return Response.json({ error: "guildId is required" }, { status: 400 });
         }
-        const workspaceId =
-          typeof queryRecord?.workspaceId === "string" && queryRecord.workspaceId.length > 0
-            ? queryRecord.workspaceId
-            : undefined;
-        return workspaceId ? { mode: "read", guildId, workspaceId } : { mode: "read", guildId };
+        return { mode: "read", guildId };
       },
       handler: async ({ query, url }) => {
         const { guildId } = query;

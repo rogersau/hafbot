@@ -175,10 +175,6 @@ const clientDomains = {
       ],
       ["profile", "crossCuttingContracts.profileGet", "query"],
       ["saveProfile", "crossCuttingContracts.profilePatch", "body"],
-      ["workspaceGuilds", "crossCuttingContracts.workspaceGuildsGet", "query"],
-      ["linkWorkspaceGuild", "crossCuttingContracts.workspaceGuildsPost", "body"],
-      ["unlinkWorkspaceGuild", "crossCuttingContracts.workspaceGuildsDelete", "body"],
-      ["workspaces", "crossCuttingContracts.workspaces", "query"],
     ],
   },
 };

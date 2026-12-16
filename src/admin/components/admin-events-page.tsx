@@ -82,12 +82,10 @@ type EventDraft = Omit<
 > & { eventId?: string; signupCutoffAtMs: number | null };
 
 export function AdminEventsPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: EventsLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -100,7 +98,6 @@ export function AdminEventsPage({
       description="Create scheduled Discord events with flexible Signup Groups, waitlists, reminders, and roster management."
       readinessFeature="events"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -113,7 +110,6 @@ export function AdminEventsPage({
       ) : (
         <EventsEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -125,13 +121,11 @@ export function AdminEventsPage({
 
 function EventsEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: EventsLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -156,7 +150,7 @@ function EventsEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   const selectedEvent = useMemo(
     () => resource.events.find((entry) => entry.event.id === selectedEventId) ?? null,
@@ -168,7 +162,6 @@ function EventsEditor({
     await api.run(
       () =>
         eventsClient.get({
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
         }),
       (data) => {
@@ -220,7 +213,7 @@ function EventsEditor({
     setSaving(true);
     api.setError(null);
     try {
-      const payload = toApiPayload(draft, selectedWorkspaceId);
+      const payload = toApiPayload(draft);
       const saved = draft.eventId
         ? await eventsClient.update({ ...payload, eventId: draft.eventId })
         : await eventsClient.create(payload);
@@ -246,7 +239,6 @@ function EventsEditor({
     api.setError(null);
     try {
       await eventsClient.createTemplate({
-        workspaceId: selectedWorkspaceId,
         guildId: draft.guildId,
         name: draft.title.trim() || "Event template",
         description: draft.description.trim(),
@@ -366,7 +358,7 @@ function EventsEditor({
     setPublishingEventId(event.id);
     api.setError(null);
     try {
-      const body = { guildId: event.guildId, eventId: event.id, workspaceId: selectedWorkspaceId };
+      const body = { guildId: event.guildId, eventId: event.id };
       if (action === "publish") await eventsClient.publish(body);
       if (action === "cancel") await eventsClient.cancel(body);
       if (action === "archive") await eventsClient.archive(body);
@@ -393,7 +385,6 @@ function EventsEditor({
     api.setError(null);
     try {
       await eventsClient.signup({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
         userId: parsedUserId.id,
@@ -422,7 +413,6 @@ function EventsEditor({
     api.setError(null);
     try {
       await eventsClient.removeSignup({
-        workspaceId: selectedWorkspaceId,
         guildId: signup.guildId,
         eventId: signup.eventId,
         userId: signup.userId,
@@ -444,7 +434,6 @@ function EventsEditor({
     }
     try {
       await eventsClient.createTeam({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
         userId: parsedUserId.id,
@@ -467,7 +456,6 @@ function EventsEditor({
     }
     try {
       await eventsClient.assignTeamMember({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
         teamId: input.teamId,
@@ -502,7 +490,6 @@ function EventsEditor({
     }
     try {
       await eventsClient.overrideTeam({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
         teamId: input.teamId,
@@ -523,7 +510,6 @@ function EventsEditor({
     if (!selectedEvent) return;
     try {
       const result = await eventsClient.exportRoster({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
       });
@@ -549,7 +535,6 @@ function EventsEditor({
     if (!selectedEvent) return null;
     try {
       const result = await eventsClient.previewBulkFormation({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
         ...input,
@@ -566,7 +551,6 @@ function EventsEditor({
     if (!selectedEvent) return false;
     try {
       await eventsClient.commitBulkFormation({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedEvent.event.guildId,
         eventId: selectedEvent.event.id,
         preview,
@@ -702,7 +686,6 @@ function EventsEditor({
       <EventRecurrenceControls
         key={selectedEvent?.event.id ?? "new-event"}
         guildId={selectedGuildId}
-        workspaceId={selectedWorkspaceId}
         event={selectedEvent?.event ?? null}
         series={resource.recurrences ?? []}
         disabled={hasUnsavedChanges || saving}
@@ -2356,12 +2339,8 @@ function updateReminder(
   }));
 }
 
-function toApiPayload(
-  draft: EventDraft,
-  workspaceId: string,
-): Parameters<typeof eventsClient.create>[0] {
+function toApiPayload(draft: EventDraft): Parameters<typeof eventsClient.create>[0] {
   return {
-    workspaceId,
     guildId: draft.guildId,
     templateId: draft.templateId,
     title: draft.title.trim(),

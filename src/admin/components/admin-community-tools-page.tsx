@@ -26,7 +26,6 @@ export interface CommunityToolsLoaderData extends ConfigSnapshot {
 }
 interface Props {
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   initialData?: CommunityToolsLoaderData | null;
 }
 const FEATURE_LABEL = "Custom Replies and Schedules";
@@ -38,7 +37,7 @@ function CommunityToolsPage(props: Props & { feature?: "automation" }) {
     return <PageFeedback error="Settings could not be loaded. Refresh this page to try again." />;
   return (
     <CommunityToolsEditor
-      key={`${props.selectedWorkspaceId}:${props.selectedGuildId}:automation`}
+      key={`${props.selectedGuildId}:automation`}
       {...props}
       initialData={props.initialData}
     />
@@ -46,7 +45,6 @@ function CommunityToolsPage(props: Props & { feature?: "automation" }) {
 }
 function CommunityToolsEditor({
   selectedGuildId,
-  selectedWorkspaceId,
   initialData,
 }: Props & { initialData: CommunityToolsLoaderData }) {
   const [config, setConfigState] = useState<AutomationConfig>(initialData.config);
@@ -59,10 +57,7 @@ function CommunityToolsEditor({
   };
   const api = useAdminApi();
   const saving = useRef(false);
-  const { resources, loading: resourcesLoading } = useGuildResources(
-    selectedWorkspaceId,
-    selectedGuildId,
-  );
+  const { resources, loading: resourcesLoading } = useGuildResources(selectedGuildId);
   const channels = resources?.textChannels ?? [];
   const roles = resources?.roles ?? [];
   const dirty = JSON.stringify(config) !== JSON.stringify(saved);
@@ -76,7 +71,7 @@ function CommunityToolsEditor({
         const result = await createAdminLoaderClient().postJson<ConfigSnapshot>(
           `/admin/api/community-automation`,
           { config: snapshot, revision },
-          { guildId: selectedGuildId, workspaceId: selectedWorkspaceId },
+          { guildId: selectedGuildId },
         );
         setConfig(result.config);
         setSaved(result.config);

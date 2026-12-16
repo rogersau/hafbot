@@ -12,7 +12,6 @@ import type {
 } from "../runtime/app-types";
 import type { FeatureFlags } from "../runtime/features";
 import type { InteractionServices } from "../runtime/handler-services";
-import type { WorkspaceStore } from "../runtime/workspace-store";
 import type { InteractionHandlerOptions } from "../runtime/interaction-handler";
 import type { ComponentIdSigner } from "../security/component-id-signer";
 
@@ -33,7 +32,6 @@ export interface InteractionRouteOptions {
   evidenceVaultBlobs?: EvidenceVaultBlobStore;
   services: InteractionRouteServices;
   features?: FeatureFlags;
-  workspaceStore?: WorkspaceStore;
   waitUntil?: (promise: Promise<unknown>) => void;
   componentIdSigner?: ComponentIdSigner;
   handleInteractionRequest: (

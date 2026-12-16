@@ -43,7 +43,6 @@ import { createSqliteOperationalIncidentStore } from "./sqlite-operational-incid
 import { createSqliteOneTimeTokenStore } from "./sqlite-one-time-token-store";
 import { createSqliteDiscordAccountStore } from "./sqlite-discord-account-store";
 import { createSqliteUserPreferencesStore } from "./sqlite-user-preferences-store";
-import { createSqliteWorkspaceStore } from "./sqlite-workspace-store";
 import { putManagedGuildR2Object } from "./r2-quota";
 import { parseFeatureFlags } from "../../../../src/runtime/features";
 import { createCustomerAuth } from "./auth/auth";
@@ -71,7 +70,6 @@ import {
 } from "../../../../src/product-analytics";
 
 import type { FeatureFlags } from "../../../../src/runtime/features";
-import type { WorkspaceStore } from "../../../../src/runtime/workspace-store";
 import { createEffectiveGuildPlanStore } from "../../../../src/runtime/effective-guild-plan";
 import { composeApplicationServices } from "../../../../src/runtime/service-composition";
 import type { ApplicationServices } from "../../../../src/runtime/app-types";
@@ -171,7 +169,6 @@ export interface RuntimeAppContext {
   >;
   customerAuth?: CustomerAuth;
   discordAccounts?: Pick<DiscordAccountStore, "readDiscordAccessToken">;
-  workspaceStore?: WorkspaceStore;
   verifyDiscordRequest?: (timestamp: string, body: string, signature: string) => Promise<boolean>;
   stores: RuntimeContextStores;
   gateway: GatewayController;
@@ -345,7 +342,6 @@ export function createSqliteContext(
         })
       : undefined;
   const discordAccounts = createSqliteDiscordAccountStore(hafDb);
-  const workspaceStore = createSqliteWorkspaceStore(hafDb);
   const ticketTranscriptBlobs: TicketTranscriptBlobStore | undefined = env.TICKET_TRANSCRIPTS_BUCKET
     ? {
         async putHtml(key: string, html: string): Promise<void> {
@@ -525,7 +521,6 @@ export function createSqliteContext(
     ticketRecoveryQueue: env.TICKET_RECOVERY_QUEUE,
     customerAuth,
     discordAccounts,
-    workspaceStore,
     stores: {
       blocklist: blocklistStore,
       appConfig: appConfigStore,

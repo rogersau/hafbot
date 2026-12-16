@@ -46,7 +46,6 @@ import { commitVersionedConfigurationMutation } from "../../configuration-revisi
 
 const reactionLimitsQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().min(1).optional(),
 });
 
 const reactionLimitConfigBodySchema = z.object({

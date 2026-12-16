@@ -40,7 +40,6 @@ import type { CustomerAuth } from "./auth/customer-auth";
 import type { CustomerSession } from "./auth/customer-session";
 import type { DiscordAccountStore } from "./contracts/discord-account-store";
 import type { GuildDiscoveryService } from "./discord-guild-discovery";
-import type { WorkspaceStore } from "./workspace-store";
 import type { PlayerCountStreakReportedStore } from "../services/player-count-service";
 import type { AiTranscriptSummarizerEnv } from "../services/tickets/ai-transcript-summarizer-env";
 import type { WebhookProxyConfigCache } from "../services/webhook-proxy-service";
@@ -189,7 +188,6 @@ export interface RuntimeAppOptions {
   >;
   customerAuth?: CustomerAuth;
   discordAccounts?: Pick<DiscordAccountStore, "readDiscordAccessToken">;
-  workspaceStore?: WorkspaceStore;
   xboxOAuthClientId?: string;
   xboxOAuthClientSecret?: string;
   guildDiscoveryService?: GuildDiscoveryService;

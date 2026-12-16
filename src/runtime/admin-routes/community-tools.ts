@@ -9,7 +9,7 @@ import type { CommunityToolsService } from "../../community-tools/service";
 import { defineRoute, type Route } from "../admin-route-registry";
 import { bodyGuildScopedAccess, guildScopedAccess } from "../admin-route-guards";
 
-const scope = z.object({ guildId: snowflake, workspaceId: z.string().min(1).optional() });
+const scope = z.object({ guildId: snowflake });
 export function createCommunityToolsAdminRoutes(
   service: CommunityToolsService,
 ): Route<any, any, Response>[] {

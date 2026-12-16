@@ -172,7 +172,6 @@ export function createPublicRuntimeEndpoints(
     services,
     handleInteractionRequest,
     features,
-    workspaceStore: options.workspaceStore,
     waitUntil: options.waitUntil,
     componentIdSigner: options.componentIdSigner,
   });

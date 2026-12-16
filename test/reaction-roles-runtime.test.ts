@@ -95,7 +95,7 @@ test("malformed ticket protection fails deliberately for invalid wrappers and ro
   }
 });
 
-test("reaction-role API publishes through Discord, enforces guild/workspace access, and honors the feature switch", async (t) => {
+test("reaction-role API publishes through Discord, enforces guild access, and honors the feature switch", async (t) => {
   const f = createProductionRuntimeStores();
   t.after(f.close);
   await f.stores.tickets!.upsertTicketPanelConfig(ticketPanel());
@@ -161,10 +161,10 @@ test("reaction-role API publishes through Discord, enforces guild/workspace acce
         ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
         : {}),
     });
-  const scope = { guildId: "100", workspaceId: "workspace-1" };
+  const scope = { guildId: "100" };
   const resourcesResponse = await dispatchAdminRoute(
     routes,
-    request("/resources?guildId=100&workspaceId=workspace-1", "GET"),
+    request("/resources?guildId=100", "GET"),
     options,
   );
   assert.equal(resourcesResponse?.status, 200);
@@ -228,24 +228,20 @@ test("reaction-role API publishes through Discord, enforces guild/workspace acce
   const deniedOptions = {
     ...options,
     adminAccess: {
-      authorize: async (
-        _request: Request,
-        access: { guildId?: string | null; workspaceId?: string | null },
-      ) => {
+      authorize: async (_request: Request, access: { guildId?: string | null }) => {
         assert.equal(access.guildId, "100");
-        assert.equal(access.workspaceId, "wrong-workspace");
         return {
           ok: false as const,
-          error: { _tag: "Forbidden" as const, message: "Guild is not linked to this workspace." },
+          error: { _tag: "Forbidden" as const, message: "Forbidden" },
         };
       },
     },
   };
   for (const [path, method, body] of [
-    ["?guildId=100&workspaceId=wrong-workspace", "GET", undefined],
-    ["/resources?guildId=100&workspaceId=wrong-workspace", "GET", undefined],
-    ["/publish", "POST", { guildId: "100", workspaceId: "wrong-workspace" }],
-    ["", "DELETE", { guildId: "100", workspaceId: "wrong-workspace" }],
+    ["?guildId=100", "GET", undefined],
+    ["/resources?guildId=100", "GET", undefined],
+    ["/publish", "POST", { guildId: "100" }],
+    ["", "DELETE", { guildId: "100" }],
   ] as const)
     assert.equal(
       (await dispatchAdminRoute(routes, request(path, method, body), deniedOptions))?.status,

@@ -52,7 +52,6 @@ import {
   type WebhookCredentialStore,
 } from "../src/security/webhook-credentials/store";
 import { createLegacyAdminSessionCookie as createAdminSessionCookie } from "./support/legacy-admin-session";
-import { createMemoryWorkspaceStore } from "./helpers/memory-workspace-store";
 import {
   createProductionRuntimeStores,
   type ProductionRuntimeStoresFixture,
@@ -64,15 +63,92 @@ import {
   testChannel,
 } from "./helpers/guild-resource-validator";
 
+const TEST_GUILD_ADMIN_ROLE_ID = "test-guild-admin-role";
+
 function createRuntimeApp(options: TestRuntimeAppOptions) {
-  return createTestRuntimeApp({
-    customerAuth: createCustomerAuthMock({
-      organizations: [{ id: "workspace-1", name: "Workspace", slug: "workspace", role: "owner" }],
-    }),
-    workspaceStore: createPermissiveWorkspaceStoreMock(),
+  const app = createTestRuntimeApp({
+    customerAuth: createCustomerAuthMock(),
     guildResources: createPermissiveGuildResourceValidator(),
     ...options,
   });
+  // Test-only Discord evidence: admin authorization now resolves through the
+  // signed-in user's Discord guild-admin access, so wrapper-based tests get
+  // a nominated guild-admin role for the mock customer without extra Discord
+  // member lookups. Guild-summary and guild-list delegate responses that
+  // already carry usable evidence are respected.
+  async function fetchWithGuildAdminEvidence(
+    delegate: typeof fetch,
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> {
+    const url =
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const method = (init?.method ?? "GET").toUpperCase();
+    const memberMatch =
+      method === "GET" ? /\/guilds\/([^/]+)\/members\/discord-user-1(?:\?.*)?$/.exec(url) : null;
+    if (memberMatch?.[1]) {
+      try {
+        await options.stores.guildRbac.upsertGuildAdminRoleId(
+          memberMatch[1],
+          TEST_GUILD_ADMIN_ROLE_ID,
+        );
+      } catch {
+        // A store override may reject the seed; guild-summary evidence below still applies.
+      }
+      return Response.json({ user: { id: "discord-user-1" }, roles: [TEST_GUILD_ADMIN_ROLE_ID] });
+    }
+    if (method === "GET" && /\/users\/@me\/guilds(?:\?.*)?$/.test(url)) {
+      const response = await delegate(input, init);
+      const authorization = new Headers(init?.headers).get("authorization") ?? "";
+      if (response.ok && authorization.startsWith("Bearer")) {
+        const data = (await response.clone().json()) as Array<{ id?: unknown }> | null;
+        if (Array.isArray(data)) {
+          for (const guild of data) {
+            if (typeof guild?.id === "string") {
+              try {
+                await options.stores.guildRbac.upsertGuildAdminRoleId(
+                  guild.id,
+                  TEST_GUILD_ADMIN_ROLE_ID,
+                );
+              } catch {
+                // A store override may reject the seed.
+              }
+            }
+          }
+        }
+      }
+      return response;
+    }
+    const summaryMatch = method === "GET" ? /\/guilds\/([^/]+)(?:\?.*)?$/.exec(url) : null;
+    if (summaryMatch?.[1]) {
+      try {
+        const response = await delegate(input, init);
+        const data = (await response.clone().json()) as { owner_id?: unknown } | null;
+        if (response.ok && data && typeof data.owner_id === "string") return response;
+      } catch {
+        // Fall through to owner evidence below.
+      }
+      return Response.json({
+        id: summaryMatch[1],
+        name: "Test Guild",
+        owner_id: "discord-user-1",
+      });
+    }
+    return delegate(input, init);
+  }
+  return {
+    ...app,
+    async fetch(request: Request) {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+        fetchWithGuildAdminEvidence(originalFetch, input, init)) as typeof fetch;
+      try {
+        return await app.fetch(request);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    },
+  };
 }
 
 const createUnauthenticatedRuntimeApp = createTestRuntimeApp;
@@ -1560,7 +1636,6 @@ test("createRuntimeApp creates webhook proxy configs with generated public IDs",
             replacement: "[$1](https://app.cftools.cloud/profile/$1)",
           },
         ],
-        workspaceId: "",
       }),
     }),
   );
@@ -2259,7 +2334,7 @@ test("createRuntimeApp respects enabled: false for /blocklist list", async () =>
   });
 });
 
-test("createRuntimeApp allows free-tier slash commands without workspace linkage", async () => {
+test("createRuntimeApp allows free-tier slash commands without customer authorization", async () => {
   const app = createRuntimeApp({
     discordPublicKey: "a".repeat(64),
     discordBotToken: "bot-token",
@@ -3388,7 +3463,23 @@ test("createRuntimeApp does not resend retained enhanced verification DMs on Fre
   );
 });
 
-test("createRuntimeApp exposes dashboard overview data for discoverability in the admin UI", async () => {
+test("createRuntimeApp exposes dashboard overview data for discoverability in the admin UI", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url =
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    if (url.endsWith("/users/@me/guilds")) {
+      return Response.json([
+        { id: "guild-1", name: "Guild One" },
+        { id: "guild-2", name: "Guild Two" },
+        { id: "guild-3", name: "Guild Three" },
+      ]);
+    }
+    return Response.json([]);
+  }) as typeof fetch;
   const timedRoles: TimedRoleAssignment[] = [
     {
       guildId: "guild-1",
@@ -3408,6 +3499,9 @@ test("createRuntimeApp exposes dashboard overview data for discoverability in th
   const app = createRuntimeApp({
     discordPublicKey: "a".repeat(64),
     discordBotToken: "overview-bot-token",
+    discordAccounts: {
+      readDiscordAccessToken: async () => "owner-user-token",
+    },
     verifyDiscordRequest: async () => true,
     stores: createRuntimeStoresWithOverrides({
       async readConfig() {
@@ -3510,11 +3604,16 @@ test("createRuntimeApp exposes the bot guild directory for the admin UI", async 
     const app = createRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "directory-bot-token",
+      discordAccounts: {
+        readDiscordAccessToken: async () => "owner-user-token",
+      },
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({} as RuntimeStore),
       gateway: {} as GatewayController,
     });
-    const response = await app.fetch(new Request("https://runtime.example/admin/api/guilds", {}));
+    const response = await app.fetch(
+      new Request("https://runtime.example/admin/api/guilds?refresh=1", {}),
+    );
 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
@@ -3562,188 +3661,6 @@ test("createRuntimeApp returns a JSON error when Discord rate limits the guild d
   } finally {
     globalThis.fetch = originalFetch;
   }
-});
-
-test("createRuntimeApp filters customer overview and guild directory to linked workspace guilds", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    const url =
-      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-
-    if (url.endsWith("/users/@me/guilds")) {
-      return Response.json([
-        { id: "guild-1", name: "Allowed" },
-        { id: "guild-2", name: "Blocked" },
-      ]);
-    }
-
-    return Response.json([]);
-  }) as typeof fetch;
-
-  try {
-    const app = createTestRuntimeApp({
-      discordPublicKey: "a".repeat(64),
-      discordBotToken: "bot-token",
-      customerAuth: createCustomerAuthMock({
-        organizations: [{ id: "workspace-1", name: "Workspace", slug: "workspace", role: "owner" }],
-      }),
-      workspaceStore: createWorkspaceStoreMock(["guild-1"]),
-      verifyDiscordRequest: async () => true,
-      stores: createRuntimeStoresWithOverrides({
-        async readConfig() {
-          return {
-            guilds: {
-              "guild-1": { enabled: true, emojis: ["✅"] },
-              "guild-2": { enabled: true, emojis: ["🚫"] },
-            },
-            botUserId: "bot-user-id",
-          };
-        },
-        async listTimedRoles() {
-          return [
-            {
-              guildId: "guild-2",
-              userId: "user-2",
-              roleId: "role-2",
-              durationInput: "1h",
-              expiresAtMs: 1,
-            },
-          ];
-        },
-      }),
-      gateway: {
-        async status() {
-          return {
-            status: "ready",
-            sessionId: null,
-            resumeGatewayUrl: null,
-            lastSequence: null,
-            backoffAttempt: 0,
-            lastError: null,
-            heartbeatIntervalMs: null,
-          };
-        },
-      } as GatewayController,
-    });
-
-    const overviewResponse = await app.fetch(
-      new Request("https://runtime.example/admin/api/overview?workspaceId=workspace-1"),
-    );
-    assert.equal(overviewResponse.status, 200);
-    assert.deepEqual(
-      ((await overviewResponse.json()) as { guilds: Array<{ guildId: string }> }).guilds.map(
-        (guild) => guild.guildId,
-      ),
-      ["guild-1"],
-    );
-
-    const guildsResponse = await app.fetch(
-      new Request("https://runtime.example/admin/api/guilds?workspaceId=workspace-1&refresh=1"),
-    );
-    assert.equal(guildsResponse.status, 200);
-    assert.deepEqual(await guildsResponse.json(), {
-      guilds: [{ guildId: "guild-1", name: "Allowed", label: "Allowed", icon: null }],
-    });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("createRuntimeApp allows workspace-linked guild reads on the blocklist route", async () => {
-  const app = createTestRuntimeApp({
-    discordPublicKey: "a".repeat(64),
-    discordBotToken: "bot-token",
-    customerAuth: createCustomerAuthMock({
-      organizations: [{ id: "workspace-1", name: "Workspace", slug: "workspace", role: "owner" }],
-    }),
-    workspaceStore: createWorkspaceStoreMock(["guild-1"]),
-    verifyDiscordRequest: async () => true,
-    stores: createRuntimeStoresWithOverrides({
-      async readConfig() {
-        return {
-          guilds: {
-            "guild-1": { enabled: true, emojis: ["✅"] },
-          },
-          botUserId: "bot-user-id",
-        };
-      },
-    }),
-    gateway: {
-      async status() {
-        return { status: "ready" };
-      },
-    } as GatewayController,
-  });
-
-  const response = await app.fetch(
-    new Request(
-      "https://runtime.example/admin/api/blocklist?workspaceId=workspace-1&guildId=guild-1",
-    ),
-  );
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    guildId: "guild-1",
-    enabled: true,
-    emojis: ["✅"],
-    channelMode: "include",
-    channelIds: [],
-    notificationChannelId: null,
-  });
-});
-
-test("createRuntimeApp allows workspace-linked guild writes on the blocklist route", async () => {
-  const writes: string[] = [];
-  const app = createTestRuntimeApp({
-    discordPublicKey: "a".repeat(64),
-    discordBotToken: "bot-token",
-    customerAuth: createCustomerAuthMock({
-      organizations: [{ id: "workspace-1", name: "Workspace", slug: "workspace", role: "owner" }],
-    }),
-    workspaceStore: createWorkspaceStoreMock(["guild-1"]),
-    verifyDiscordRequest: async () => true,
-    stores: createRuntimeStoresWithOverrides({
-      async readConfig() {
-        return {
-          guilds: {
-            "guild-1": { enabled: true, emojis: ["✅"] },
-          },
-          botUserId: "bot-user-id",
-        };
-      },
-      applyGuildEmojiMutation: async (mutation: { guildId: string }) => {
-        writes.push(mutation.guildId);
-        return {
-          guilds: {
-            "guild-1": { enabled: true, emojis: ["✅", "🛑"] },
-          },
-          botUserId: "bot-user-id",
-        };
-      },
-    }),
-    gateway: {
-      async status() {
-        return { status: "ready" };
-      },
-    } as GatewayController,
-  });
-
-  const response = await app.fetch(
-    new Request("https://runtime.example/admin/api/blocklist", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        workspaceId: "workspace-1",
-        guildId: "guild-1",
-        emoji: "🛑",
-        action: "add",
-      }),
-    }),
-  );
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true });
-  assert.deepEqual(writes, ["guild-1"]);
 });
 
 test("createRuntimeApp processes LFG expiry and reminder lifecycle during scheduled refresh", async () => {
@@ -4106,7 +4023,7 @@ test("createRuntimeApp authorizes guild admin users for guild-scoped admin APIs"
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "guild-admin-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [] }),
+      customerAuth: createCustomerAuthMock(),
       guildResources: createPermissiveGuildResourceValidator(),
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({
@@ -4189,9 +4106,7 @@ test("createRuntimeApp authorizes guild admin users for guild-scoped admin APIs"
     assert.deepEqual(guildAdminRoleWrites, []);
 
     const blockedGuildResponse = await app.fetch(
-      new Request(
-        "https://runtime.example/admin/api/blocklist?workspaceId=workspace-1&guildId=guild-2",
-      ),
+      new Request("https://runtime.example/admin/api/blocklist?guildId=guild-2"),
     );
     assert.equal(blockedGuildResponse.status, 403);
     assert.equal(((await blockedGuildResponse.json()) as { error: string }).error, "Forbidden");
@@ -4256,11 +4171,10 @@ test("createRuntimeApp exposes bot guilds where social users have Discord manage
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "manager-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [] }),
+      customerAuth: createCustomerAuthMock(),
       discordAccounts: {
         readDiscordAccessToken: async () => "manager-user-token",
       },
-      workspaceStore: createWorkspaceStoreMock([]),
       guildResources: createPermissiveGuildResourceValidator(),
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({
@@ -4389,11 +4303,10 @@ test("createRuntimeApp caches guild-admin directory lookups until refresh is req
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "refresh-directory-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [] }),
+      customerAuth: createCustomerAuthMock(),
       discordAccounts: {
         readDiscordAccessToken: async () => "refresh-user-token",
       },
-      workspaceStore: createWorkspaceStoreMock([]),
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({
         readGuildAdminRoleId: async () => null,
@@ -4458,11 +4371,10 @@ test("createRuntimeApp reads current user guilds from KV on a fresh guild-admin 
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "kv-user-directory-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [] }),
+      customerAuth: createCustomerAuthMock(),
       discordAccounts: {
         readDiscordAccessToken: async () => "kv-user-directory-oauth-token",
       },
-      workspaceStore: createWorkspaceStoreMock([]),
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({
         readGuildAdminRoleId: async () => null,
@@ -4529,11 +4441,10 @@ test("createRuntimeApp refresh bypasses KV current user guilds and updates the c
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "refresh-kv-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [] }),
+      customerAuth: createCustomerAuthMock(),
       discordAccounts: {
         readDiscordAccessToken: async () => "refresh-kv-oauth-token",
       },
-      workspaceStore: createWorkspaceStoreMock([]),
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({
         readGuildAdminRoleId: async () => null,
@@ -4670,11 +4581,10 @@ test("createRuntimeApp exposes bot guilds where the social user is the Discord g
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "owner-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [] }),
+      customerAuth: createCustomerAuthMock(),
       discordAccounts: {
         readDiscordAccessToken: async () => "owner-user-token",
       },
-      workspaceStore: createWorkspaceStoreMock([]),
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({
         readGuildAdminRoleId: async () => null,
@@ -4711,277 +4621,16 @@ test("createRuntimeApp exposes bot guilds where the social user is the Discord g
   }
 });
 
-test("createRuntimeApp does not allow guild admin access to workspace APIs", async () => {
+test("createRuntimeApp rejects legacy global admin sessions", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    const url =
-      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-    if (url.endsWith("/guilds/guild-1/members/discord-user-1")) {
-      return Response.json({ user: { id: "discord-user-1" }, roles: ["guild-admin-role"] });
-    }
-    return Response.json([]);
-  }) as typeof fetch;
-
-  try {
-    const app = createTestRuntimeApp({
-      discordPublicKey: "a".repeat(64),
-      discordBotToken: "guild-admin-isolation-bot-token",
-      customerAuth: createCustomerAuthMock({ organizations: [], activeRole: "none" as never }),
-      workspaceStore: createWorkspaceStoreMock([]),
-      verifyDiscordRequest: async () => true,
-      stores: createRuntimeStoresWithOverrides({
-        readGuildAdminRoleId: async () => "guild-admin-role",
-      }),
-      gateway: {
-        async status() {
-          return { status: "ready" };
-        },
-      } as unknown as GatewayController,
-    });
-
-    const workspacesResponse = await app.fetch(
-      new Request("https://runtime.example/admin/api/workspaces"),
-    );
-    assert.equal(workspacesResponse.status, 200);
-    assert.deepEqual(await workspacesResponse.json(), { workspaces: [] });
-
-    const workspaceGuildsResponse = await app.fetch(
-      new Request("https://runtime.example/admin/api/workspace-guilds?workspaceId=workspace-1"),
-    );
-    assert.equal(workspaceGuildsResponse.status, 403);
-
-    const linkResponse = await app.fetch(
-      new Request("https://runtime.example/admin/api/workspace-guilds", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-      }),
-    );
-    assert.equal(linkResponse.status, 403);
-
-    const configResponse = await app.fetch(new Request("https://runtime.example/admin/api/config"));
-    assert.equal(configResponse.status, 404);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("createRuntimeApp freshly validates Discord Guild control before linking a workspace Guild", async () => {
-  const workspaceStore = createMemoryWorkspaceStore();
-  const discoveryCalls: Array<[string, string, boolean | undefined]> = [];
-  const beforeLink = Date.now();
-  const app = createRuntimeApp({
-    discordPublicKey: "a".repeat(64),
-    discordBotToken: "bot-token",
-    workspaceStore,
-    guildDiscoveryService: {
-      async discoverGuildsForUser(authUserId, discordUserId, refresh) {
-        discoveryCalls.push([authUserId, discordUserId, refresh]);
-        return [
-          {
-            guildId: "guild-1",
-            name: "Managed Guild",
-            icon: null,
-            isOwner: false,
-            canManage: true,
-          },
-        ];
-      },
-    },
-    verifyDiscordRequest: async () => true,
-    stores: createRuntimeStoresWithOverrides({} as RuntimeStore),
-    gateway: {
-      async status() {
-        return { status: "ready" };
-      },
-    } as unknown as GatewayController,
-  });
-
-  const response = await app.fetch(
-    new Request("https://runtime.example/admin/api/workspace-guilds", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-    }),
-  );
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true });
-  assert.deepEqual(discoveryCalls, [["user-1", "discord-user-1", true]]);
-  assert.equal(await workspaceStore.isGuildLinkedToWorkspace("workspace-1", "guild-1"), true);
-  const [auditEvent] = await workspaceStore.listWorkspaceGuildAuditEvents("workspace-1");
-  assert.equal(auditEvent.action, "linked");
-  assert.equal(auditEvent.actorUserId, "user-1");
-  assert.equal(auditEvent.guildId, "guild-1");
-  assert.equal(auditEvent.previousWorkspaceId, null);
-  assert.ok(auditEvent.occurredAtMs >= beforeLink);
-});
-
-test("createRuntimeApp fails closed when fresh bot Guild membership is rate limited", async () => {
-  const originalFetch = globalThis.fetch;
-  const workspaceStore = createMemoryWorkspaceStore();
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url =
       typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-    const authorization = new Headers(init?.headers).get("Authorization");
-    if (!url.endsWith("/users/@me/guilds")) {
-      throw new Error(`Unexpected Discord call: ${url}`);
+    const authorization = new Headers(init?.headers).get("authorization") ?? "";
+
+    if (url.endsWith("/users/@me/guilds") && authorization.startsWith("Bearer")) {
+      return Response.json([{ id: "guild-1", name: "Allowed", owner: true, permissions: "0" }]);
     }
-    if (authorization === "Bot strict-link-bot-token") {
-      return Response.json({ retry_after: 0.01, global: false }, { status: 429 });
-    }
-    if (authorization === "Bearer strict-link-user-token") {
-      return Response.json([
-        {
-          id: "guild-1",
-          name: "Managed Guild",
-          owner: true,
-          permissions: "0",
-        },
-      ]);
-    }
-    throw new Error(`Unexpected Discord authorization: ${authorization}`);
-  }) as typeof fetch;
-
-  try {
-    const app = createRuntimeApp({
-      discordPublicKey: "a".repeat(64),
-      discordBotToken: "strict-link-bot-token",
-      discordAccounts: {
-        readDiscordAccessToken: async () => "strict-link-user-token",
-      },
-      discordCache: {
-        async get(key: string) {
-          return key === "bot-guilds"
-            ? JSON.stringify([{ guildId: "guild-1", name: "Stale Guild", icon: null }])
-            : null;
-        },
-        async put() {},
-      } as unknown as Cache<string>,
-      workspaceStore,
-      verifyDiscordRequest: async () => true,
-      stores: createRuntimeStoresWithOverrides({} as RuntimeStore),
-      gateway: {
-        async status() {
-          return { status: "ready" };
-        },
-      } as unknown as GatewayController,
-    });
-
-    const response = await app.fetch(
-      new Request("https://runtime.example/admin/api/workspace-guilds", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-      }),
-    );
-
-    assert.equal(response.status, 403);
-    assert.equal(await workspaceStore.isGuildLinkedToWorkspace("workspace-1", "guild-1"), false);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("createRuntimeApp gives the same generic denial for unavailable and linked Guilds", async () => {
-  const denialBodies: unknown[] = [];
-
-  for (const scenario of ["ineligible", "oauth-failure", "linked-elsewhere"] as const) {
-    const workspaceStore = createMemoryWorkspaceStore();
-    if (scenario === "linked-elsewhere") {
-      await workspaceStore.linkGuildToWorkspace({
-        workspaceId: "workspace-2",
-        guildId: "guild-1",
-        linkedByUserId: "other-user",
-        linkedAtMs: 1,
-      });
-    }
-
-    const app = createRuntimeApp({
-      discordPublicKey: "a".repeat(64),
-      discordBotToken: "bot-token",
-      workspaceStore,
-      guildDiscoveryService: {
-        async discoverGuildsForUser() {
-          if (scenario === "oauth-failure") {
-            throw new Error("Discord OAuth failed");
-          }
-          if (scenario === "ineligible") {
-            return [];
-          }
-          return [
-            {
-              guildId: "guild-1",
-              name: "Managed Guild",
-              icon: null,
-              isOwner: true,
-              canManage: true,
-            },
-          ];
-        },
-      },
-      verifyDiscordRequest: async () => true,
-      stores: createRuntimeStoresWithOverrides({} as RuntimeStore),
-      gateway: {
-        async status() {
-          return { status: "ready" };
-        },
-      } as unknown as GatewayController,
-    });
-
-    const response = await app.fetch(
-      new Request("https://runtime.example/admin/api/workspace-guilds", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-      }),
-    );
-
-    assert.equal(response.status, 403, scenario);
-    const denialBody = (await response.json()) as {
-      error?: unknown;
-      code?: unknown;
-      retryable?: unknown;
-      correlationId?: unknown;
-    };
-    assert.equal(typeof denialBody.correlationId, "string", scenario);
-    denialBodies.push({
-      error: denialBody.error,
-      code: denialBody.code,
-      retryable: denialBody.retryable,
-    });
-    assert.equal(
-      await workspaceStore.isGuildLinkedToWorkspace("workspace-1", "guild-1"),
-      false,
-      scenario,
-    );
-  }
-
-  assert.deepEqual(denialBodies, [
-    {
-      error: "Forbidden",
-      code: "permission_denied",
-      retryable: false,
-    },
-    {
-      error: "Forbidden",
-      code: "permission_denied",
-      retryable: false,
-    },
-    {
-      error: "Forbidden",
-      code: "permission_denied",
-      retryable: false,
-    },
-  ]);
-});
-
-test("createRuntimeApp rejects legacy global admin sessions", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    const url =
-      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-
     if (url.endsWith("/users/@me/guilds")) {
       return Response.json([
         { id: "guild-1", name: "Allowed" },
@@ -4993,13 +4642,12 @@ test("createRuntimeApp rejects legacy global admin sessions", async () => {
   }) as typeof fetch;
 
   try {
-    const app = createTestRuntimeApp({
+    const app = createRuntimeApp({
       discordPublicKey: "a".repeat(64),
       discordBotToken: "bot-token",
-      customerAuth: createCustomerAuthMock({
-        organizations: [{ id: "workspace-1", name: "Workspace", slug: "workspace", role: "owner" }],
-      }),
-      workspaceStore: createWorkspaceStoreMock(["guild-1"]),
+      discordAccounts: {
+        readDiscordAccessToken: async () => "owner-user-token",
+      },
       verifyDiscordRequest: async () => true,
       stores: createRuntimeStoresWithOverrides({} as RuntimeStore),
       gateway: {
@@ -5721,7 +5369,6 @@ test("createRuntimeApp rejects a legacy API session when customer auth is not co
   const app = createUnauthenticatedRuntimeApp({
     discordPublicKey: "a".repeat(64),
     discordBotToken: "bot-token",
-    workspaceStore: createWorkspaceStoreMock([]),
     verifyDiscordRequest: async () => true,
     stores: createRuntimeStoresWithOverrides({} as RuntimeStore),
     gateway: {
@@ -5813,159 +5460,109 @@ test("createRuntimeApp does not expose the retired global app config route", asy
   assert.equal(response.status, 404);
 });
 
-test("createRuntimeApp authorizes customer workspace admin API requests", async () => {
-  let activeMember: { userId: string; organizationId: string; role: string } | null = {
-    userId: "user-1",
-    organizationId: "workspace-1",
-    role: "member",
-  };
-  const organizationAuthCalls: string[] = [];
-  const guildLinkChecks: Array<{ workspaceId: string; guildId: string }> = [];
+test("createRuntimeApp authorizes customer guild-owner admin API requests", async () => {
   const marketplaceWrites: string[] = [];
-  const customerAuth = {
-    handler: async () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async () => ({
-        session: { activeOrganizationId: null },
-        user: {
-          id: "user-1",
-          discordUserId: "discord-user-1",
-          name: "Customer User",
+  let guildOwnerId = "discord-user-1";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url =
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    if (/\/guilds\/[^/]+\/members\/[^/]+$/.test(url)) {
+      return Response.json({ user: { id: "discord-user-1" }, roles: [] });
+    }
+    if (url.endsWith("/guilds/guild-1")) {
+      return Response.json({ id: "guild-1", name: "Guild One", owner_id: guildOwnerId });
+    }
+    if (/\/guilds\/[^/]+\/roles$/.test(url)) {
+      return Response.json([]);
+    }
+    throw new Error(`Unexpected Discord call: ${url}`);
+  }) as typeof fetch;
+
+  const createMarketplaceApp = () =>
+    createTestRuntimeApp({
+      guildResources: createPermissiveGuildResourceValidator(),
+      discordPublicKey: "a".repeat(64),
+      discordBotToken: "bot-token",
+      customerAuth: createCustomerAuthMock(),
+      verifyDiscordRequest: async () => true,
+      stores: createRuntimeStoresWithOverrides({
+        readMarketplaceConfig: async () => null,
+        listMarketplacePosts: async () => [],
+        listMarketplaceLogs: async () => [],
+        upsertMarketplaceConfig: async (config: { guildId: string }) => {
+          marketplaceWrites.push(config.guildId);
         },
       }),
-      setActiveOrganization: async ({ body }: { body: { organizationId: string } }) => {
-        organizationAuthCalls.push(`set:${body.organizationId}`);
-      },
-      getActiveMember: async () => {
-        organizationAuthCalls.push("get-active-member");
-        return activeMember;
-      },
-    },
-  } as never;
-  const workspaceStore = {
-    linkGuildToWorkspace: async () => {},
-    unlinkGuildFromWorkspace: async () => {},
-    listGuildsForWorkspace: async () => [],
-    isGuildLinkedToWorkspace: async (workspaceId: string, guildId: string) => {
-      guildLinkChecks.push({ workspaceId, guildId });
-      return workspaceId === "workspace-1" && guildId === "guild-1";
-    },
-    readEntitlement: async (workspaceId: string) => ({
-      workspaceId,
-      plan: "free",
-      status: "manual",
-      enabledFlags: [],
-      updatedAtMs: 0,
-    }),
-    upsertEntitlement: async () => {},
-  } as never;
-  const app = createTestRuntimeApp({
-    discordPublicKey: "a".repeat(64),
-    discordBotToken: "bot-token",
-    customerAuth,
-    workspaceStore,
-    verifyDiscordRequest: async () => true,
-    stores: createRuntimeStoresWithOverrides({
-      readMarketplaceConfig: async () => null,
-      listMarketplacePosts: async () => [],
-      listMarketplaceLogs: async () => [],
-      upsertMarketplaceConfig: async (config: { guildId: string }) => {
-        marketplaceWrites.push(config.guildId);
-      },
-    }),
-    gateway: {} as GatewayController,
-  });
-  const customerCookie = "customer_session=1";
+      gateway: {} as GatewayController,
+    });
 
-  const readResponse = await app.fetch(
-    new Request(
-      "https://runtime.example/admin/api/marketplace?workspaceId=workspace-1&guildId=guild-1",
-      { headers: { cookie: customerCookie } },
-    ),
-  );
-  assert.equal(readResponse.status, 200);
-  assert.equal(((await readResponse.json()) as { guildId: string }).guildId, "guild-1");
+  try {
+    const app = createMarketplaceApp();
+    const customerCookie = "customer_session=1";
 
-  const writeResponse = await app.fetch(
-    new Request("https://runtime.example/admin/api/marketplace/config", {
-      method: "POST",
-      headers: { cookie: customerCookie, "content-type": "application/json" },
-      body: JSON.stringify({
-        workspaceId: "workspace-1",
-        guildId: "guild-1",
-        noticeChannelId: null,
-        noticeMessageId: null,
-        logChannelId: null,
-        serverOptions: [{ id: "server-1", label: "Server One", emoji: null }],
+    const readResponse = await app.fetch(
+      new Request("https://runtime.example/admin/api/marketplace?guildId=guild-1", {
+        headers: { cookie: customerCookie },
       }),
-    }),
-  );
-  assert.equal(writeResponse.status, 403);
-  assert.equal(((await writeResponse.json()) as { error: string }).error, "Forbidden");
-  assert.deepEqual(marketplaceWrites, []);
+    );
+    assert.equal(readResponse.status, 200);
+    assert.equal(((await readResponse.json()) as { guildId: string }).guildId, "guild-1");
 
-  activeMember = { userId: "user-1", organizationId: "workspace-2", role: "owner" };
-  const foreignWorkspaceMemberResponse = await app.fetch(
-    new Request(
-      "https://runtime.example/admin/api/marketplace?workspaceId=workspace-1&guildId=guild-1",
-      { headers: { cookie: customerCookie } },
-    ),
-  );
-  assert.equal(foreignWorkspaceMemberResponse.status, 403);
+    const writeResponse = await app.fetch(
+      new Request("https://runtime.example/admin/api/marketplace/config", {
+        method: "POST",
+        headers: { cookie: customerCookie, "content-type": "application/json" },
+        body: JSON.stringify({
+          guildId: "guild-1",
+          noticeChannelId: null,
+          noticeMessageId: null,
+          logChannelId: null,
+          serverOptions: [{ id: "server-1", label: "Server One", emoji: null }],
+        }),
+      }),
+    );
+    assert.equal(writeResponse.status, 200);
+    assert.deepEqual(marketplaceWrites, ["guild-1"]);
 
-  activeMember = { userId: "other-user", organizationId: "workspace-1", role: "admin" };
-  const mismatchedMemberResponse = await app.fetch(
-    new Request(
-      "https://runtime.example/admin/api/marketplace?workspaceId=workspace-1&guildId=guild-1",
-      { headers: { cookie: customerCookie } },
-    ),
-  );
-  assert.equal(mismatchedMemberResponse.status, 403);
-  assert.equal(
-    ((await mismatchedMemberResponse.json()) as { error: string }).error,
-    "Workspace access is required.",
-  );
-  assert.deepEqual(organizationAuthCalls, [
-    "set:workspace-1",
-    "get-active-member",
-    "set:workspace-1",
-    "get-active-member",
-    "set:workspace-1",
-    "get-active-member",
-    "set:workspace-1",
-    "get-active-member",
-  ]);
-  assert.deepEqual(guildLinkChecks, [{ workspaceId: "workspace-1", guildId: "guild-1" }]);
+    guildOwnerId = "other-discord-user";
+    const deniedApp = createMarketplaceApp();
+    const deniedResponse = await deniedApp.fetch(
+      new Request("https://runtime.example/admin/api/marketplace?guildId=guild-1&refresh=1", {
+        headers: { cookie: customerCookie },
+      }),
+    );
+    assert.equal(deniedResponse.status, 403);
+    assert.equal(((await deniedResponse.json()) as { error: string }).error, "Forbidden");
+    assert.deepEqual(marketplaceWrites, ["guild-1"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test("Commerce seller connect initializes an old session's active organization before authorization", async () => {
+test("Commerce seller connect authorizes the Discord guild owner", async () => {
   const guildId = "1483606177261551777";
-  const organizationCalls: string[] = [];
   const onboardingCalls: string[] = [];
   const customerAuth = {
     handler: async () => new Response(null, { status: 404 }),
     api: {
       getSession: async () => ({
-        session: { activeOrganizationId: null },
+        session: {},
         user: {
           id: "user-1",
           discordUserId: "discord-user-1",
           name: "Customer User",
         },
       }),
-      setActiveOrganization: async ({ body }: { body: { organizationId: string } }) => {
-        organizationCalls.push(`set:${body.organizationId}`);
-      },
-      getActiveMember: async () => {
-        organizationCalls.push("get-active-member");
-        return { userId: "user-1", organizationId: "workspace-1", role: "owner" };
-      },
     },
   } as never;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url =
       typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    if (url.endsWith(`/guilds/${guildId}/members/discord-user-1`)) {
+      return Response.json({ user: { id: "discord-user-1" }, roles: [] });
+    }
     if (url.endsWith(`/guilds/${guildId}`)) {
       return Response.json({ id: guildId, name: "Commerce Guild", owner_id: "discord-user-1" });
     }
@@ -5975,9 +5572,8 @@ test("Commerce seller connect initializes an old session's active organization b
   try {
     const app = createTestRuntimeApp({
       discordPublicKey: "a".repeat(64),
-      discordBotToken: "commerce-active-organization-token",
+      discordBotToken: "commerce-guild-owner-token",
       customerAuth,
-      workspaceStore: createWorkspaceStoreMock([guildId]),
       commerceAdmin: {
         currentTermsVersion: "terms-1",
         sellerLifecycle: {
@@ -6002,7 +5598,6 @@ test("Commerce seller connect initializes an old session's active organization b
         headers: { cookie: "customer_session=1", "content-type": "application/json" },
         body: JSON.stringify({
           guildId,
-          workspaceId: "workspace-1",
           supportContact: "seller@example.test",
           adultAttested: true,
           twoFactorEvidence: "seller_attested",
@@ -6014,7 +5609,6 @@ test("Commerce seller connect initializes an old session's active organization b
     );
 
     assert.equal(response.status, 201);
-    assert.deepEqual(organizationCalls, ["set:workspace-1", "get-active-member"]);
     assert.deepEqual(onboardingCalls, [guildId]);
   } finally {
     globalThis.fetch = originalFetch;
@@ -11028,86 +10622,19 @@ function assertTicketPanelValidationIssue(body: unknown, path: string): void {
   );
 }
 
-function createCustomerAuthMock(options?: {
-  organizations?: Array<{ id: string; name: string; slug: string; role: string }>;
-  activeRole?: string;
-}) {
+function createCustomerAuthMock() {
   return {
     handler: async () => new Response(null, { status: 404 }),
     api: {
       getSession: async () => ({
-        session: { activeOrganizationId: null },
+        session: {},
         user: {
           id: "user-1",
           discordUserId: "discord-user-1",
           name: "Customer User",
         },
       }),
-      setActiveOrganization: async () => ({ id: "workspace-1" }),
-      getActiveMember: async () => ({
-        userId: "user-1",
-        organizationId: "workspace-1",
-        role: options?.activeRole ?? "owner",
-      }),
-      getActiveMemberRole: async ({ query }: { query: { organizationId: string } }) => ({
-        role:
-          options?.organizations?.find((org) => org.id === query.organizationId)?.role ??
-          options?.activeRole ??
-          "owner",
-      }),
-      listOrganizations: async () =>
-        (options?.organizations ?? []).map(({ role: _role, ...org }) => org),
     },
-  } as never;
-}
-
-function createWorkspaceStoreMock(guildIds: string[]) {
-  return {
-    linkGuildToWorkspace: async () => {},
-    unlinkGuildFromWorkspace: async () => {},
-    listGuildsForWorkspace: async (workspaceId: string) =>
-      guildIds.map((guildId, index) => ({
-        workspaceId,
-        guildId,
-        linkedByUserId: "user-1",
-        linkedAtMs: index,
-      })),
-    isGuildLinkedToWorkspace: async (_workspaceId: string, guildId: string) =>
-      guildIds.includes(guildId),
-    readWorkspaceIdForGuild: async (guildId: string) =>
-      guildIds.includes(guildId) ? "workspace-1" : null,
-    readEntitlement: async (workspaceId: string) => ({
-      workspaceId,
-      plan: "free",
-      status: "manual",
-      enabledFlags: [],
-      updatedAtMs: 0,
-    }),
-    upsertEntitlement: async () => {},
-  } as never;
-}
-
-function createPermissiveWorkspaceStoreMock() {
-  return {
-    linkGuildToWorkspace: async () => {},
-    unlinkGuildFromWorkspace: async () => {},
-    listGuildsForWorkspace: async () =>
-      ["guild-1", "guild-2", "guild-3"].map((guildId) => ({
-        workspaceId: "workspace-1",
-        guildId,
-        linkedByUserId: "user-1",
-        linkedAtMs: 0,
-      })),
-    isGuildLinkedToWorkspace: async () => true,
-    readWorkspaceIdForGuild: async () => "workspace-1",
-    readEntitlement: async () => ({
-      workspaceId: "workspace-1",
-      plan: "free",
-      status: "manual",
-      enabledFlags: [],
-      updatedAtMs: 0,
-    }),
-    upsertEntitlement: async () => {},
   } as never;
 }
 
@@ -11151,7 +10678,7 @@ test("self-service access separates feature, delegation and owner policy capabil
         const app = createTestRuntimeApp({
           discordPublicKey: "a".repeat(64),
           discordBotToken: `matrix-${persona}-${enabled}`,
-          customerAuth: createCustomerAuthMock({ organizations: [] }),
+          customerAuth: createCustomerAuthMock(),
           stores,
           guildResources: createPermissiveGuildResourceValidator(),
           gateway: { status: async () => ({ status: "ready" }) } as unknown as GatewayController,

@@ -52,12 +52,10 @@ interface EditorSnapshot {
 }
 
 export function AdminManagedMessagesPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: ManagedMessagesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -69,7 +67,6 @@ export function AdminManagedMessagesPage({
       description="Publish durable information as bot-owned Discord messages."
       readinessFeature="managed-messages"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -82,7 +79,6 @@ export function AdminManagedMessagesPage({
       ) : (
         <ManagedMessagesEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={guildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -94,13 +90,11 @@ export function AdminManagedMessagesPage({
 
 function ManagedMessagesEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: ManagedMessagesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -191,7 +185,6 @@ function ManagedMessagesEditor({
           embeds: draft.embeds,
           buttons: draft.buttons,
           announcement: draft.announcement,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       (result) => {
         if (!("message" in result)) throw new Error("Managed Message save returned no message.");
@@ -309,7 +302,6 @@ function ManagedMessagesEditor({
           buttons: draft.buttons,
           announcement: draft.announcement,
           ...(scheduledAtMs === undefined ? {} : { scheduledAtMs }),
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       (result) => {
         const savedDraft = "draft" in result ? result.draft : undefined;
@@ -359,7 +351,6 @@ function ManagedMessagesEditor({
             managedMessagesClient.save({
               ...message,
               action: publish ? "republish" : "unpublish",
-              workspaceId: selectedWorkspaceId || undefined,
             }),
           (result) => {
             if (!("message" in result)) throw new Error("Expected a message.");
@@ -391,7 +382,6 @@ function ManagedMessagesEditor({
         managedMessagesClient.delete({
           guildId: selectedGuildId,
           id: message.id,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       () => {
         setMessages((current) => current.filter((entry) => entry.id !== message.id));
@@ -418,7 +408,6 @@ function ManagedMessagesEditor({
           embeds: messageDraft.embeds,
           buttons: messageDraft.buttons,
           announcement: messageDraft.announcement,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       (result) => {
         if (!("draft" in result)) throw new Error("Schedule cancellation returned no draft.");
@@ -455,7 +444,6 @@ function ManagedMessagesEditor({
           guildId: selectedGuildId,
           id: messageDraft.id,
           draft: true,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       () => {
         setManagedDrafts((current) => current.filter((entry) => entry.id !== messageDraft.id));
@@ -662,7 +650,6 @@ function ManagedMessagesEditor({
       ) : (
         <Editor
           selectedGuildId={selectedGuildId}
-          selectedWorkspaceId={selectedWorkspaceId}
           draft={draft}
           setDraft={setDraft}
           selectedMessage={selectedMessage}
@@ -732,7 +719,6 @@ function ManagedMessagesEditor({
 
 function Editor({
   selectedGuildId,
-  selectedWorkspaceId,
   draft,
   setDraft,
   selectedMessage,
@@ -750,7 +736,6 @@ function Editor({
   onDiscard,
 }: {
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   draft: ManagedMessageEditorDraft;
   setDraft: (draft: ManagedMessageEditorDraft) => void;
   selectedMessage: ManagedMessage | null;
@@ -994,7 +979,6 @@ function Editor({
                         id={`managed-embed-image-${index}`}
                         label={`image for embed ${index + 1}`}
                         guildId={selectedGuildId}
-                        workspaceId={selectedWorkspaceId || undefined}
                         value={embed.imageUrl ?? ""}
                         disabled={readOnly}
                         onChange={(imageUrl) =>
@@ -1007,7 +991,6 @@ function Editor({
                         id={`managed-embed-thumbnail-${index}`}
                         label={`thumbnail for embed ${index + 1}`}
                         guildId={selectedGuildId}
-                        workspaceId={selectedWorkspaceId || undefined}
                         value={embed.thumbnailUrl ?? ""}
                         disabled={readOnly}
                         onChange={(thumbnailUrl) =>

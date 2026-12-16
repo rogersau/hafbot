@@ -5,12 +5,10 @@ import type { GuildSettingsLoaderData } from "../lib/admin-route-loaders";
 import { ProductAnalyticsPreferenceCard } from "./product-analytics-preference-card";
 
 export function AdminGuildSettingsPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: GuildSettingsLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -26,7 +24,6 @@ export function AdminGuildSettingsPage({
         <div className="space-y-6">
           <GuildAdminRoleCard
             key={trimmedGuildId}
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={trimmedGuildId}
             initialAdminRoleId={initialData?.adminRoleId ?? null}
             initialManageServerAdminEnabled={initialData?.manageServerAdminEnabled ?? true}
@@ -35,7 +32,6 @@ export function AdminGuildSettingsPage({
             onSaved={onRouteDataRefresh}
           />
           <ProductAnalyticsPreferenceCard
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={trimmedGuildId}
             initialEnabled={initialData?.productAnalyticsEnabled}
             loadError={initialData?.productAnalyticsError}

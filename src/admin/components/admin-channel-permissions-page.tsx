@@ -34,23 +34,16 @@ export const CHANNEL_PERMISSION_PREVIEW_SECTION_ORDER = [
 ] as const;
 
 type ChannelPermissionsPageProps = {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: ChannelPermissionCopyResources | null;
   onRouteDataRefresh?: () => Promise<void>;
 };
 
 export function AdminChannelPermissionsPage(props: ChannelPermissionsPageProps) {
-  return (
-    <ChannelPermissionsEditor
-      key={JSON.stringify([props.selectedWorkspaceId, props.selectedGuildId])}
-      {...props}
-    />
-  );
+  return <ChannelPermissionsEditor key={JSON.stringify([props.selectedGuildId])} {...props} />;
 }
 
 function ChannelPermissionsEditor({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
@@ -58,7 +51,7 @@ function ChannelPermissionsEditor({
   const [updatedResources, setResources] = useState<ChannelPermissionCopyResources | null>(null);
   const fallback = useAdminRead(
     !initialData && selectedGuildId ? "channel-permissions" : null,
-    () => getChannelPermissionCopyResources(selectedWorkspaceId, selectedGuildId),
+    () => getChannelPermissionCopyResources(selectedGuildId),
   );
   const resources = updatedResources ?? initialData ?? fallback.data;
   const resourceRequest = useRef(initialAdminRequest);
@@ -101,7 +94,7 @@ function ChannelPermissionsEditor({
     });
     setResourceState(resourceRequest.current);
     try {
-      const next = await getChannelPermissionCopyResources(selectedWorkspaceId, selectedGuildId);
+      const next = await getChannelPermissionCopyResources(selectedGuildId);
       const completed = transitionAdminRequest(resourceRequest.current, {
         type: "succeeded",
         requestId,
@@ -144,7 +137,7 @@ function ChannelPermissionsEditor({
     setError("");
     await runPreview(
       () =>
-        previewChannelPermissionCopy(selectedWorkspaceId, selectedGuildId, {
+        previewChannelPermissionCopy(selectedGuildId, {
           sourceChannelId: sourceId,
           targetChannelId: targetId,
           mode,
@@ -167,7 +160,7 @@ function ChannelPermissionsEditor({
     setResourceState(resourceRequest.current);
     setError("");
     try {
-      await applyChannelPermissionCopy(selectedWorkspaceId, selectedGuildId, {
+      await applyChannelPermissionCopy(selectedGuildId, {
         previewToken: preview.previewToken,
         confirmationTargetName: confirmation,
       });

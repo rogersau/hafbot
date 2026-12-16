@@ -3,7 +3,6 @@ import { adminOperationErrors, defineAdminOperation } from "./core";
 
 const guildQuery = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
 });
 const listQuery = guildQuery.extend({
   status: z.enum(["open", "resolved"]).optional(),
@@ -122,7 +121,6 @@ export const remediateOperationalIncident = defineAdminOperation({
   summary: "Execute a safe operational incident remediation",
   body: z.object({
     guildId: z.string().min(1),
-    workspaceId: z.string().min(1).optional(),
     incidentId: z.string().min(1),
     expectedVersion: z.number().int().positive(),
     action: z.string().min(1),

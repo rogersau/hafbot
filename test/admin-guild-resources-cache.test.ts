@@ -32,12 +32,12 @@ test("an older failed request cannot evict a successful forced refresh", async (
         );
   };
   try {
-    const original = loadGuildResources("workspace-1", "guild-1");
+    const original = loadGuildResources("guild-1");
     const failed = assert.rejects(original, /old request/);
-    const refreshed = await loadGuildResources("workspace-1", "guild-1", { refresh: true });
+    const refreshed = await loadGuildResources("guild-1", { refresh: true });
     rejectOriginal(new Error("old request"));
     await failed;
-    assert.equal(await loadGuildResources("workspace-1", "guild-1"), refreshed);
+    assert.equal(await loadGuildResources("guild-1"), refreshed);
     assert.equal(calls, 2);
   } finally {
     resetGuildResourcesCache();
@@ -60,13 +60,11 @@ test("guild resources reuse the same guild response within the app session", asy
   };
 
   try {
-    const first = await loadGuildResources("workspace-1", "guild-1");
-    await loadGuildResources("workspace-1", "guild-1");
+    const first = await loadGuildResources("guild-1");
+    await loadGuildResources("guild-1");
 
     assert.deepEqual(first.voiceChannels, [{ id: "voice-1", name: "Squad 1" }]);
-    assert.deepEqual(requests, [
-      "/admin/api/tickets/resources?guildId=guild-1&workspaceId=workspace-1",
-    ]);
+    assert.deepEqual(requests, ["/admin/api/tickets/resources?guildId=guild-1"]);
   } finally {
     resetGuildResourcesCache();
     globalThis.fetch = originalFetch;
@@ -88,13 +86,13 @@ test("guild resources fetch again after the session cache is reset", async () =>
   };
 
   try {
-    await loadGuildResources("workspace-1", "guild-1");
+    await loadGuildResources("guild-1");
     resetGuildResourcesCache();
-    await loadGuildResources("workspace-1", "guild-1");
+    await loadGuildResources("guild-1");
 
     assert.deepEqual(requests, [
-      "/admin/api/tickets/resources?guildId=guild-1&workspaceId=workspace-1",
-      "/admin/api/tickets/resources?guildId=guild-1&workspaceId=workspace-1",
+      "/admin/api/tickets/resources?guildId=guild-1",
+      "/admin/api/tickets/resources?guildId=guild-1",
     ]);
   } finally {
     resetGuildResourcesCache();
@@ -117,12 +115,12 @@ test("guild resources forced refresh bypasses the cached response", async () => 
   };
 
   try {
-    await loadGuildResources("workspace-1", "guild-1");
-    await loadGuildResources("workspace-1", "guild-1", { refresh: true });
+    await loadGuildResources("guild-1");
+    await loadGuildResources("guild-1", { refresh: true });
 
     assert.deepEqual(requests, [
-      "/admin/api/tickets/resources?guildId=guild-1&workspaceId=workspace-1",
-      "/admin/api/tickets/resources?guildId=guild-1&workspaceId=workspace-1&refresh=1",
+      "/admin/api/tickets/resources?guildId=guild-1",
+      "/admin/api/tickets/resources?guildId=guild-1&refresh=1",
     ]);
   } finally {
     resetGuildResourcesCache();
@@ -145,12 +143,12 @@ test("guild resources load fresh data for a different guild", async () => {
   };
 
   try {
-    await loadGuildResources("workspace-1", "guild-1");
-    await loadGuildResources("workspace-1", "guild-2");
+    await loadGuildResources("guild-1");
+    await loadGuildResources("guild-2");
 
     assert.deepEqual(requests, [
-      "/admin/api/tickets/resources?guildId=guild-1&workspaceId=workspace-1",
-      "/admin/api/tickets/resources?guildId=guild-2&workspaceId=workspace-1",
+      "/admin/api/tickets/resources?guildId=guild-1",
+      "/admin/api/tickets/resources?guildId=guild-2",
     ]);
   } finally {
     resetGuildResourcesCache();

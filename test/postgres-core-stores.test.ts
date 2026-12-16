@@ -15,8 +15,6 @@ import { createPostgresGuildServiceSuspensionStore } from "../src/runtime/postgr
 import { createPostgresKnownGuildStore } from "../src/runtime/postgres/postgres-known-guild-store";
 import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
 import { createPostgresUserPreferencesStore } from "../src/runtime/postgres/postgres-user-preferences-store";
-import { createPostgresWorkspaceStore } from "../src/runtime/postgres/postgres-workspace-store";
-import { WorkspaceGuildAlreadyLinkedError } from "../src/runtime/workspace-store";
 
 test("PostgreSQL environment validation requires verified production TLS", () => {
   assert.throws(() => __testing.validatePostgresUrl("not-a-url", false), /valid PostgreSQL URL/);
@@ -96,7 +94,6 @@ test(
       await verifyGuildRbac(database);
       await verifyKnownGuilds(database);
       await verifyUserPreferences(database);
-      await verifyWorkspaceStore(database);
       await verifySuspensions(database);
       await verifyAuthSchema(database);
       await verifyReadOnlyHttpConnection(postgresUrl);
@@ -224,71 +221,6 @@ async function verifyUserPreferences(database: PostgresDatabaseCapability): Prom
   assert.deepEqual(await store.readUserPreferences("user-preferences"), preferences);
 }
 
-async function verifyWorkspaceStore(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute(
-    `INSERT INTO "Organization" ("id", "name", "slug", "createdAt") VALUES
-       ('workspace-1', 'Workspace One', 'workspace-one', CURRENT_TIMESTAMP),
-       ('workspace-2', 'Workspace Two', 'workspace-two', CURRENT_TIMESTAMP)`,
-  );
-  const store = createPostgresWorkspaceStore(database);
-  await store.linkGuildToWorkspace({
-    workspaceId: "workspace-1",
-    guildId: "guild-workspace",
-    linkedByUserId: "user-1",
-    linkedAtMs: 100,
-  });
-  await assert.rejects(
-    store.linkGuildToWorkspace({
-      workspaceId: "workspace-2",
-      guildId: "guild-workspace",
-      linkedByUserId: "user-2",
-      linkedAtMs: 200,
-    }),
-    WorkspaceGuildAlreadyLinkedError,
-  );
-  assert.deepEqual(await store.listGuildsForWorkspace("workspace-1"), [
-    {
-      workspaceId: "workspace-1",
-      guildId: "guild-workspace",
-      linkedByUserId: "user-1",
-      linkedAtMs: 100,
-    },
-  ]);
-
-  await store.upsertEntitlement({
-    workspaceId: "workspace-1",
-    plan: "paid",
-    status: "active",
-    enabledFlags: ["one"],
-    updatedAtMs: 150,
-  });
-  assert.deepEqual(await store.readEntitlement("workspace-1"), {
-    workspaceId: "workspace-1",
-    plan: "paid",
-    status: "active",
-    enabledFlags: ["one"],
-    updatedAtMs: 150,
-  });
-
-  await Promise.all([
-    store.unlinkGuildFromWorkspace({
-      workspaceId: "workspace-1",
-      guildId: "guild-workspace",
-      unlinkedByUserId: "user-3",
-      unlinkedAtMs: 300,
-    }),
-    store.unlinkGuildFromWorkspace({
-      workspaceId: "workspace-1",
-      guildId: "guild-workspace",
-      unlinkedByUserId: "user-4",
-      unlinkedAtMs: 301,
-    }),
-  ]);
-  const audit = await store.listWorkspaceGuildAuditEvents("workspace-1");
-  assert.equal(audit.filter((event) => event.action === "unlinked").length, 1);
-  assert.equal(audit.filter((event) => event.action === "linked").length, 1);
-}
-
 async function verifySuspensions(database: PostgresDatabaseCapability): Promise<void> {
   const store = createPostgresGuildServiceSuspensionStore(database);
   await store.suspendGuild({
@@ -361,21 +293,6 @@ async function verifyAuthSchema(database: PostgresDatabaseCapability): Promise<v
     cookie: `__Secure-better-auth.session_token=${encodeURIComponent(session.token + "." + signature)}`,
   });
   assert.equal((await auth.api.getSession({ headers }))?.user.id, "auth-user");
-  const organization = await auth.api.createOrganization({
-    headers,
-    body: { name: "Auth workspace", slug: "auth-workspace" },
-  });
-  assert.ok(organization);
-  const invitation = await auth.api.createInvitation({
-    headers,
-    body: { organizationId: organization.id, email: "invitee@example.test", role: "member" },
-  });
-  const stored = await database.query<{ createdAt: Date; expiresAt: Date }>(
-    'SELECT "createdAt", "expiresAt" FROM "Invitation" WHERE id = $1',
-    [invitation.id],
-  );
-  assert.deepEqual(stored[0]?.createdAt, invitation.createdAt);
-  assert.deepEqual(stored[0]?.expiresAt, invitation.expiresAt);
   await auth.api.signOut({ headers });
   assert.equal(await auth.api.getSession({ headers }), null);
 }

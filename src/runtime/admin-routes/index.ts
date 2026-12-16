@@ -18,7 +18,6 @@ import type { TimedRoleService } from "../../services/timed-role-service";
 import type { AiTranscriptSummarizerEnv } from "../../services/tickets/ai-transcript-summarizer-env";
 import type { WebhookCredentialService } from "../../security/webhook-credentials/store";
 import type { WebhookIngressGuardNamespace } from "../contracts/webhook-ingress-guard";
-import type { AdminWorkspaceGuildsResponse, AdminWorkspaceListResponse } from "../admin-types";
 import { createPermissionsAdminRoutes } from "./permissions";
 import { createGuildFeaturesAdminRoutes } from "./guild-features";
 import { createSocialAdminRoutes } from "./social";
@@ -51,16 +50,6 @@ export interface AdminRouteServices {
   timedRoleService: TimedRoleService;
 }
 
-export interface WorkspaceAdminApi {
-  listWorkspaces(request: Request): Promise<AdminWorkspaceListResponse>;
-  listWorkspaceGuilds(
-    request: Request,
-    workspaceId: string,
-  ): Promise<AdminWorkspaceGuildsResponse | Response>;
-  linkGuild(request: Request, body: { workspaceId: string; guildId: string }): Promise<Response>;
-  unlinkGuild(request: Request, body: { workspaceId: string; guildId: string }): Promise<Response>;
-}
-
 export interface AdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
   stores: RuntimeStores;
@@ -82,7 +71,6 @@ export interface AdminRoutesOptions {
   services: ServiceFactory;
   guildResources?: GuildResourceValidator;
   adminRouteServices?: AdminRouteServices;
-  workspaceApi?: WorkspaceAdminApi;
   guildDiscoveryService?: GuildDiscoveryService;
   aiTranscriptSummarizerEnv?: AiTranscriptSummarizerEnv;
   webhookCredentialService?: WebhookCredentialService;

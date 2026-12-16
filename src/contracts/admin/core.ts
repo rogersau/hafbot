@@ -7,7 +7,7 @@ export type AdminOperationMethod = (typeof ADMIN_OPERATION_METHODS)[number];
 export type AdminApiTag = string;
 export type AdminContractAccessMetadata = {
   mode: "read" | "write";
-  scope: "customer" | "guild" | "workspace";
+  scope: "customer" | "guild";
 };
 
 export interface AdminOperationErrorSpec {

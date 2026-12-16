@@ -10,10 +10,8 @@ export const configurationFeatureSchema = z.enum([
   "guild-audit-log",
 ]);
 
-const workspaceId = z.string().min(1).optional();
 const baseQuery = z.object({
   guildId: z.string().min(1),
-  workspaceId,
 });
 const pageQuery = baseQuery.extend({
   feature: configurationFeatureSchema,
@@ -33,7 +31,6 @@ const exportQuery = baseQuery.extend({
 });
 const restorePreviewBody = z.object({
   guildId: z.string().min(1),
-  workspaceId,
   feature: configurationFeatureSchema,
   resourceKey: z.string().min(1),
   revisionId: z.string().min(1),

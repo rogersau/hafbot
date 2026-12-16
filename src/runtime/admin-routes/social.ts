@@ -58,7 +58,6 @@ const optionalServerOptionIdField = z
 
 const guildIdQuerySchema = z.object({
   guildId: requiredGuildId.optional(),
-  workspaceId: z.string().min(1).optional(),
 });
 
 const publishBodySchema = z.object({
@@ -127,7 +126,6 @@ const marketplaceClosePostSchema = z.object({
 const marketplaceConfigSchema = z
   .object({
     guildId: requiredGuildId,
-    workspaceId: z.string().min(1).optional(),
     noticeChannelId: optionalNullableString,
     noticeMessageId: optionalNullableString,
     logChannelId: optionalNullableString,
@@ -459,10 +457,8 @@ export function createSocialAdminRoutes(
       feature: "marketplace",
       body: marketplaceConfigSchema,
       access: ({ body }) => {
-        const parsedBody = body as { guildId: string; workspaceId?: string };
-        return parsedBody.workspaceId
-          ? { mode: "write", guildId: parsedBody.guildId, workspaceId: parsedBody.workspaceId }
-          : { mode: "write", guildId: parsedBody.guildId };
+        const parsedBody = body as { guildId: string };
+        return { mode: "write", guildId: parsedBody.guildId };
       },
       handler: async ({ body }) => {
         const noticeEmbed = body.noticeEmbed ?? DEFAULT_MARKETPLACE_NOTICE_EMBED;

@@ -48,10 +48,7 @@ export function AdminRouteShell({ children }: { children: ReactNode }) {
       selectedGuildId={selectedGuildId}
       onSelectedGuildChange={context.onSelectedGuildChange}
       refreshGuildDirectory={context.refreshGuildDirectory}
-      selectedWorkspaceId={context.selectedWorkspaceId}
-      buildNavigationHref={(path) =>
-        buildAdminDashboardHref(path, context.selectedWorkspaceId, selectedGuildId)
-      }
+      buildNavigationHref={(path) => buildAdminDashboardHref(path, selectedGuildId)}
       selectedGuildTier={context.entitlement?.tier ?? null}
       userProfile={context.userProfile}
       userPreferences={context.userPreferences}

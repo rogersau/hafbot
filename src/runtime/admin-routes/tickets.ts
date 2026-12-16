@@ -482,9 +482,8 @@ function ticketPanelFailureResponse(
 function normalizeTicketPanelConfig(
   body: z.input<typeof ticketPanelConfigSchema>,
 ): TicketPanelConfig {
-  const { workspaceId: _workspaceId, ...rest } = body;
   return {
-    ...rest,
+    ...body,
     panelEmoji: body.panelEmoji ?? null,
     panelTitle: body.panelTitle ?? null,
     panelDescription: body.panelDescription ?? null,

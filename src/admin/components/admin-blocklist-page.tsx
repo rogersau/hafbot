@@ -84,14 +84,12 @@ const REACTION_RULES_SAVE_SECTION_LABELS: Record<ReactionRulesSaveSection, strin
 };
 
 export function AdminBlocklistPage({
-  selectedWorkspaceId,
   selectedGuildId,
   activeTab = "blocklist",
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   activeTab?: ReactionRulesTab;
   entitlement?: EntitlementInfo | null;
@@ -128,10 +126,7 @@ export function AdminBlocklistPage({
   const api = useAdminApi();
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
-  const { resources, loading: resourcesLoading } = useGuildResources(
-    selectedWorkspaceId,
-    selectedGuildId,
-  );
+  const { resources, loading: resourcesLoading } = useGuildResources(selectedGuildId);
   const { currentSearch } = useAdminRouteContext();
   const wizardFromUrl = new URLSearchParams(currentSearch).get("wizard") === "1";
   const [showBlocklistWizard, setShowBlocklistWizard] = useState(wizardFromUrl);
@@ -263,7 +258,7 @@ export function AdminBlocklistPage({
               channelMode: submissionSnapshot.blocklistChannelFilter.channelMode,
               channelIds: submissionSnapshot.blocklistChannelFilter.channelIds,
             },
-            { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+            { guildId: selectedGuildId },
           );
         });
       }
@@ -275,7 +270,7 @@ export function AdminBlocklistPage({
             {
               notificationChannelId: submissionSnapshot.notificationChannelId || null,
             },
-            { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+            { guildId: selectedGuildId },
           );
         });
       }
@@ -301,7 +296,7 @@ export function AdminBlocklistPage({
               channelMode: submissionSnapshot.limitChannelFilter.channelMode,
               channelIds: submissionSnapshot.limitChannelFilter.channelIds,
             },
-            { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+            { guildId: selectedGuildId },
           );
         });
       }
@@ -362,7 +357,7 @@ export function AdminBlocklistPage({
           emojis,
           action: "add",
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       setCurrentEmojis(response.blocklist.emojis);
       await refreshAdminRouteData(onRouteDataRefresh, (error) => {
@@ -394,7 +389,7 @@ export function AdminBlocklistPage({
           emoji: submittedEmoji,
           action: "remove",
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       setCurrentEmojis((current) => current?.filter((entry) => entry !== submittedEmoji) ?? []);
       await refreshAdminRouteData(onRouteDataRefresh, (error) => {
@@ -430,7 +425,7 @@ export function AdminBlocklistPage({
         {
           userId,
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       await refreshAdminRouteData(onRouteDataRefresh, (error) => {
         toast.info(adminRefreshWarning("Counter clear", error));
@@ -453,7 +448,6 @@ export function AdminBlocklistPage({
         actions={<UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />}
         readinessFeature="blocklist"
         selectedGuildId={selectedGuildId}
-        selectedWorkspaceId={selectedWorkspaceId}
         hasUnsavedChanges={hasUnsavedChanges}
       />
       {!trimmedGuildId ? (
@@ -543,7 +537,7 @@ export function AdminBlocklistPage({
                           await createAdminLoaderClient().postJson(
                             "/admin/api/blocklist/enabled",
                             { enabled: next },
-                            { guildId: selectedGuildId, workspaceId: selectedWorkspaceId },
+                            { guildId: selectedGuildId },
                           );
                           await refreshAdminRouteData(onRouteDataRefresh);
                         },

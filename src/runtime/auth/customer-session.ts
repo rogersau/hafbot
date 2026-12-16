@@ -9,7 +9,6 @@ export interface CustomerSessionUser {
 }
 
 export interface CustomerSession {
-  activeOrganizationId?: string | null;
   user: CustomerSessionUser;
 }
 
@@ -37,14 +36,7 @@ export async function readCustomerSession(
     return null;
   }
 
-  const authSession = (session as unknown as { session?: { activeOrganizationId?: unknown } })
-    .session;
-
   return {
-    activeOrganizationId:
-      typeof authSession?.activeOrganizationId === "string"
-        ? authSession.activeOrganizationId
-        : null,
     user: {
       id: user.id,
       discordUserId: user.discordUserId,

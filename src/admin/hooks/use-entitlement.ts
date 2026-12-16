@@ -19,18 +19,13 @@ export interface EntitlementResult {
   error: string | null;
 }
 
-export function useEntitlement(
-  workspaceId: string,
-  guildId: string,
-  enabled = true,
-): EntitlementResult {
+export function useEntitlement(guildId: string, enabled = true): EntitlementResult {
   const scope = guildId.trim();
   const { data, loading, error } = useAdminRead(
-    enabled && scope ? JSON.stringify(["entitlement", workspaceId.trim(), scope]) : null,
+    enabled && scope ? JSON.stringify(["entitlement", scope]) : null,
     async () => {
       const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
       return crossCuttingClient.entitlement({
-        workspaceId: workspaceId.trim() || undefined,
         guildId: scope,
       });
     },

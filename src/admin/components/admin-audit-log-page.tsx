@@ -43,13 +43,11 @@ const AUDIT_LOG_GROUPS: AuditEventGroupId[] = [
 ];
 
 export function AdminAuditLogPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
   tier,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: GuildAuditLogLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -66,7 +64,6 @@ export function AdminAuditLogPage({
       description="Configure the default Audit Destination and event groups for this guild. Each event group can optionally post to its own channel."
       readinessFeature="guild-audit-log"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -81,7 +78,6 @@ export function AdminAuditLogPage({
           <AuditLogEditor
             renderHeader={renderHeader}
             key={editorGeneration}
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={trimmedGuildId}
             initialData={initialData}
             onRouteDataRefresh={onRouteDataRefresh}
@@ -91,7 +87,6 @@ export function AdminAuditLogPage({
           />
           <ConfigurationHistoryCard
             guildId={trimmedGuildId}
-            workspaceId={selectedWorkspaceId}
             feature="guild-audit-log"
             enabled={tier !== null && tier !== undefined && tier !== "free"}
             hasUnsavedChanges={() => editorHasUnsavedChanges.current}
@@ -109,14 +104,12 @@ export function AdminAuditLogPage({
 
 function AuditLogEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
   onUnsavedChangesChange,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: GuildAuditLogLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -147,7 +140,7 @@ function AuditLogEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   const canWrite = initialData?.canWrite ?? false;
   function isEventEnabled(eventId: AuditEventId): boolean {
@@ -272,7 +265,7 @@ function AuditLogEditor({
           excludedChannelIds,
           excludedRoleIds,
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       await refreshAdminRouteData(onRouteDataRefresh);
       toast.success("Saved Guild Audit Log configuration.");
@@ -334,7 +327,6 @@ function AuditLogEditor({
             placeholder="Select a channel..."
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "guild_audit_log",
               dependencyKey: "audit_channel",
               label: "audit channel",
@@ -492,7 +484,6 @@ function AuditLogEditor({
                     placeholder="Use default audit channel"
                     creation={{
                       guildId: selectedGuildId,
-                      workspaceId: selectedWorkspaceId,
                       surfaceKey: "guild_audit_log",
                       dependencyKey: "audit_channel",
                       label: `${AUDIT_EVENT_GROUP_LABELS[groupId]} channel`,

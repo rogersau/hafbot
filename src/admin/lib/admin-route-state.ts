@@ -6,7 +6,6 @@ import {
   encodeGuildIdForSearch,
   getSelectedGuildIdFromPath,
   getSelectedGuildIdFromSearch,
-  getSelectedWorkspaceIdFromSearch,
 } from "./dashboard-urls";
 
 export type ReactionRulesTab = "blocklist" | "limits";
@@ -18,7 +17,6 @@ export interface AdminRouteState {
   currentPath: string;
   pathGuildId: string;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   reactionRulesTab: ReactionRulesTab;
   playerLinkPlatform: PlayerLinkPlatform;
   ticketsTab: TicketsTab;
@@ -39,7 +37,6 @@ export function getAdminRouteState({
     currentPath,
     pathGuildId,
     selectedGuildId: pathGuildId || getSelectedGuildIdFromSearch(search),
-    selectedWorkspaceId: getSelectedWorkspaceIdFromSearch(search),
     reactionRulesTab: getReactionRulesTabFromSearch(search),
     playerLinkPlatform: getPlayerLinkPlatformFromSearch(search),
     ticketsTab: getTicketsTabFromSearch(search),
@@ -50,7 +47,6 @@ export function getAdminRouteState({
 export function getDefaultAdminRedirectTarget({
   currentPath,
   search,
-  selectedWorkspaceId,
   selectedGuildId,
   guildDirectory,
   defaultGuildId,
@@ -60,7 +56,6 @@ export function getDefaultAdminRedirectTarget({
 }: {
   currentPath: string;
   search: string;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   guildDirectory: AdminGuildDirectoryEntry[] | null;
   defaultGuildId: string | null;
@@ -87,7 +82,7 @@ export function getDefaultAdminRedirectTarget({
   if (currentPath === "/admin/billing") {
     return setSearchParam(currentPath, search, "guildId", encodeGuildIdForSearch(fallbackGuildId));
   }
-  const href = buildAdminDashboardHref(currentPath, selectedWorkspaceId, fallbackGuildId);
+  const href = buildAdminDashboardHref(currentPath, fallbackGuildId);
   return currentPath === "/admin" ? withFirstWorkflow(href, readFirstWorkflowId(search)) : href;
 }
 

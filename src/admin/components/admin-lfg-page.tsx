@@ -35,12 +35,10 @@ interface LfgResource {
 }
 
 export function AdminLfgPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: LfgLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -53,7 +51,6 @@ export function AdminLfgPage({
       description="Configure looking-for-group noticeboards, server choices, and active post management."
       readinessFeature="lfg"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -66,7 +63,6 @@ export function AdminLfgPage({
       ) : (
         <LfgEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -78,13 +74,11 @@ export function AdminLfgPage({
 
 function LfgEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: LfgLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -112,7 +106,7 @@ function LfgEditor({
     }
   }
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   function discardChanges() {
     if (!savedConfig) return;
@@ -137,9 +131,7 @@ function LfgEditor({
     api.setError(null);
     setSaving(true);
     try {
-      await createAdminLoaderClient().postJson("/admin/api/lfg/config", resource.config, {
-        workspaceId: selectedWorkspaceId,
-      });
+      await createAdminLoaderClient().postJson("/admin/api/lfg/config", resource.config, {});
       setSavedConfig(resource.config);
       toast.success(NOTICEBOARD_SAVE_SUCCESS_MESSAGE);
       setSaved(true);
@@ -171,7 +163,6 @@ function LfgEditor({
         "/admin/api/lfg/disable",
         {},
         {
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
         },
       );
@@ -231,7 +222,7 @@ function LfgEditor({
           postId: post.id,
           closedByUserId: "admin-dashboard",
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       toast.success(`Closed LFG post ${post.id}.`);
       await reconcile("LFG post close");
@@ -313,7 +304,6 @@ function LfgEditor({
               }
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "lfg",
                 dependencyKey: "notice_channel",
                 label: "noticeboard channel",
@@ -343,7 +333,6 @@ function LfgEditor({
               placeholder="Optional LFG alerts role"
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "lfg",
                 dependencyKey: "notification_role",
                 label: "notification role",
@@ -410,7 +399,6 @@ function LfgEditor({
                 placeholder="Optional LFG counter channel"
                 creation={{
                   guildId: selectedGuildId,
-                  workspaceId: selectedWorkspaceId,
                   surfaceKey: "lfg",
                   dependencyKey: "counter_voice_channel",
                   label: "counter voice channel",
@@ -485,7 +473,6 @@ function LfgEditor({
                   placeholder="Optional LFG audit channel"
                   creation={{
                     guildId: selectedGuildId,
-                    workspaceId: selectedWorkspaceId,
                     surfaceKey: "lfg",
                     dependencyKey: "approval_audit_channel",
                     label: "audit channel",
@@ -516,7 +503,6 @@ function LfgEditor({
                   placeholder="Category for private rooms"
                   creation={{
                     guildId: selectedGuildId,
-                    workspaceId: selectedWorkspaceId,
                     surfaceKey: "lfg",
                     dependencyKey: "approval_voice_category",
                     label: "voice category",

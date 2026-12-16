@@ -180,10 +180,6 @@ export const adminOperationContracts = [
   deleteWebhookProxy,
   getWebhookProxyIngressHealth,
   listWebhookProxyLogs,
-  crossCuttingContracts.workspaceGuildsGet,
-  crossCuttingContracts.workspaceGuildsPost,
-  crossCuttingContracts.workspaceGuildsDelete,
-  crossCuttingContracts.workspaces,
 ] as const;
 
 validateAdminOperationContracts(adminOperationContracts);

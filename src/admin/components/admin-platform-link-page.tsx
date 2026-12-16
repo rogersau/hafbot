@@ -193,14 +193,12 @@ export const PLATFORM_METADATA = {
 } as const;
 
 export function AdminPlatformLinkPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   activePlatform = "steam",
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   activePlatform?: PlayerLinkPlatform;
@@ -215,7 +213,6 @@ export function AdminPlatformLinkPage({
       description="Configure platform linking, role assignment, logging, and member-facing panels."
       readinessFeature="player-link"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -228,7 +225,6 @@ export function AdminPlatformLinkPage({
       ) : (
         <PlayerLinkEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           entitlement={entitlement}
           activePlatform={activePlatform}
@@ -242,7 +238,6 @@ export function AdminPlatformLinkPage({
 
 function PlayerLinkEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   activePlatform,
@@ -250,7 +245,6 @@ function PlayerLinkEditor({
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   activePlatform: PlayerLinkPlatform;
@@ -265,7 +259,6 @@ function PlayerLinkEditor({
             ? null
             : new URLSearchParams(window.location.search).get("returnTo"),
           selectedGuildId,
-          selectedWorkspaceId,
         )
       : null;
   const [resource, setResource] = useState<PlayerLinkResource | null>(initialData ?? null);
@@ -293,7 +286,6 @@ function PlayerLinkEditor({
         () =>
           playerLinkClient.save({
             ...buildPlatformLinkSavePayload(nextDraft, activePlatform, metadata),
-            workspaceId: selectedWorkspaceId,
           }),
         onRouteDataRefresh,
       );
@@ -307,13 +299,12 @@ function PlayerLinkEditor({
     },
   });
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   async function loadPlayerLinks() {
     await api.run(
       () =>
         playerLinkClient.get({
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
           platform: activePlatform,
         }),
@@ -351,7 +342,6 @@ function PlayerLinkEditor({
     try {
       await playerLinkClient.save({
         ...buildPlatformLinkSavePayload(draft, activePlatform, metadata),
-        workspaceId: selectedWorkspaceId,
       });
 
       toast.success(`${metadata.title} settings saved.`);
@@ -391,7 +381,6 @@ function PlayerLinkEditor({
 
     try {
       await playerLinkClient.publish({
-        workspaceId: selectedWorkspaceId,
         guildId: draft.guildId,
         platform: activePlatform,
         panelChannelId: draft.panelChannelId,
@@ -411,7 +400,6 @@ function PlayerLinkEditor({
 
     try {
       const result = await playerLinkClient.syncRoles({
-        workspaceId: selectedWorkspaceId,
         guildId: selectedGuildId,
         platform: activePlatform,
       });
@@ -474,7 +462,6 @@ function PlayerLinkEditor({
                       platform: activePlatform,
                       enabled,
                       guildId: selectedGuildId,
-                      workspaceId: selectedWorkspaceId,
                     }),
                   () => {
                     setResource((current) =>
@@ -495,7 +482,6 @@ function PlayerLinkEditor({
         roles={resources?.roles ?? []}
         channels={resources?.textChannels ?? []}
         selectedGuildId={selectedGuildId}
-        selectedWorkspaceId={selectedWorkspaceId}
         autoSaveToggleStatus={{ savingKey: autoSave.savingKey, savedKey: autoSave.savedKey }}
         onAutoSaveToggle={(key, nextValue) => {
           const previousValue = draft[key];
@@ -646,7 +632,6 @@ function PlatformLinkConfigForm({
   roles,
   channels,
   selectedGuildId,
-  selectedWorkspaceId,
   autoSaveToggleStatus,
   onAutoSaveToggle,
 }: {
@@ -657,7 +642,6 @@ function PlatformLinkConfigForm({
   roles: Array<{ id: string; name: string }>;
   channels: Array<{ id: string; name: string }>;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   autoSaveToggleStatus?: {
     savingKey: PlatformLinkAutoSaveKey | null;
     savedKey: PlatformLinkAutoSaveKey | null;
@@ -692,7 +676,6 @@ function PlatformLinkConfigForm({
             onChange={(value) => onChange({ ...draft, linkedRoleId: value })}
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "player_link",
               dependencyKey: "linked_role",
               label: `${metadata.title} role`,
@@ -713,7 +696,6 @@ function PlatformLinkConfigForm({
             onChange={(value) => onChange({ ...draft, logChannelId: value })}
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "player_link",
               dependencyKey: "log_channel",
               label: "log channel",
@@ -939,7 +921,6 @@ function PlatformLinkConfigForm({
           onChange={(value) => onChange({ ...draft, panelChannelId: value })}
           creation={{
             guildId: selectedGuildId,
-            workspaceId: selectedWorkspaceId,
             surfaceKey: "player_link",
             dependencyKey: "panel_channel",
             label: "panel channel",

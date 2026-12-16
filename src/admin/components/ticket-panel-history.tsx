@@ -19,28 +19,17 @@ type RevisionDetail = Awaited<ReturnType<typeof ticketsClient.revision>>;
 type RestorePreviewResponse = Awaited<ReturnType<typeof ticketsClient.restorePreview>>;
 
 type TicketPanelHistoryProps = {
-  selectedWorkspaceId: string;
   guildId: string;
   panelId: string;
   onRestored: (panel: TicketPanelConfig | null) => void | Promise<void>;
 };
 
 export function TicketPanelHistory(props: TicketPanelHistoryProps) {
-  const { selectedWorkspaceId, guildId, panelId } = props;
-  return (
-    <TicketPanelHistoryView
-      key={JSON.stringify([selectedWorkspaceId, guildId, panelId])}
-      {...props}
-    />
-  );
+  const { guildId, panelId } = props;
+  return <TicketPanelHistoryView key={JSON.stringify([guildId, panelId])} {...props} />;
 }
 
-function TicketPanelHistoryView({
-  selectedWorkspaceId,
-  guildId,
-  panelId,
-  onRestored,
-}: TicketPanelHistoryProps) {
+function TicketPanelHistoryView({ guildId, panelId, onRestored }: TicketPanelHistoryProps) {
   const [detail, setDetail] = useState<RevisionDetail | null>(null);
   const [restorePreview, setRestorePreview] = useState<RestorePreviewResponse | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -53,7 +42,7 @@ function TicketPanelHistoryView({
   const toast = useToast();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
 
-  const scope = { workspaceId: selectedWorkspaceId || undefined, guildId, panelId, limit: "50" };
+  const scope = { guildId, panelId, limit: "50" };
   const {
     read,
     data,
@@ -101,7 +90,6 @@ function TicketPanelHistoryView({
     setError(null);
     try {
       const page = await ticketsClient.revisions({
-        workspaceId: selectedWorkspaceId || undefined,
         guildId,
         panelId,
         limit: "50",
@@ -139,7 +127,6 @@ function TicketPanelHistoryView({
     setError(null);
     try {
       const nextDetail = await ticketsClient.revision({
-        workspaceId: selectedWorkspaceId || undefined,
         guildId,
         revisionId: revision.id,
       });
@@ -167,7 +154,6 @@ function TicketPanelHistoryView({
     try {
       const preview = await ticketsClient.restorePreview({
         guildId,
-        workspaceId: selectedWorkspaceId || undefined,
         revisionId: detail.revision.id,
       });
       if (version !== historyVersion.current || request !== detailRequest.current) return;
@@ -206,7 +192,6 @@ function TicketPanelHistoryView({
     try {
       const response = await ticketsClient.restoreRevision({
         guildId,
-        workspaceId: selectedWorkspaceId || undefined,
         revisionId: detail.revision.id,
         previewToken: restorePreview.previewToken,
       });

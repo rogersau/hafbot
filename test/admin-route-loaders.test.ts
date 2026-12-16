@@ -69,12 +69,11 @@ test("Guild Settings isolates privacy read errors but preserves authorization fa
   }
 });
 
-test("Overview omits an empty workspace, accepts attention cards, and exposes fetch failures", async () => {
+test("Overview accepts attention cards and exposes fetch failures", async () => {
   const originalFetch = globalThis.fetch;
   let fail = false;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input), "https://example.test");
-    assert.equal(url.searchParams.has("workspaceId"), false);
     if (url.pathname === "/admin/api/guild-overview") {
       return fail
         ? adminErrorResponse("Unavailable", 500, {
@@ -156,20 +155,19 @@ test("guild route navigation and invalidation share one current entitlement read
     const router = createRouter({
       routeTree,
       history: createMemoryHistory({
-        initialEntries: ["/admin/guild-1?workspaceId=workspace-1"],
+        initialEntries: ["/admin/guild-1"],
       }),
       context: { admin: authenticatedAdmin },
       isServer: false,
       origin: "https://example.test",
     });
-    const assertEntitlement = (workspaceId: string) => {
+    const assertEntitlement = () => {
       const shell = router.state.matches.find(
         (match) => match.routeId === "/admin/_dashboard/$guildId",
       );
       const page = router.state.matches.find(
         (match) => match.routeId === "/admin/_dashboard/$guildId/",
       );
-      assert.equal(shell?.loaderData?.data.workspaceId, workspaceId);
       assert.equal(shell?.loaderData?.data.entitlement?.tier, tier);
       assert.equal(page?.loaderData?.data.entitlement?.tier, tier);
       assert.equal(requests.filter((url) => url.startsWith("/admin/api/entitlement?")).length, 1);
@@ -177,23 +175,30 @@ test("guild route navigation and invalidation share one current entitlement read
     };
 
     await router.load();
-    assertEntitlement("workspace-1");
+    assertEntitlement();
     tier = "premium";
+    await router.invalidate({ sync: true });
+    assertEntitlement();
     await router.navigate({
       to: "/admin/$guildId",
       params: { guildId: "guild-1" },
-      search: { workspaceId: "workspace-2" },
+      search: {},
     });
-    assertEntitlement("workspace-2");
+    const shellAfterNavigate = router.state.matches.find(
+      (match) => match.routeId === "/admin/_dashboard/$guildId",
+    );
+    assert.equal(shellAfterNavigate?.loaderData?.data.entitlement?.tier, "premium");
+    assert.equal(requests.filter((url) => url.startsWith("/admin/api/entitlement?")).length, 1);
+    requests.length = 0;
     tier = "free";
     await router.invalidate({ sync: true });
-    assertEntitlement("workspace-2");
+    assertEntitlement();
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("guild child loaders ignore a parent entitlement for another guild or workspace", async () => {
+test("guild child loaders ignore a parent entitlement for another guild", async () => {
   const originalFetch = globalThis.fetch;
   const requests: string[] = [];
   const limits = getGuildEntitlementLimits("free");
@@ -225,10 +230,10 @@ test("guild child loaders ignore a parent entitlement for another guild or works
   try {
     const result = await loadGuildOverviewRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
       parentMatchPromise: Promise.resolve({
         loaderData: {
-          data: { guildId: "guild-2", workspaceId: "workspace-2", entitlement: null },
+          data: { guildId: "guild-2", entitlement: null },
           loadedAt: 0,
         },
       }),
@@ -261,7 +266,7 @@ test("loadProfileRoute only loads the guild directory used by the profile page",
   }
 });
 
-test("loadGuildSettingsRoute supports guild-admin access without a workspace", async () => {
+test("loadGuildSettingsRoute supports guild-admin access", async () => {
   const originalFetch = globalThis.fetch;
   const requestedUrls: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -333,7 +338,7 @@ test("loadBlocklistRoute loads reaction limits for a Free Guild", async () => {
   try {
     const result = await loadBlocklistRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     });
 
     assert.equal(result.data.reactionLimits?.config, null);
@@ -382,7 +387,7 @@ test("loadBlocklistRoute still loads saved reaction limits when entitlement look
   try {
     const result = await loadBlocklistRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     });
 
     assert.equal(result.data.entitlement, null);
@@ -485,7 +490,7 @@ test("loadMemberVerificationRoute loads configuration for a Free Guild", async (
   try {
     const result = await loadMemberVerificationRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     });
 
     assert.equal(result.data.entitlement?.tier, "free");
@@ -549,7 +554,7 @@ test("loadMentionProtectionRoute loads retained configuration and setup checks f
   try {
     const result = await loadMentionProtectionRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     });
 
     assert.equal(result.data.entitlement?.tier, "free");
@@ -600,7 +605,7 @@ test("loadEvidenceVaultRoute loads record usage and configuration for a Free Gui
   try {
     const result = await loadEvidenceVaultRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     });
 
     assert.equal(result.data.entitlement?.tier, "free");
@@ -651,7 +656,7 @@ function premiumEntitlementResponse() {
 function configurationLoaderContext() {
   return {
     params: { guildId: "guild-1" },
-    location: { searchStr: "?workspaceId=workspace-1" },
+    location: { searchStr: "" },
   };
 }
 
@@ -868,13 +873,11 @@ test("loadPlayerLinkRoute reads Steam config from the provider-neutral endpoint"
   try {
     const result = await loadPlayerLinkRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1&platform=steam" },
+      location: { searchStr: "?platform=steam" },
       deps: { platform: "steam" },
     });
 
-    assert.deepEqual(requests, [
-      "/admin/api/player-link?guildId=guild-1&workspaceId=workspace-1&platform=steam",
-    ]);
+    assert.deepEqual(requests, ["/admin/api/player-link?guildId=guild-1&platform=steam"]);
     assert.deepEqual(result.data.config?.customLinks, [
       { label: "CFTools", url: "https://example.com/{steamId64}" },
     ]);
@@ -921,7 +924,7 @@ test("loadManagedMessagesRoute owns the page's initial Guild resources", async (
   try {
     const result = await loadManagedMessagesRoute({
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     });
 
     assert.deepEqual(result.data.resources.textChannels, [{ id: "channel-1", name: "rules" }]);
@@ -932,7 +935,6 @@ test("loadManagedMessagesRoute owns the page's initial Guild resources", async (
       requests
         .map((request) => new URL(request, "https://example.test"))
         .map((url) => {
-          assert.equal(url.searchParams.get("workspaceId"), "workspace-1");
           assert.equal(url.searchParams.get("guildId"), "guild-1");
           return url.pathname;
         })
@@ -950,7 +952,7 @@ test("loadManagedMessagesRoute owns the page's initial Guild resources", async (
   }
 });
 
-test("loadManagedMessagesRoute loads Premium Plus entitlement without a workspace", async () => {
+test("loadManagedMessagesRoute loads Premium Plus entitlement", async () => {
   const originalFetch = globalThis.fetch;
   const requests: string[] = [];
   const limits = getGuildEntitlementLimits("premium_plus");

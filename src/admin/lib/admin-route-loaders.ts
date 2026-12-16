@@ -237,7 +237,6 @@ export interface GuildOverviewLoaderData {
 
 export interface GuildShellLoaderData {
   guildId: string;
-  workspaceId: string;
   entitlement: EntitlementInfo | null;
 }
 
@@ -253,7 +252,6 @@ export interface GuildSettingsLoaderData {
 export async function loadGuildShellRoute(ctx: AdminLoaderContext) {
   return wrapLoaded<GuildShellLoaderData>({
     guildId: getGuildId(ctx),
-    workspaceId: getWorkspaceId(ctx),
     entitlement: await loadEntitlementOrNull(ctx, getGuildId(ctx)),
   });
 }
@@ -270,11 +268,10 @@ export async function loadGuildOverviewRoute(ctx: AdminLoaderContext) {
   const [entitlement, overview, capability] = await Promise.all([
     loadOptionalEntitlement(ctx, guildId),
     crossCuttingClient
-      .guildOverview({ workspaceId: getWorkspaceId(ctx) || undefined, guildId })
+      .guildOverview({ guildId })
       .then((value) => value as AdminGuildOverviewResponse),
     client(ctx)
       .getJson<{ canWrite: boolean }>("/admin/api/operations/incidents/capabilities", {
-        workspaceId: getWorkspaceId(ctx),
         guildId,
       })
       .catch(() => ({ canWrite: false })),
@@ -289,7 +286,6 @@ export async function loadGuildOverviewRoute(ctx: AdminLoaderContext) {
 
 export async function loadGuildSettingsRoute(ctx: AdminLoaderContext) {
   const guildId = getGuildId(ctx);
-  const workspaceId = getWorkspaceId(ctx);
   if (!guildId)
     return wrapLoaded<GuildSettingsLoaderData>({
       adminRoleId: null,
@@ -299,11 +295,10 @@ export async function loadGuildSettingsRoute(ctx: AdminLoaderContext) {
 
   const [access, preference] = await Promise.all([
     crossCuttingClient.guildAdminRole({
-      workspaceId: workspaceId || undefined,
       guildId,
     }),
     crossCuttingClient
-      .productAnalyticsPreference({ workspaceId: workspaceId || undefined, guildId })
+      .productAnalyticsPreference({ guildId })
       .then((value) => ({ enabled: value.enabled, error: undefined as unknown }))
       .catch((error: unknown) => {
         if (
@@ -329,12 +324,11 @@ export async function loadBlocklistRoute(ctx: AdminLoaderContext) {
   const entitlement = await loadOptionalEntitlement(ctx, guildId);
   const [blocklist, reactionLimits] = await Promise.all([
     client(ctx).getJson<BlocklistLoaderData["blocklist"]>("/admin/api/blocklist", {
-      workspaceId: getWorkspaceId(ctx),
       guildId,
     }),
     client(ctx).getJson<NonNullable<BlocklistLoaderData["reactionLimits"]>>(
       "/admin/api/reaction-limits",
-      { workspaceId: getWorkspaceId(ctx), guildId },
+      { guildId },
     ),
   ]);
 
@@ -354,17 +348,14 @@ export const loadCommerceRoute = simpleRouteLoader<CommerceLoaderData>("/admin/a
 
 export async function loadEventsRoute(ctx: AdminLoaderContext) {
   const { eventsClient } = await import("../generated/admin-client/events");
-  const data = await eventsClient.get(
-    { workspaceId: getWorkspaceId(ctx) || undefined, guildId: getGuildId(ctx) },
-    ctx.abortController?.signal,
-  );
+  const data = await eventsClient.get({ guildId: getGuildId(ctx) }, ctx.abortController?.signal);
   return wrapLoaded<EventsLoaderData>(data);
 }
 
 export async function loadPlayerCountRoute(ctx: AdminLoaderContext) {
   const { playerCountClient } = await import("../generated/admin-client/player-count");
   const data = await playerCountClient.get(
-    { workspaceId: getWorkspaceId(ctx) || undefined, guildId: getGuildId(ctx) },
+    { guildId: getGuildId(ctx) },
     ctx.abortController?.signal,
   );
   return wrapLoaded<PlayerCountLoaderData>(data);
@@ -380,7 +371,6 @@ export const loadPlayerLinkRoute = async (ctx: AdminLoaderContext) => {
   const { playerLinkClient } = await import("../generated/admin-client/player-link");
   const data = await playerLinkClient.get(
     {
-      workspaceId: getWorkspaceId(ctx) || undefined,
       guildId: getGuildId(ctx),
       platform: resolvePlayerLinkPlatform(ctx),
     },
@@ -433,9 +423,8 @@ export const loadGuildAuditLogRoute = (ctx: AdminLoaderContext) =>
 
 export async function loadManagedMessagesRoute(ctx: AdminLoaderContext) {
   const { managedMessagesClient } = await import("../generated/admin-client/managed-messages");
-  const workspaceId = getWorkspaceId(ctx);
   const guildId = getGuildId(ctx);
-  const query = { workspaceId: workspaceId || undefined, guildId };
+  const query = { guildId };
   const signal = ctx.abortController?.signal;
   const [data, entitlement, resources, canWrite] = await Promise.all([
     managedMessagesClient.list(query, signal),
@@ -527,13 +516,11 @@ export async function loadMentionProtectionRoute(ctx: AdminLoaderContext) {
     client(ctx).getJson<Omit<MentionProtectionLoaderData, "entitlement" | "setupChecks">>(
       "/admin/api/mention-protection",
       {
-        workspaceId: getWorkspaceId(ctx),
         guildId,
       },
     ),
     client(ctx)
       .getJson<AdminPermissionCheckResponse>("/admin/api/permissions?feature=mention-protection", {
-        workspaceId: getWorkspaceId(ctx),
         guildId,
       })
       .catch(() => ({
@@ -599,7 +586,7 @@ const banCasesRoute: AdminRouteTableRow<BanCasesLoaderData, BanCasesLoaderData |
 export async function loadWebhooksRoute(ctx: AdminLoaderContext) {
   const { webhookProxyClient } = await import("../generated/admin-client/webhook-proxy");
   const data = await webhookProxyClient.get(
-    { workspaceId: getWorkspaceId(ctx) || undefined, guildId: getGuildId(ctx) },
+    { guildId: getGuildId(ctx) },
     ctx.abortController?.signal,
   );
   return wrapLoaded<WebhooksLoaderData>(data);
@@ -622,11 +609,10 @@ export async function loadProfileRoute(_ctx: AdminLoaderContext) {
   });
 }
 
-async function loadEntitlement(ctx: AdminLoaderContext, guildId: string) {
+async function loadEntitlement(_ctx: AdminLoaderContext, guildId: string) {
   if (!guildId.trim()) return null;
   const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
   return crossCuttingClient.entitlement({
-    workspaceId: getWorkspaceId(ctx) || undefined,
     guildId,
   });
 }
@@ -657,7 +643,7 @@ async function loadParentEntitlement(
 ): Promise<EntitlementInfo | null | undefined> {
   const data = (await ctx.parentMatchPromise)?.loaderData?.data;
   if (!data) return undefined;
-  if (data.guildId !== guildId || data.workspaceId !== getWorkspaceId(ctx)) return undefined;
+  if (data.guildId !== guildId) return undefined;
   return data.entitlement;
 }
 
@@ -666,15 +652,11 @@ function client(ctx: AdminLoaderContext) {
 }
 
 function guildQuery(ctx: AdminLoaderContext) {
-  return { workspaceId: getWorkspaceId(ctx), guildId: getGuildId(ctx) };
+  return { guildId: getGuildId(ctx) };
 }
 
 function getGuildId(ctx: AdminLoaderContext) {
   return (ctx.params?.guildId ?? "").trim();
-}
-
-function getWorkspaceId(ctx: AdminLoaderContext) {
-  return new URLSearchParams(ctx.location?.searchStr ?? "").get("workspaceId")?.trim() ?? "";
 }
 
 function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" {

@@ -1,4 +1,3 @@
-import { adminErrorResponse } from "./support/admin-error-response";
 /// <reference types="node/assert" />
 /// <reference types="node/assert/strict" />
 
@@ -350,197 +349,7 @@ test("GET /admin/api/overview preserves denied responses from the admin access s
   assert.equal(((await response?.json()) as { error: string } | undefined)?.error, "Forbidden");
 });
 
-test("GET /admin/api/workspaces returns the current user's workspaces", async () => {
-  const route = createAdminRoutes({
-    adminAccess: allowAllAdminAccess,
-    adminRouteServices: {
-      gatewayService: {} as never,
-      adminOverviewService: {} as never,
-      blocklistService: {} as never,
-      timedRoleService: {} as never,
-    },
-    workspaceApi: {
-      listWorkspaces: async () => ({
-        workspaces: [
-          { id: "workspace-1", name: "Workspace One", slug: "workspace-one", role: "owner" },
-        ],
-      }),
-    } as never,
-  });
-
-  const response = await route(new Request("https://example.com/admin/api/workspaces"));
-
-  assert.equal(response?.status, 200);
-  assert.deepEqual(await response?.json(), {
-    workspaces: [
-      { id: "workspace-1", name: "Workspace One", slug: "workspace-one", role: "owner" },
-    ],
-  });
-});
-
-test("POST /admin/api/workspace-guilds requires an owner or admin", async () => {
-  const route = createAdminRoutes({
-    adminAccess: allowAllAdminAccess,
-    adminRouteServices: {
-      gatewayService: {} as never,
-      adminOverviewService: {} as never,
-      blocklistService: {} as never,
-      timedRoleService: {} as never,
-    },
-    workspaceApi: {
-      linkGuild: async () => adminErrorResponse("Forbidden", 403),
-    } as never,
-  });
-
-  const response = await route(
-    new Request("https://example.com/admin/api/workspace-guilds", {
-      method: "POST",
-      body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-    }),
-  );
-
-  assert.equal(response?.status, 403);
-});
-
-test("workspace API endpoints return 404 when workspace administration is not configured", async () => {
-  const route = createWorkspaceTestRoute();
-  const requests = [
-    new Request("https://example.com/admin/api/workspaces"),
-    new Request("https://example.com/admin/api/workspace-guilds?workspaceId=workspace-1"),
-    new Request("https://example.com/admin/api/workspace-guilds", {
-      method: "POST",
-      body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-    }),
-    new Request("https://example.com/admin/api/workspace-guilds/delete", {
-      method: "POST",
-      body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-    }),
-  ];
-
-  for (const request of requests) {
-    const response = await route(request);
-
-    assert.equal(response?.status, 404);
-    assert.equal(
-      ((await response?.json()) as { error: string } | undefined)?.error,
-      "Workspace administration is not configured.",
-    );
-  }
-});
-
-test("GET /admin/api/workspace-guilds requires a workspaceId query parameter", async () => {
-  const route = createWorkspaceTestRoute({
-    listWorkspaceGuilds: async () => {
-      throw new Error("should not be called");
-    },
-  });
-
-  const response = await route(new Request("https://example.com/admin/api/workspace-guilds"));
-
-  assert.equal(response?.status, 400);
-  const body = (await response?.json()) as { error: string; fieldIssues?: Array<{ path: string }> };
-  assert.equal(body.error, "Invalid request query");
-  assert.ok(body.fieldIssues?.some((issue) => issue.path === "workspaceId"));
-});
-
-test("GET /admin/api/workspace-guilds delegates to the workspace API", async () => {
-  const calls: Array<{ requestUrl: string; workspaceId: string }> = [];
-  const route = createWorkspaceTestRoute({
-    listWorkspaceGuilds: async (request: Request, workspaceId: string) => {
-      calls.push({ requestUrl: request.url, workspaceId });
-      return {
-        workspaceId,
-        guilds: [
-          {
-            workspaceId,
-            guildId: "guild-1",
-            linkedByUserId: "user-1",
-            linkedAtMs: 123,
-          },
-        ],
-      };
-    },
-  });
-
-  const response = await route(
-    new Request("https://example.com/admin/api/workspace-guilds?workspaceId=workspace-1"),
-  );
-
-  assert.equal(response?.status, 200);
-  assert.deepEqual(await response?.json(), {
-    workspaceId: "workspace-1",
-    guilds: [
-      {
-        workspaceId: "workspace-1",
-        guildId: "guild-1",
-        linkedByUserId: "user-1",
-        linkedAtMs: 123,
-      },
-    ],
-  });
-  assert.deepEqual(calls, [
-    {
-      requestUrl: "https://example.com/admin/api/workspace-guilds?workspaceId=workspace-1",
-      workspaceId: "workspace-1",
-    },
-  ]);
-});
-
-test("POST /admin/api/workspace-guilds delegates to the workspace API", async () => {
-  const calls: Array<{ method: string; pathname: string; body: string }> = [];
-  const route = createWorkspaceTestRoute({
-    linkGuild: async (request: Request) => {
-      const url = new URL(request.url);
-      calls.push({
-        method: request.method,
-        pathname: url.pathname,
-        body: await request.text(),
-      });
-      return Response.json({ ok: true });
-    },
-  });
-
-  const body = JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" });
-  const response = await route(
-    new Request("https://example.com/admin/api/workspace-guilds", {
-      method: "POST",
-      body,
-    }),
-  );
-
-  assert.equal(response?.status, 200);
-  assert.deepEqual(await response?.json(), { ok: true });
-  assert.deepEqual(calls, [
-    {
-      method: "POST",
-      pathname: "/admin/api/workspace-guilds",
-      body,
-    },
-  ]);
-});
-
-test("POST /admin/api/workspace-guilds/delete delegates to the workspace API", async () => {
-  const calls: string[] = [];
-  const route = createWorkspaceTestRoute({
-    unlinkGuild: async (request: Request) => {
-      calls.push(await request.text());
-      return Response.json({ ok: true });
-    },
-  });
-
-  const response = await route(
-    new Request("https://example.com/admin/api/workspace-guilds/delete", {
-      method: "POST",
-      body: JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" }),
-    }),
-  );
-
-  assert.equal(response?.status, 200);
-  assert.deepEqual(await response?.json(), { ok: true });
-  assert.deepEqual(calls, [JSON.stringify({ workspaceId: "workspace-1", guildId: "guild-1" })]);
-});
-
-test("GET /admin/api/blocklist requires linked guild access", async () => {
+test("GET /admin/api/blocklist requires guild access", async () => {
   const route = createAdminRoutes({
     adminRouteServices: {
       gatewayService: {} as never,
@@ -557,7 +366,7 @@ test("GET /admin/api/blocklist requires linked guild access", async () => {
           ok: false as const,
           error: {
             _tag: "Forbidden" as const,
-            message: "Guild is not linked to this workspace.",
+            message: "Forbidden",
           },
         });
       },
@@ -565,7 +374,7 @@ test("GET /admin/api/blocklist requires linked guild access", async () => {
   });
 
   const response = await route(
-    new Request("https://example.com/admin/api/blocklist?workspaceId=workspace-1&guildId=guild-1"),
+    new Request("https://example.com/admin/api/blocklist?guildId=guild-1"),
   );
 
   assert.equal(response?.status, 403);
@@ -599,7 +408,6 @@ test("viewer cannot mutate blocklist", async () => {
     new Request("https://example.com/admin/api/blocklist", {
       method: "POST",
       body: JSON.stringify({
-        workspaceId: "workspace-1",
         guildId: "guild-1",
         emoji: "😀",
         action: "add",
@@ -634,7 +442,7 @@ test("GET /admin/api/blocklist returns the guild channel filter", async () => {
   });
 
   const response = await route(
-    new Request("https://example.com/admin/api/blocklist?workspaceId=workspace-1&guildId=guild-1"),
+    new Request("https://example.com/admin/api/blocklist?guildId=guild-1"),
   );
 
   assert.equal(response?.status, 200);
@@ -682,7 +490,6 @@ test("POST /admin/api/blocklist-channel-filter validates and saves the filter", 
     new Request("https://example.com/admin/api/blocklist-channel-filter", {
       method: "POST",
       body: JSON.stringify({
-        workspaceId: "workspace-1",
         guildId: "guild-1",
         channelMode: "include",
         channelIds: ["channel-1", "channel-2"],
@@ -695,9 +502,7 @@ test("POST /admin/api/blocklist-channel-filter validates and saves the filter", 
   assert.deepEqual(calls, [
     { guildId: "guild-1", channelMode: "include", channelIds: ["channel-1", "channel-2"] },
   ]);
-  assert.deepEqual(authorizations, [
-    { mode: "write", guildId: "guild-1", workspaceId: "workspace-1" },
-  ]);
+  assert.deepEqual(authorizations, [{ mode: "write", guildId: "guild-1" }]);
 });
 
 test("POST /admin/api/blocklist delegates write access through the admin access seam", async () => {
@@ -926,7 +731,6 @@ test("POST /admin/api/blocklist adds each emoji from one add input", async () =>
     new Request("https://example.com/admin/api/blocklist", {
       method: "POST",
       body: JSON.stringify({
-        workspaceId: "workspace-1",
         guildId: "guild-1",
         emoji: "✅ 🚫",
         action: "add",
@@ -1105,16 +909,3 @@ test("POST /admin/logout does not emit the retired global session cookie", async
   assert.equal(response.headers.get("location"), "/admin/login");
   assert.equal(response.headers.get("set-cookie"), null);
 });
-
-function createWorkspaceTestRoute(workspaceApi?: unknown) {
-  return createAdminRoutes({
-    adminAccess: allowAllAdminAccess,
-    adminRouteServices: {
-      gatewayService: {} as never,
-      adminOverviewService: {} as never,
-      blocklistService: {} as never,
-      timedRoleService: {} as never,
-    },
-    ...(workspaceApi === undefined ? {} : { workspaceApi: workspaceApi as never }),
-  });
-}

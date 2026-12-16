@@ -45,7 +45,6 @@ export function AdminShell({
   selectedGuildId,
   onSelectedGuildChange,
   refreshGuildDirectory,
-  selectedWorkspaceId,
   buildNavigationHref,
   selectedGuildTier,
   userProfile,
@@ -61,7 +60,6 @@ export function AdminShell({
   selectedGuildId: string;
   onSelectedGuildChange: (nextGuildId: string) => void;
   refreshGuildDirectory: () => Promise<void>;
-  selectedWorkspaceId: string;
   buildNavigationHref: (path: AdminDashboardPath) => string;
   selectedGuildTier?: GuildEntitlementTier | null;
   userProfile: {
@@ -253,7 +251,6 @@ export function AdminShell({
           currentPath={currentPath}
           pageMetadata={effectiveMetadata}
           selectedGuildId={selectedGuildId}
-          selectedWorkspaceId={selectedWorkspaceId}
           onOpenMobileNavigation={() => setMobileNavOpen(true)}
           mobileNavigationTriggerRef={mobileNavigationTriggerRef}
         />
@@ -270,7 +267,6 @@ export function AdminShell({
           onOpenChange={setCommandPaletteOpen}
           returnFocusRef={commandPaletteReturnFocusRef}
           guildDirectory={guildDirectory}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={selectedGuildId}
         />
       </div>

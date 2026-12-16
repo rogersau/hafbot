@@ -42,7 +42,7 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
     pathname,
     search: currentSearch,
   });
-  const { currentPath, selectedWorkspaceId, selectedGuildId, pathGuildId } = currentRouteState;
+  const { currentPath, selectedGuildId, pathGuildId } = currentRouteState;
   const isRoutePending = useRouterState({ router, select: (state) => state.status === "pending" });
   const guildShellLoaderData = useRouterState({
     router,
@@ -54,10 +54,8 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
   const guildResourcesRefreshVersion = useAdminSessionState(
     (state) => state.guildResourcesRefreshVersion,
   );
-  const entitlementResult = useEntitlement(selectedWorkspaceId, selectedGuildId, !pathGuildId);
-  const guildShellMatchesCurrentRoute =
-    guildShellLoaderData?.data.guildId === pathGuildId &&
-    guildShellLoaderData.data.workspaceId === selectedWorkspaceId;
+  const entitlementResult = useEntitlement(selectedGuildId, !pathGuildId);
+  const guildShellMatchesCurrentRoute = guildShellLoaderData?.data.guildId === pathGuildId;
   const entitlement = pathGuildId
     ? guildShellMatchesCurrentRoute
       ? guildShellLoaderData.data.entitlement
@@ -66,10 +64,7 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
       ? entitlementResult.data
       : null;
 
-  const { guildDirectory, guildLookupError, refreshGuildDirectory } = useGuildDirectory(
-    true,
-    selectedWorkspaceId,
-  );
+  const { guildDirectory, guildLookupError, refreshGuildDirectory } = useGuildDirectory(true);
   const {
     preferences: userPreferences,
     loading: userPreferencesLoading,
@@ -83,22 +78,17 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
       const pathAndSearch = `${to.pathname}${to.searchStr}`;
       if (lastRecordedLocation.current === pathAndSearch) return;
       lastRecordedLocation.current = pathAndSearch;
-      const { currentPath, selectedGuildId, selectedWorkspaceId } = getAdminRouteState({
+      const { currentPath, selectedGuildId } = getAdminRouteState({
         pathname: to.pathname,
         search: to.searchStr,
       });
       if (currentPath !== "/admin/billing" || !selectedGuildId) return;
       const previous =
         from && getAdminRouteState({ pathname: from.pathname, search: from.searchStr });
-      if (
-        previous?.currentPath === currentPath &&
-        previous.selectedGuildId === selectedGuildId &&
-        previous.selectedWorkspaceId === selectedWorkspaceId
-      )
+      if (previous?.currentPath === currentPath && previous.selectedGuildId === selectedGuildId)
         return;
       void reportDashboardMilestone({
         guildId: selectedGuildId,
-        workspaceId: selectedWorkspaceId,
         action: "upgrade_viewed",
       }).catch(() => undefined);
     };
@@ -113,7 +103,7 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
   const handleSelectedGuildChange = useCallback(
     async (nextGuildId: string) => {
       const normalizedGuildId = nextGuildId.trim();
-      let nextHref = buildAdminDashboardHref(currentPath, selectedWorkspaceId, normalizedGuildId);
+      let nextHref = buildAdminDashboardHref(currentPath, normalizedGuildId);
       if (currentPath === "/admin/billing") {
         const params = new URLSearchParams(currentSearch);
         if (normalizedGuildId) params.set("guildId", encodeGuildIdForSearch(normalizedGuildId));
@@ -122,7 +112,7 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
         nextHref = query ? `/admin/billing?${query}` : "/admin/billing";
       } else if (
         currentPath === "/admin" ||
-        currentPath === buildAdminDashboardHref("/admin", "", selectedGuildId)
+        currentPath === buildAdminDashboardHref("/admin", selectedGuildId)
       ) {
         nextHref = withFirstWorkflow(nextHref, readFirstWorkflowId(currentSearch));
       }
@@ -133,13 +123,12 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
         if (normalizedGuildId !== selectedGuildId) {
           void reportDashboardMilestone({
             guildId: normalizedGuildId,
-            workspaceId: selectedWorkspaceId,
             action: "guild_selected",
           }).catch(() => undefined);
         }
       }
     },
-    [router, currentPath, currentSearch, selectedGuildId, selectedWorkspaceId],
+    [router, currentPath, currentSearch, selectedGuildId],
   );
 
   const handleRefresh = useCallback(async () => {
@@ -157,7 +146,6 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
     defaultRedirectTarget: getDefaultAdminRedirectTarget({
       currentPath,
       search: currentSearch,
-      selectedWorkspaceId,
       selectedGuildId,
       guildDirectory,
       defaultGuildId: userPreferences.defaultGuildId,

@@ -57,13 +57,11 @@ const DEFAULT_BOT_DEFENSE_CONFIG: BotDefenseConfigSnapshot = {
 };
 
 export function AdminBotDefensePage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement: EntitlementInfo | null;
   initialData?: BotDefenseLoaderData | null;
@@ -80,7 +78,6 @@ export function AdminBotDefensePage({
       description="Detect automated accounts with honeypot and repeated-message signals, then review flags in a mod queue."
       readinessFeature="bot-defense"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -95,7 +92,6 @@ export function AdminBotDefensePage({
           <BotDefenseEditor
             renderHeader={renderHeader}
             key={editorGeneration}
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={trimmedGuildId}
             paidFeaturesAvailable={entitlement?.tier !== "free"}
             initialData={initialData}
@@ -106,7 +102,6 @@ export function AdminBotDefensePage({
           />
           <ConfigurationHistoryCard
             guildId={trimmedGuildId}
-            workspaceId={selectedWorkspaceId}
             feature="bot-defense"
             enabled={Boolean(entitlement && entitlement.tier !== "free")}
             hasUnsavedChanges={() => editorHasUnsavedChanges.current}
@@ -163,11 +158,7 @@ export function normalizeBotDefenseConfigSnapshot(
   };
 }
 
-async function postBotDefenseConfig(
-  config: BotDefenseConfigSnapshot,
-  workspaceId: string,
-  guildId: string,
-) {
+async function postBotDefenseConfig(config: BotDefenseConfigSnapshot, guildId: string) {
   await createAdminLoaderClient().postJson(
     "/admin/api/bot-defense/config",
     {
@@ -185,13 +176,12 @@ async function postBotDefenseConfig(
       modQueueChannelId: config.modQueueChannelId.trim() || null,
       pingOnQueuePost: config.pingOnQueuePost,
     },
-    { workspaceId, guildId },
+    { guildId },
   );
 }
 
 function BotDefenseEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   paidFeaturesAvailable,
   initialData,
@@ -199,7 +189,6 @@ function BotDefenseEditor({
   onUnsavedChangesChange,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   paidFeaturesAvailable: boolean;
   initialData?: BotDefenseLoaderData | null;
@@ -249,7 +238,7 @@ function BotDefenseEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const resourcesCache = useOptionalAdminSession()?.guildResourcesCache;
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   const [savedConfig, setSavedConfig] = useState<BotDefenseConfigSnapshot>(() =>
     normalizeBotDefenseConfigSnapshot(initialData?.config),
@@ -311,7 +300,7 @@ function BotDefenseEditor({
 
     setSaving(true);
     try {
-      await postBotDefenseConfig(currentConfig, selectedWorkspaceId, selectedGuildId);
+      await postBotDefenseConfig(currentConfig, selectedGuildId);
       await refreshAdminRouteData(onRouteDataRefresh);
       setSavedConfig(normalizeBotDefenseConfigSnapshot(currentConfig));
       toast.success("Saved Bot Defense configuration.");
@@ -334,7 +323,7 @@ function BotDefenseEditor({
       }>(
         "/admin/api/bot-defense/honeypot-channel",
         { excludedRoleIds },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       setCreatedHoneypotChannels((channels) => [
         ...channels.filter((channel) => channel.id !== result.channel.id),
@@ -604,7 +593,6 @@ function BotDefenseEditor({
               placeholder="Select a channel"
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "bot_defense",
                 dependencyKey: "mod_queue_channel",
                 label: "review queue channel",
@@ -625,7 +613,6 @@ function BotDefenseEditor({
               roles={resources?.roles ?? []}
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "bot_defense",
                 dependencyKey: "mod_role",
                 label: "review role",

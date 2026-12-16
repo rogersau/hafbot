@@ -19,22 +19,14 @@ import { QuantityLimitError } from "../entitlement-checks";
 import { defineRoute, type Route } from "../admin-route-registry";
 import { bodyGuildScopedAccess, guildScopedAccess } from "../admin-route-guards";
 import { bindAdminContract } from "../admin-contract-route";
-import {
-  getAdminOverview,
-  linkWorkspaceGuild,
-  listWorkspaceGuilds,
-  listWorkspaces,
-  unlinkWorkspaceGuild,
-} from "../../contracts/admin/cross-cutting";
+import { getAdminOverview } from "../../contracts/admin/cross-cutting";
 import type { AdminRoutesOptions } from "./index";
 
 const guildIdQuerySchema = z.object({
   guildId: z.string().min(1, "guildId is required"),
-  workspaceId: z.string().min(1).optional(),
 });
 const blocklistMutationBodySchema = z
   .object({
-    workspaceId: z.string().min(1).optional(),
     guildId: z.string().min(1, "Missing guildId"),
     action: z.enum(["add", "remove"]),
     emoji: z.string().min(1, "Missing emoji").optional(),
@@ -127,66 +119,6 @@ export function createSpaAdminRoutes(
         await services.blocklistService.setEnabled(body.guildId, body.enabled);
         return Response.json({ ok: true });
       },
-    }),
-    defineRoute({
-      ...bindAdminContract(listWorkspaces),
-      method: "GET",
-      path: "/admin/api/workspaces",
-      access: { mode: "read", customerSessionOnly: true },
-      handler: async ({ request }) => {
-        if (!options.workspaceApi) {
-          return Response.json(
-            { error: "Workspace administration is not configured." },
-            { status: 404 },
-          );
-        }
-        return Response.json(await options.workspaceApi.listWorkspaces(request));
-      },
-    }),
-    defineRoute({
-      ...bindAdminContract(listWorkspaceGuilds),
-      method: "GET",
-      path: "/admin/api/workspace-guilds",
-      access: ({ query }) => ({
-        mode: "read",
-        workspaceId: (query as { workspaceId: string }).workspaceId,
-      }),
-      handler: async ({ request, query }) => {
-        if (!options.workspaceApi) {
-          return Response.json(
-            { error: "Workspace administration is not configured." },
-            { status: 404 },
-          );
-        }
-        const value = await options.workspaceApi.listWorkspaceGuilds(request, query.workspaceId);
-        return value instanceof Response ? value : Response.json(value);
-      },
-    }),
-    defineRoute({
-      ...bindAdminContract(linkWorkspaceGuild),
-      method: "POST",
-      path: "/admin/api/workspace-guilds",
-      access: { mode: "write", workspaceOnly: true },
-      handler: ({ request, body }) =>
-        options.workspaceApi
-          ? options.workspaceApi.linkGuild(request, body)
-          : Response.json(
-              { error: "Workspace administration is not configured." },
-              { status: 404 },
-            ),
-    }),
-    defineRoute({
-      ...bindAdminContract(unlinkWorkspaceGuild),
-      method: "POST",
-      path: "/admin/api/workspace-guilds/delete",
-      access: { mode: "write", workspaceOnly: true },
-      handler: ({ request, body }) =>
-        options.workspaceApi
-          ? options.workspaceApi.unlinkGuild(request, body)
-          : Response.json(
-              { error: "Workspace administration is not configured." },
-              { status: 404 },
-            ),
     }),
     defineRoute({
       ...bindAdminContract(getAdminOverview),

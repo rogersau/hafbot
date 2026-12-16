@@ -23,7 +23,6 @@ export interface AdminPageMetadata {
 export interface AdminRouterContext {
   currentPath: string;
   currentSearch: string;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   pathGuildId: string;
   reactionRulesTab: ReactionRulesTab;

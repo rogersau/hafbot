@@ -15,7 +15,6 @@ import type { AdminRoutesOptions } from "./index";
 
 const scope = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
   panelId: z.string().min(1).max(100).optional(),
 });
 

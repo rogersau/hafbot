@@ -755,9 +755,7 @@ export function createIntegrationsAdminRoutes(
       paidOnly: "premium-only-features",
       query: listWebhookProxyLogs.query,
       access: ({ query }) => {
-        const queryRecord = query as
-          | { guildId?: unknown; publicId?: unknown; workspaceId?: unknown }
-          | undefined;
+        const queryRecord = query as { guildId?: unknown; publicId?: unknown } | undefined;
         const guildId =
           typeof queryRecord?.guildId === "string" && queryRecord.guildId.length > 0
             ? queryRecord.guildId
@@ -769,11 +767,7 @@ export function createIntegrationsAdminRoutes(
         if (!guildId || !publicId) {
           return Response.json({ error: "guildId and publicId are required" }, { status: 400 });
         }
-        const workspaceId =
-          typeof queryRecord?.workspaceId === "string" && queryRecord.workspaceId.length > 0
-            ? queryRecord.workspaceId
-            : undefined;
-        return workspaceId ? { mode: "read", guildId, workspaceId } : { mode: "read", guildId };
+        return { mode: "read", guildId };
       },
       success: listWebhookProxyLogs.success.schema,
       errors: adminErrorEnvelopeSchema,

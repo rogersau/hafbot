@@ -20,7 +20,7 @@ import { parseAdditionalUserInputFromProviderProfile } from "better-auth/db";
 import { createPostgresCustomerAuth } from "../src/runtime/postgres/postgres-customer-auth";
 import { SqliteD1Database } from "./support/sqlite-d1-database";
 
-test("SQLite Better Auth initializes and persists invitation creation times", async () => {
+test("SQLite Better Auth initializes and persists Discord sessions", async () => {
   const database = new SqliteD1Database();
   const secret = "sqlite-auth-test-secret-at-least-32-characters";
   try {
@@ -34,10 +34,10 @@ test("SQLite Better Auth initializes and persists invitation creation times", as
     const context = await auth.$context;
     const user = await context.internalAdapter.createUser(
       {
-        name: "Invitation owner",
+        name: "Session owner",
         email: "owner@example.test",
         emailVerified: true,
-        discordUserId: "invitation-owner",
+        discordUserId: "session-owner",
       },
       { method: "admin" },
     );
@@ -46,36 +46,17 @@ test("SQLite Better Auth initializes and persists invitation creation times", as
     const headers = new Headers({
       cookie: `better-auth.session_token=${encodeURIComponent(session.token + "." + signature)}`,
     });
-    const organization = await auth.api.createOrganization({
-      headers,
-      body: { name: "Invitation workspace", slug: "invitation-workspace" },
-    });
-    assert.ok(organization);
-    const before = Date.now();
-    const invitation = await auth.api.createInvitation({
-      headers,
-      body: { organizationId: organization.id, email: "invitee@example.test", role: "member" },
-    });
-    assert.ok(
-      invitation.createdAt.getTime() >= before && invitation.createdAt.getTime() <= Date.now(),
-    );
-    const stored = database.query<{ createdAt: string; expiresAt: string }>(
-      'SELECT "createdAt", "expiresAt" FROM "Invitation" WHERE id = ?',
-      invitation.id,
-    )[0];
-    assert.ok(stored);
-    assert.equal(stored.createdAt, invitation.createdAt.toISOString());
-    assert.equal(stored.expiresAt, invitation.expiresAt.toISOString());
+    assert.equal((await auth.api.getSession({ headers }))?.user.id, user.id);
   } finally {
     database.close();
   }
 });
 
-test("Better Auth sessions include a nullable active organization", () => {
-  const activeOrganizationId = getTableColumns(session).activeOrganizationId;
+test("Better Auth sessions persist token and user columns", () => {
+  const columns = getTableColumns(session);
 
-  assert.ok(activeOrganizationId);
-  assert.equal(activeOrganizationId.notNull, false);
+  assert.ok(columns.token);
+  assert.ok(columns.userId);
 });
 
 test("customer auth cookie settings match Better Auth secure Set-Cookie naming", () => {

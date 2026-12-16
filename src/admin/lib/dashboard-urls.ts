@@ -29,20 +29,10 @@ export function getSelectedGuildIdFromPath(path: string): string {
   return decodeURIComponent(guildId).trim();
 }
 
-export function getSelectedWorkspaceIdFromSearch(search: string): string {
-  const params = new URLSearchParams(search);
-  return params.get("workspaceId")?.trim() ?? "";
-}
-
-export function buildAdminDashboardHref(
-  path: string,
-  workspaceId: string,
-  guildId: string,
-): string {
+export function buildAdminDashboardHref(path: string, guildId: string): string {
   const normalizedGuildId = guildId.trim();
   const scopedPath = buildGuildScopedAdminPath(path, normalizedGuildId);
   const params = new URLSearchParams();
-  if (workspaceId.trim()) params.set("workspaceId", workspaceId.trim());
   if (normalizeAdminDashboardPath(path) === "/admin/billing" && normalizedGuildId) {
     params.set("guildId", encodeGuildIdForSearch(normalizedGuildId));
   }
@@ -84,31 +74,18 @@ function isGuildOverviewPath(normalizedPath: string): boolean {
   return normalizedPath.slice("/admin/".length).split("/").length === 1;
 }
 
-export function buildAdminOverviewApiPath(refreshDiscordCache: boolean, workspaceId = ""): string {
+export function buildAdminOverviewApiPath(refreshDiscordCache: boolean): string {
   const params = new URLSearchParams();
-  if (workspaceId.trim()) params.set("workspaceId", workspaceId.trim());
   if (refreshDiscordCache) params.set("refresh", "1");
   const query = params.toString();
   return query ? `/admin/api/overview?${query}` : "/admin/api/overview";
 }
 
-export function buildAdminGuildDirectoryApiPath(
-  refreshDiscordCache: boolean,
-  workspaceId = "",
-): string {
+export function buildAdminGuildDirectoryApiPath(refreshDiscordCache: boolean): string {
   const params = new URLSearchParams();
-  if (workspaceId.trim()) params.set("workspaceId", workspaceId.trim());
   if (refreshDiscordCache) params.set("refresh", "1");
   const query = params.toString();
   return query ? `/admin/api/guilds?${query}` : "/admin/api/guilds";
-}
-
-export function appendWorkspaceParam(path: string, workspaceId: string): string {
-  const [pathname, search = ""] = path.split("?");
-  const params = new URLSearchParams(search);
-  if (workspaceId.trim()) params.set("workspaceId", workspaceId.trim());
-  const query = params.toString();
-  return query ? `${pathname}?${query}` : pathname;
 }
 
 export function getDiscordSignInCallbackUrl(initialSearch: string): string {

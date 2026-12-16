@@ -14,7 +14,6 @@ export type DashboardAnalyticsFeature =
 
 export async function reportDashboardMilestone(input: {
   guildId: string;
-  workspaceId?: string;
   action: DashboardMilestoneAction;
   feature?: DashboardAnalyticsFeature;
 }): Promise<void> {
@@ -23,7 +22,6 @@ export async function reportDashboardMilestone(input: {
   await crossCuttingClient.createProductAnalyticsEvent({
     event: "milestone",
     guildId: input.guildId,
-    workspaceId: input.workspaceId || undefined,
     action: input.action,
     feature: input.feature,
   });

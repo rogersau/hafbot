@@ -53,11 +53,7 @@ async function withPermissionsFixture(
     const adminAccess: AdminAccess = {
       async authorize(_request, requirement) {
         calls.requirements.push(requirement);
-        if (
-          requirement.mode === "read" &&
-          requirement.guildId === "guild-A" &&
-          (requirement.workspaceId === undefined || requirement.workspaceId === "ws-A")
-        ) {
+        if (requirement.mode === "read" && requirement.guildId === "guild-A") {
           return { ok: true };
         }
         return { ok: false, error: { _tag: "Forbidden", message: "Guild scope denied" } };
@@ -154,12 +150,10 @@ for (const query of [
   });
 }
 
-for (const workspace of [true, false]) {
-  test(`plan001: permissions authorizes and reads only Guild A ${workspace ? "with" : "without"} workspace context`, async () => {
+{
+  test("plan001: permissions authorizes and reads only Guild A", async () => {
     await withPermissionsFixture(async ({ request, calls }) => {
-      const response = await request(
-        `guildId=guild-A&feature=blocklist${workspace ? "&workspaceId=ws-A" : ""}`,
-      );
+      const response = await request("guildId=guild-A&feature=blocklist");
       assert.equal(response.status, 200);
       const body = (await response.json()) as AdminPermissionCheckResponse;
       assert.deepEqual(body, {
@@ -180,11 +174,7 @@ for (const workspace of [true, false]) {
           },
         ],
       });
-      assert.deepEqual(calls.requirements, [
-        workspace
-          ? { mode: "read", guildId: "guild-A", workspaceId: "ws-A" }
-          : { mode: "read", guildId: "guild-A" },
-      ]);
+      assert.deepEqual(calls.requirements, [{ mode: "read", guildId: "guild-A" }]);
       assert.equal(calls.configReads, 1);
       assert.deepEqual(calls.entitlementGuilds, ["guild-A"]);
       assert.deepEqual(calls.discordPaths.slice().sort(), [
@@ -198,7 +188,6 @@ for (const workspace of [true, false]) {
 
 for (const [query, requirement] of [
   ["guildId=guild-B", { mode: "read", guildId: "guild-B" }],
-  ["guildId=guild-A&workspaceId=ws-B", { mode: "read", guildId: "guild-A", workspaceId: "ws-B" }],
 ] as const) {
   test(`plan001: permissions denies ${query} without permission work`, async () => {
     await withPermissionsFixture(async ({ request, calls }) => {

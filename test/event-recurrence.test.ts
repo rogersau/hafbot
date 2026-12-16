@@ -397,7 +397,7 @@ test("leaving an Event reconciles a role already absent from current Guild resou
   assert.deepEqual(await f.store.listSignups("100", source.id), []);
 });
 
-test("recurrence endpoints enforce Guild/workspace authorization and paid access before mutation", async (t) => {
+test("recurrence endpoints enforce Guild authorization and paid access before mutation", async (t) => {
   const f = fixture();
   t.after(() => f.database.close());
   const source = await f.source();
@@ -410,7 +410,6 @@ test("recurrence endpoints enforce Guild/workspace authorization and paid access
   });
   const body = {
     guildId: "100",
-    workspaceId: "workspace-1",
     eventId: source.id,
     frequency: "weekly",
     untilAtMs: null,
@@ -438,24 +437,16 @@ test("recurrence endpoints enforce Guild/workspace authorization and paid access
   const denied = {
     ...options,
     adminAccess: {
-      authorize: async (
-        _request: Request,
-        scope: { guildId?: string | null; workspaceId?: string | null },
-      ) => {
+      authorize: async (_request: Request, scope: { guildId?: string | null }) => {
         assert.equal(scope.guildId, "100");
-        assert.equal(scope.workspaceId, "wrong-workspace");
         return {
           ok: false as const,
-          error: { _tag: "Forbidden" as const, message: "Guild is not in this workspace." },
+          error: { _tag: "Forbidden" as const, message: "Forbidden" },
         };
       },
     },
   };
-  assert.equal(
-    (await dispatchAdminRoute(routes, request({ ...body, workspaceId: "wrong-workspace" }), denied))
-      ?.status,
-    403,
-  );
+  assert.equal((await dispatchAdminRoute(routes, request({ ...body }), denied))?.status, 403);
   assert.deepEqual(await f.service.listRecurrences("100"), []);
   const response = await dispatchAdminRoute(routes, request(body), options);
   assert.equal(response?.status, 200);

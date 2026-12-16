@@ -142,13 +142,11 @@ function SteamLinkPrerequisitePanel({ onConfigure }: { onConfigure: () => void }
 }
 
 export function AdminMemberVerificationPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement: EntitlementInfo | null;
   initialData?: MemberVerificationLoaderData | null;
@@ -167,7 +165,6 @@ export function AdminMemberVerificationPage({
       description="Welcome new members with a Verify button that grants a Verified Role — delivered as a DM or a channel panel."
       readinessFeature="member-verification"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -182,7 +179,6 @@ export function AdminMemberVerificationPage({
           <MemberVerificationEditor
             renderHeader={renderHeader}
             key={editorGeneration}
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={trimmedGuildId}
             initialData={initialData}
             turnstileAvailable={turnstileAvailable}
@@ -197,7 +193,6 @@ export function AdminMemberVerificationPage({
           <Suspense fallback={<p role="status">Loading configuration history…</p>}>
             <ConfigurationHistoryCard
               guildId={trimmedGuildId}
-              workspaceId={selectedWorkspaceId}
               feature="member-verification"
               enabled={Boolean(entitlement && entitlement.tier !== "free")}
               hasUnsavedChanges={() => editorHasUnsavedChanges.current}
@@ -216,7 +211,6 @@ export function AdminMemberVerificationPage({
 
 function MemberVerificationEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   turnstileAvailable,
@@ -227,7 +221,6 @@ function MemberVerificationEditor({
   onUnsavedChangesChange,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: MemberVerificationLoaderData | null;
   turnstileAvailable: boolean;
@@ -241,7 +234,6 @@ function MemberVerificationEditor({
     consumeMemberVerificationPrerequisiteReturn(
       selectedGuildId,
       typeof window === "undefined" ? "" : window.location.search,
-      selectedWorkspaceId,
     ),
   );
   const restoredConfig = prerequisiteReturn
@@ -278,10 +270,7 @@ function MemberVerificationEditor({
   const api = useAdminApi();
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
-  const { resources, loading: loadingResources } = useGuildResources(
-    selectedWorkspaceId,
-    selectedGuildId,
-  );
+  const { resources, loading: loadingResources } = useGuildResources(selectedGuildId);
 
   const hasUnsavedChanges =
     restoredDraftUnsaved || JSON.stringify(config) !== JSON.stringify(savedConfig);
@@ -365,7 +354,7 @@ function MemberVerificationEditor({
           verificationMethod: config.verificationMethod,
           welcomeChannelId: config.welcomeChannelId.trim() || null,
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
 
       const nextPanelMessageId = data.config?.panelMessageId ?? config.panelMessageId;
@@ -407,7 +396,7 @@ function MemberVerificationEditor({
       await createAdminLoaderClient().postJson(
         "/admin/api/member-verification/send-welcome-dm",
         { guildId: selectedGuildId, userId },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       toast.success(`Welcome DM sent to user ${userId}.`);
       setSendDmUserId("");
@@ -429,7 +418,7 @@ function MemberVerificationEditor({
       }>(
         "/admin/api/member-verification/panel/publish",
         { guildId: selectedGuildId },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       const reconciled = { ...config, panelMessageId: data.panelMessageId };
       setConfig(reconciled);
@@ -454,16 +443,11 @@ function MemberVerificationEditor({
 
   function openSteamLinkPrerequisite() {
     const draftKey = createMemberVerificationDraftKey(selectedGuildId);
-    persistMemberVerificationDraft(draftKey, selectedGuildId, selectedWorkspaceId, config);
-    const returnTo = buildMemberVerificationReturnTo(
-      selectedGuildId,
-      selectedWorkspaceId,
-      draftKey,
-    );
+    persistMemberVerificationDraft(draftKey, selectedGuildId, config);
+    const returnTo = buildMemberVerificationReturnTo(selectedGuildId, draftKey);
     const safeReturn = parseSafeMemberVerificationReturnTo(returnTo, selectedGuildId);
     if (!safeReturn || typeof window === "undefined") return;
     const params = new URLSearchParams({ platform: "steam", returnTo: safeReturn.href });
-    if (selectedWorkspaceId.trim()) params.set("workspaceId", selectedWorkspaceId.trim());
     const destination = `/admin/${encodeURIComponent(selectedGuildId)}/player-link?${params.toString()}`;
     window.location.assign(destination);
   }
@@ -628,7 +612,6 @@ function MemberVerificationEditor({
                 placeholder="Select a channel"
                 creation={{
                   guildId: selectedGuildId,
-                  workspaceId: selectedWorkspaceId,
                   surfaceKey: "member_verification",
                   dependencyKey: "welcome_channel",
                   label: "welcome channel",
@@ -652,7 +635,6 @@ function MemberVerificationEditor({
               placeholder="Select a role"
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "member_verification",
                 dependencyKey: "verified_role",
                 label: "Verified role",

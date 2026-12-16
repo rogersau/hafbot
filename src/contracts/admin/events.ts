@@ -7,12 +7,10 @@ import {
 
 const eventQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().optional(),
 });
 
 const eventParamsSchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   eventId: z.string().min(1),
 });
 
@@ -38,7 +36,6 @@ const reminderInputSchema = z.object({
 
 const eventBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   templateId: z.string().nullable().optional(),
   title: z.string().min(1),
   description: z.string().max(2000).optional(),
@@ -59,7 +56,6 @@ const updateEventBodySchema = eventBodySchema.extend({ eventId: z.string().min(1
 
 const templateBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   name: z.string().min(1),
   description: z.string().max(1000).optional(),
   signupMode: z.enum(["single_choice", "multi_choice"]).optional(),
@@ -365,7 +361,6 @@ export const stopEventRecurrence = defineAdminOperation({
   summary: "Stop future occurrences of an Event series",
   body: z.object({
     guildId: z.string().min(1),
-    workspaceId: z.string().optional(),
     seriesId: z.string().min(1),
   }),
   success: {
@@ -590,7 +585,6 @@ export const commitEventTeamBulkFormation = defineAdminOperation({
   summary: "Atomically commit an Event Team bulk preview",
   body: z.object({
     guildId: z.string().min(1),
-    workspaceId: z.string().optional(),
     eventId: z.string().min(1),
     preview: eventTeamBulkPreviewSchema,
   }),

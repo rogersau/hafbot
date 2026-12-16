@@ -19,7 +19,7 @@ import {
 } from "./support/production-runtime-stores";
 import { createPermissiveGuildResourceValidator } from "./helpers/guild-resource-validator";
 
-test("POST /admin/api/player-count/test returns a snapshot without workspaceId", async () => {
+test("POST /admin/api/player-count/test returns a snapshot", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () =>
     new Response(

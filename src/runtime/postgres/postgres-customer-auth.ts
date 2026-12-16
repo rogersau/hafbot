@@ -1,6 +1,5 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { organization } from "better-auth/plugins";
 
 import * as schema from "../../db/postgres/auth-schema";
 import { getCustomerAuthCookieSettings } from "../../contracts/auth-session-cookie";
@@ -9,7 +8,6 @@ import {
   customerAuthUserOptions,
   rejectDiscordUserIdUpdate,
 } from "../auth/discord-auth";
-import { adminRole, ownerRole, viewerRole, workspaceAccessControl } from "../auth/permissions";
 import type { PostgresDatabaseCapability } from "./postgres-capability";
 
 export interface PostgresCustomerAuthConfig {
@@ -44,15 +42,5 @@ export function createPostgresCustomerAuth(config: PostgresCustomerAuthConfig) {
     socialProviders: {
       discord: createDiscordSocialProviderConfig(config),
     },
-    plugins: [
-      organization({
-        ac: workspaceAccessControl,
-        roles: {
-          owner: ownerRole,
-          admin: adminRole,
-          member: viewerRole,
-        },
-      }),
-    ],
   });
 }

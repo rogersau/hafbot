@@ -112,7 +112,6 @@ test(
             }),
         ],
         ["Discord account", () => app.discordAccounts!.readDiscordAccessToken("empty-user")],
-        ["workspace", () => app.workspaceStore!.listGuildsForWorkspace("empty-workspace")],
         [
           "transcript capability",
           () =>

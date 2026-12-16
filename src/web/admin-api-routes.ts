@@ -289,8 +289,4 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ["POST", "/admin/api/webhook-proxy/delete", "webhookProxyDelete.post", false],
   ["GET", "/admin/api/webhook-proxy/ingress-health", "webhookProxyIngressHealth.get", false],
   ["GET", "/admin/api/webhook-proxy/logs", "webhookProxyLogs.get", false],
-  ["GET", "/admin/api/workspace-guilds", "workspaceGuilds.get", false],
-  ["POST", "/admin/api/workspace-guilds", "workspaceGuilds.post", false],
-  ["POST", "/admin/api/workspace-guilds/delete", "workspaceGuildsDelete.post", false],
-  ["GET", "/admin/api/workspaces", "workspaces.get", false],
 ];

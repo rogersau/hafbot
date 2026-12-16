@@ -1,6 +1,5 @@
 import type { GuildEntitlementTier, TicketPanelConfig } from "../types";
 import type { FeatureReadiness } from "../feature-setup";
-import type { WorkspaceEntitlement, WorkspaceGuildLink, WorkspaceSummary } from "./workspace-types";
 import type { OperationalIncidentView } from "../operations/incidents";
 
 export type AdminGuildOverviewCardStatus =
@@ -145,19 +144,6 @@ export interface GuildTicketResourceSummary {
   guildId: string;
   ticketPanelConfig: TicketPanelConfigResource | null;
   openTicketCount: number;
-}
-
-export interface AdminWorkspaceListResponse {
-  workspaces: WorkspaceSummary[];
-}
-
-export interface AdminWorkspaceGuildsResponse {
-  workspaceId: string;
-  guilds: WorkspaceGuildLink[];
-}
-
-export interface AdminWorkspaceEntitlementResponse {
-  entitlement: WorkspaceEntitlement;
 }
 
 export type UserPreferencesTheme = "system" | "light" | "dark";
