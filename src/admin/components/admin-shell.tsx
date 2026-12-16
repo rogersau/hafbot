@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { AdminDashboardPath } from "../dashboard-routes";
 import { cn } from "../lib/utils";
@@ -9,11 +9,6 @@ import { AdminNavSectionProvider } from "./admin-nav-section";
 import { AdminShellNav, getActiveNavSection, getCurrentPageLabel } from "./admin-shell-nav";
 import { AdminShellAccountMenu, AdminShellSearchTrigger, BrandMark } from "./admin-shell-sidebar";
 import { AdminShellSwitcher } from "./admin-shell-switcher";
-import {
-  AdminWorkspaceTabs,
-  adminWorkspaceContextKey,
-  getAdminWorkspaceRouteId,
-} from "./admin-workspace-tabs";
 import { Button } from "./ui/button";
 import {
   ActivityIcon,
@@ -40,17 +35,9 @@ import type {
 import type { GuildEntitlementTier } from "../../types";
 import type { AdminPageMetadata } from "../routes/context";
 import type { ApplyUserPreferencesOptions } from "../hooks/use-user-preferences";
-import { AdminSessionProvider, useAdminSession, useAdminSessionState } from "../lib/admin-session";
+import { useAdminSession, useAdminSessionState } from "../lib/admin-session";
 
-export function AdminShell(props: ComponentProps<typeof AdminShellContent>) {
-  return (
-    <AdminSessionProvider>
-      <AdminShellContent {...props} />
-    </AdminSessionProvider>
-  );
-}
-
-function AdminShellContent({
+export function AdminShell({
   currentPath,
   currentSearch,
   guildDirectory,
@@ -108,7 +95,6 @@ function AdminShellContent({
     getActiveNavSection(currentPath, currentSearch, selectedGuildId) ??
     getFallbackNavSection(currentPath);
   const showRouteProgress = useMinimumVisible(isRoutePending, 300);
-  const workspaceContextKey = adminWorkspaceContextKey(selectedWorkspaceId, selectedGuildId);
 
   const closeMobileNavigation = () => setMobileNavOpen(false);
   const toggleSidebar = () =>
@@ -273,27 +259,10 @@ function AdminShellContent({
           selectedWorkspaceId={selectedWorkspaceId}
           onOpenMobileNavigation={() => setMobileNavOpen(true)}
           mobileNavigationTriggerRef={mobileNavigationTriggerRef}
-        >
-          <AdminWorkspaceTabs
-            currentPath={currentPath}
-            currentSearch={currentSearch}
-            currentLabel={currentPageLabel}
-            selectedGuildTier={selectedGuildTier}
-            selectedGuildId={selectedGuildId}
-            contextKey={workspaceContextKey}
-            overviewHref={buildNavigationHref("/admin")}
-            showOverview
-          />
-        </AdminShellHeader>
+        />
         <PageRouteProgress visible={showRouteProgress} />
         <AdminBottomActionBarProvider>
-          <main
-            id="admin-workspace-panel"
-            role="tabpanel"
-            aria-label={effectiveMetadata.title}
-            aria-labelledby={`admin-workspace-tab-${getAdminWorkspaceRouteId(currentPath, selectedGuildId)}`}
-            className="admin-shell-main"
-          >
+          <main className="admin-shell-main">
             <div className="admin-shell-page">
               <AdminNavSectionProvider value={activeNavSection}>{children}</AdminNavSectionProvider>
             </div>

@@ -19,6 +19,10 @@ export interface GuildResources {
 
 export type GuildResourcesCache = AdminReadCache;
 
+// Serves callers with no admin session to borrow a cache from: the direct
+// loadGuildResources API and hooks rendered outside AdminDashboard via
+// useOptionalAdminSession. Session-backed callers pass their own cache, so
+// this fallback never shadows the per-session cache in the dashboard.
 const fallbackCache: GuildResourcesCache = new Map();
 
 interface LoadGuildResourcesOptions {

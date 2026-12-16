@@ -2,12 +2,6 @@ import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ToastProvider } from "./toast";
 import { AdminRefreshNoticeHost } from "./admin-refresh-notice-host";
-import { getCurrentPageLabel } from "./admin-shell-nav";
-import {
-  adminWorkspaceContextKey,
-  getAdminWorkspaceRouteId,
-  recordAdminWorkspaceVisit,
-} from "./admin-workspace-tabs";
 import { useGuildDirectory } from "../hooks/use-guild-directory";
 import { useEntitlement } from "../hooks/use-entitlement";
 import { useTheme } from "../hooks/use-theme";
@@ -84,7 +78,7 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
   useTheme(userPreferences.theme, !userPreferencesLoading);
 
   useLayoutEffect(() => {
-    const recordVisit = (to: typeof router.state.location, from?: typeof to) => {
+    const reportVisit = (to: typeof router.state.location, from?: typeof to) => {
       if (from?.pathname === to.pathname && from.searchStr === to.searchStr) return;
       const pathAndSearch = `${to.pathname}${to.searchStr}`;
       if (lastRecordedLocation.current === pathAndSearch) return;
@@ -93,17 +87,6 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
         pathname: to.pathname,
         search: to.searchStr,
       });
-      const contextKey = adminWorkspaceContextKey(selectedWorkspaceId, selectedGuildId);
-      const id = getAdminWorkspaceRouteId(currentPath, selectedGuildId);
-      const overviewHref = buildAdminDashboardHref("/admin", selectedWorkspaceId, selectedGuildId);
-      session.update(({ workspaceTabs }) => ({
-        workspaceTabs: recordAdminWorkspaceVisit(workspaceTabs, contextKey, overviewHref, {
-          id,
-          label: getCurrentPageLabel(currentPath, selectedGuildId),
-          href: `${currentPath}${to.searchStr}`,
-          pinned: id === "overview",
-        }),
-      }));
       if (currentPath !== "/admin/billing" || !selectedGuildId) return;
       const previous =
         from && getAdminRouteState({ pathname: from.pathname, search: from.searchStr });
@@ -121,11 +104,11 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
     };
 
     const initial = router.state.resolvedLocation;
-    if (initial) recordVisit(initial);
+    if (initial) reportVisit(initial);
     return router.subscribe("onResolved", ({ toLocation, fromLocation }) =>
-      recordVisit(toLocation, fromLocation),
+      reportVisit(toLocation, fromLocation),
     );
-  }, [router, session]);
+  }, [router]);
 
   const handleSelectedGuildChange = useCallback(
     async (nextGuildId: string) => {

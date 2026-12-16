@@ -229,6 +229,7 @@ test("guild child loaders ignore a parent entitlement for another guild or works
       parentMatchPromise: Promise.resolve({
         loaderData: {
           data: { guildId: "guild-2", workspaceId: "workspace-2", entitlement: null },
+          loadedAt: 0,
         },
       }),
     });

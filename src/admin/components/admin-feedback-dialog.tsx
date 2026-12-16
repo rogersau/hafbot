@@ -7,7 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { AdminSessionProvider, useAdminSession, useAdminSessionState } from "../lib/admin-session";
+import { useAdminSession, useAdminSessionState } from "../lib/admin-session";
 
 export type FeedbackSnapshot = {
   route: string;
@@ -57,11 +57,7 @@ export function AdminFeedbackProvider({
   context: FeedbackSnapshot;
   children: ReactNode;
 }) {
-  return (
-    <AdminSessionProvider>
-      <AdminFeedbackHost context={context}>{children}</AdminFeedbackHost>
-    </AdminSessionProvider>
-  );
+  return <AdminFeedbackHost context={context}>{children}</AdminFeedbackHost>;
 }
 
 function AdminFeedbackHost({

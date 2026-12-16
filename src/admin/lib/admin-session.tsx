@@ -5,7 +5,6 @@ import {
   readAdminNavSectionPreferences,
   type AdminNavSectionPreferences,
 } from "./admin-nav-section-preferences";
-import type { AdminWorkspaceTabHistory } from "../components/admin-workspace-tabs";
 import type { AdminReadCache } from "./admin-read";
 import type { GuildResourcesCache } from "./guild-resources-cache";
 import {
@@ -32,7 +31,6 @@ interface AdminSessionState {
   toasts: ToastEntry[];
   refreshFailure: RefreshFailure | null;
   feedback: { snapshot: FeedbackSnapshot; open: boolean } | null;
-  workspaceTabs: AdminWorkspaceTabHistory | null;
   sidebarCollapsed: boolean;
   navSectionPreferences: AdminNavSectionPreferences | null;
   guildResourcesRefreshVersion: number;
@@ -47,7 +45,6 @@ function createAdminSession() {
     toasts: [],
     refreshFailure: null,
     feedback: null,
-    workspaceTabs: null,
     sidebarCollapsed: false,
     navSectionPreferences: null,
     guildResourcesRefreshVersion: 0,
@@ -156,10 +153,23 @@ export function useAdminRouteRefresh() {
   return useOptionalAdminSession()?.routeRefresh ?? standaloneRouteRefresh;
 }
 
+let fallbackSession: ReturnType<typeof createAdminSession> | null = null;
+
+function getFallbackAdminSession() {
+  if (!fallbackSession) {
+    fallbackSession = createAdminSession();
+    // Isolated renders outside AdminDashboard (e.g. Toast or AdminShell in a
+    // component test) have no provider to share state through, so sibling
+    // consumers fall back to one shared session instead of throwing. Mounting
+    // it mirrors AdminSessionProvider: toasts go live and persisted nav
+    // preferences load.
+    fallbackSession.mount();
+  }
+  return fallbackSession;
+}
+
 export function useAdminSession() {
-  const session = useOptionalAdminSession();
-  if (!session) throw new Error("Missing AdminSessionProvider");
-  return session;
+  return useOptionalAdminSession() ?? getFallbackAdminSession();
 }
 
 export function useAdminSessionState<T>(select: (state: AdminSessionState) => T): T {

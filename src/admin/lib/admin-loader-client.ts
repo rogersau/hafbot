@@ -7,12 +7,25 @@ export interface AdminLoaderQuery {
   search?: Record<string, string | number | boolean | null | undefined>;
 }
 
+/**
+ * Data loaded by the guild shell route (`$guildId`), the parent of every
+ * guild child route. Child loaders reuse its entitlement instead of fetching
+ * it again, so the parent match is typed as this shape rather than sniffed.
+ */
+export interface AdminGuildShellParentData {
+  guildId: string;
+  workspaceId: string;
+  entitlement: EntitlementInfo | null;
+}
+
 export interface AdminLoaderContext {
   abortController?: AbortController;
   params?: Record<string, string>;
   location?: { searchStr?: string };
   deps?: Record<string, unknown>;
-  parentMatchPromise?: Promise<{ loaderData?: unknown }>;
+  parentMatchPromise?: Promise<{
+    loaderData?: LoadedAdminRouteData<AdminGuildShellParentData>;
+  }>;
   cause?: "preload" | "enter" | "stay";
 }
 

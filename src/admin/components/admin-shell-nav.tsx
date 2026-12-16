@@ -1,12 +1,6 @@
-import {
-  useState,
-  type AnchorHTMLAttributes,
-  type ComponentProps,
-  type MouseEventHandler,
-  type ReactNode,
-} from "react";
+import { useState, type AnchorHTMLAttributes, type MouseEventHandler, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { AdminSessionProvider, useAdminSession, useAdminSessionState } from "../lib/admin-session";
+import { useAdminSession, useAdminSessionState } from "../lib/admin-session";
 
 import {
   ADMIN_DASHBOARD_ROUTES,
@@ -111,15 +105,7 @@ const CUSTOMER_NAV_GROUPS = [
   },
 ] as const;
 
-export function AdminShellNav(props: ComponentProps<typeof AdminShellNavigation>) {
-  return (
-    <AdminSessionProvider>
-      <AdminShellNavigation {...props} />
-    </AdminSessionProvider>
-  );
-}
-
-function AdminShellNavigation({
+export function AdminShellNav({
   currentPath,
   currentSearch,
   selectedGuildId,
