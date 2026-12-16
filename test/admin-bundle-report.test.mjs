@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { before } from "node:test";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import {
@@ -10,6 +11,12 @@ import {
   staticClosure,
 } from "../scripts/admin-bundle/report-lib.mjs";
 import { serveAdmin } from "../scripts/admin-qa/server.mjs";
+
+// build:web no longer recomputes bundle reports on every rebuild; generate the
+// report from the current dist-admin build once for this suite instead.
+before(() => {
+  execFileSync(process.execPath, ["scripts/admin-bundle/build-report.mjs"], { stdio: "inherit" });
+});
 
 test("static closure is deterministic and counts shared chunks once", () => {
   const chunks = {

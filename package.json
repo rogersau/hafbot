@@ -16,7 +16,7 @@
   "scripts": {
     "dev": "docker compose --env-file .env.local up --build --wait",
     "build": "pnpm run build:web && pnpm run build:node",
-    "build:web": "node scripts/validate-changelog.mjs && vite build && node scripts/admin-bundle/build-report.mjs && node scripts/admin-bundle/check-budgets.mjs",
+    "build:web": "node scripts/validate-changelog.mjs && vite build",
     "admin:bundle-report": "node scripts/admin-bundle/build-report.mjs",
     "admin:bundle-check": "node scripts/admin-bundle/check-budgets.mjs",
     "qa:admin": "node scripts/admin-qa/run.mjs",
@@ -56,14 +56,13 @@
     "test": "node scripts/run-public-tests.mjs",
     "test:all": "node scripts/run-public-tests.mjs",
     "test:prebuilt": "node scripts/run-public-tests.mjs --prebuilt",
-    "validate": "pnpm lint && pnpm format:check && pnpm build && pnpm typecheck && pnpm test:prebuilt && pnpm docs:build",
+    "validate": "pnpm lint && pnpm format:check && pnpm build && pnpm admin:bundle-report && pnpm admin:bundle-check && pnpm typecheck && pnpm typecheck:shared && pnpm test:prebuilt && pnpm docs:build",
     "postgres:init": "pnpm run build:node && node scripts/initialize-postgres.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",
     "@azure/identity": "^4.14.0",
     "@azure/storage-blob": "^12.33.0",
-    "@better-auth/drizzle-adapter": "1.7.7",
     "@fontsource-variable/oxanium": "5.3.0",
     "@radix-ui/react-alert-dialog": "^1.2.1",
     "@radix-ui/react-checkbox": "^1.4.1",

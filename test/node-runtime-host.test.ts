@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile, mkdir, readFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
@@ -428,26 +429,44 @@ test("Node request adaptation fixes the public origin and rejects authority-form
   assert.equal(absolute.body, "Invalid request");
 });
 
-test("container files pin Node, minimize runtime tooling, run non-root, and preserve the runtime dependency boundary", async () => {
-  const [dockerfile, dockerignore, compose, runtimePackage, rootPackage] = await Promise.all([
+test("container files pin Node, minimize runtime tooling, run non-root, and preserve the runtime dependency boundary", async (t) => {
+  const [dockerfile, dockerignore, compose, rootPackage] = await Promise.all([
     readFile("Dockerfile", "utf8"),
     readFile(".dockerignore", "utf8"),
     readFile("compose.yaml", "utf8"),
-    readFile("packages/node-runtime/package.json", "utf8"),
     readFile("package.json", "utf8"),
   ]);
   assert.match(
     dockerfile,
     /node:22\.23\.4-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d/,
   );
-  assert.match(dockerfile, /packages\/node-runtime\/pnpm-lock\.yaml/);
-  assert.match(dockerfile, /pnpm install --prod --frozen-lockfile --ignore-scripts/);
+  // Single-lockfile contract: the image generates its slim runtime manifest
+  // from the root manifest and installs it against the root lockfile.
+  assert.match(dockerfile, /COPY package\.json pnpm-lock\.yaml pnpm-workspace\.yaml \.\//);
+  assert.match(dockerfile, /container-runtime-manifest\.mjs/);
+  assert.match(dockerfile, /pnpm install --prod --prefer-frozen-lockfile --ignore-scripts/);
+  assert.doesNotMatch(dockerfile, /packages\/node-runtime/);
   assert.match(dockerfile, /rm -rf .*\/usr\/local\/lib\/node_modules\/npm/);
   assert.match(dockerfile, /USER node/);
   assert.match(dockerfile, /\/health\/live/);
   assert.doesNotMatch(dockerfile, /ARG\s+.*(?:TOKEN|SECRET|PASSWORD|KEY)/i);
-  const runtimeManifest = JSON.parse(runtimePackage);
-  assert.deepEqual(Object.keys(runtimeManifest.dependencies).sort(), [
+
+  // Every bare specifier left external in dist-node (esbuild --packages=external
+  // plus subpath imports) must be generated into the runtime manifest at the
+  // root manifest's specifier; dist/server is fully bundled.
+  const directory = await mkdtemp(join(tmpdir(), "haf-runtime-manifest-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const manifestPath = join(directory, "package.json");
+  await writeFile(manifestPath, rootPackage);
+  const generate = spawnSync(
+    process.execPath,
+    ["scripts/container-runtime-manifest.mjs", manifestPath],
+    { encoding: "utf8" },
+  );
+  assert.equal(generate.status, 0, generate.stderr);
+  const runtimeManifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const rootManifest = JSON.parse(rootPackage);
+  assert.deepEqual(Object.keys(runtimeManifest.dependencies), [
     "@aws-sdk/client-s3",
     "@azure/identity",
     "@azure/storage-blob",
@@ -458,30 +477,27 @@ test("container files pin Node, minimize runtime tooling, run non-root, and pres
     "@typesafe-ai/sdk",
     "better-auth",
     "drizzle-orm",
-    "effect",
     "pg",
     "ws",
     "zod",
   ]);
-  const rootManifest = JSON.parse(rootPackage);
-  assert.equal(
-    runtimeManifest.dependencies["@sentry/node"],
-    rootManifest.dependencies["@sentry/node"].replace(/^[~^]/, ""),
-    "Production must run the Sentry SDK version used by the build and tests.",
-  );
-  for (const dependency of ["@tanstack/ai", "@tanstack/ai-openai", "@typesafe-ai/sdk"]) {
+  for (const dependency of Object.keys(runtimeManifest.dependencies)) {
     assert.equal(
       runtimeManifest.dependencies[dependency],
       rootManifest.dependencies[dependency],
-      `Production must use the tested version of ${dependency}.`,
+      `Production must use the tested specifier of ${dependency}.`,
     );
   }
-  const zodMajor = (specifier: unknown): string => {
-    const match = String(specifier).match(/(?:^|[^0-9])(\d+)/);
-    assert.ok(match, `Zod dependency ${String(specifier)} must include a major version.`);
-    return match[1];
-  };
-  assert.equal(zodMajor(runtimeManifest.dependencies.zod), zodMajor(rootManifest.dependencies.zod));
+  assert.equal(runtimeManifest.type, "module");
+  assert.equal(runtimeManifest.devDependencies, undefined);
+  assert.equal(runtimeManifest.scripts, undefined);
+  // better-auth/adapters/drizzle resolves through better-auth's own
+  // @better-auth/drizzle-adapter dependency; no direct root dependency.
+  assert.equal(rootManifest.dependencies["@better-auth/drizzle-adapter"], undefined);
+  assert.equal(
+    runtimeManifest.dependencies["better-auth"],
+    rootManifest.dependencies["better-auth"],
+  );
   assert.match(dockerignore, /^\.env\*/m);
   assert.match(dockerignore, /^\.dev\.vars\*/m);
   assert.match(compose, /read_only: true/);
@@ -513,7 +529,8 @@ test("public container and Compose retain runtime isolation and an explicit depl
   ]);
   assert.match(dockerfile, /node:[^\s]+@sha256:[a-f0-9]{64}/);
   assert.match(dockerfile, /USER node/);
-  assert.match(dockerfile, /pnpm install --prod --frozen-lockfile --ignore-scripts/);
+  assert.match(dockerfile, /pnpm install --prod --prefer-frozen-lockfile --ignore-scripts/);
+  assert.doesNotMatch(dockerfile, /packages\/node-runtime/);
   assert.doesNotMatch(dockerfile, /ARG\s+.*(?:TOKEN|SECRET|PASSWORD|KEY)/i);
   assert.match(dockerignore, /^\.env\*/m);
   assert.match(compose, /read_only: true/);

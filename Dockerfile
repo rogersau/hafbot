@@ -14,9 +14,14 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 FROM base AS production-dependencies
 WORKDIR /runtime
-COPY packages/node-runtime/package.json packages/node-runtime/pnpm-lock.yaml packages/node-runtime/pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY scripts/container-runtime-manifest.mjs ./container-runtime-manifest.mjs
+# Generate the slim runtime manifest from the root manifest, then install it
+# against the root lockfile (prefer-frozen reuses the locked versions), so the
+# image carries no second lockfile and cannot drift from the tested tree.
 RUN --mount=type=cache,id=pnpm-prod,target=/pnpm/store \
-    pnpm install --prod --frozen-lockfile --ignore-scripts
+    node container-runtime-manifest.mjs \
+    && pnpm install --prod --prefer-frozen-lockfile --ignore-scripts
 
 FROM dependencies AS build
 COPY . .
