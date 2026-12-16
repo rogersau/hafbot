@@ -23,7 +23,7 @@ export function TicketResponseRuleEditor(props: {
   ticketTypeIndex: number;
   ticketType: TicketTypeConfig;
   roles: Array<{ id: string; name: string }>;
-  configuredPlatforms: Array<"steam" | "xbox" | "playstation">;
+  configuredPlatforms: Array<"steam" | "xbox">;
   disabled: boolean;
   onChange(next: TicketTypeConfig): void;
 }) {
@@ -158,7 +158,7 @@ export function TicketResponseRuleEditor(props: {
                                     kind: "lacks-platform-linked-role",
                                     ...(platform === "default"
                                       ? {}
-                                      : { platform: platform as "steam" | "xbox" | "playstation" }),
+                                      : { platform: platform as "steam" | "xbox" }),
                                   })
                                 }
                               >
@@ -275,6 +275,6 @@ function createResponseRuleId(): string {
   return `response-rule-${Date.now()}`;
 }
 
-function formatPlatform(platform: "steam" | "xbox" | "playstation"): string {
-  return platform === "steam" ? "Steam" : platform === "xbox" ? "Xbox" : "PlayStation";
+function formatPlatform(platform: "steam" | "xbox"): string {
+  return platform === "steam" ? "Steam" : "Xbox";
 }

@@ -1835,35 +1835,7 @@ CREATE TABLE public.configuration_revisions (
     created_at_ms bigint NOT NULL
 );
 
-CREATE TABLE public.considered_replies (
-    id text NOT NULL,
-    suggestion_id text NOT NULL,
-    thread_id text,
-    guild_id text NOT NULL,
-    author_id text NOT NULL,
-    perspective text NOT NULL,
-    reasoning text NOT NULL,
-    improvement text,
-    state text NOT NULL,
-    flag_count bigint DEFAULT 0 NOT NULL,
-    webhook_message_id text,
-    queue_message_id text,
-    collapsed_at_ms bigint,
-    resolved_at_ms bigint,
-    resolved_by_user_id text,
-    resolution_reason text,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.considered_reply_flags (
-    reply_id text NOT NULL,
-    guild_id text NOT NULL,
-    member_id text NOT NULL,
-    active bigint DEFAULT 1 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
 CREATE TABLE public.discord_ban_appeal_configs (
     guild_id text NOT NULL,
@@ -2796,16 +2768,6 @@ CREATE TABLE public.pending_platform_links (
     created_at_ms bigint NOT NULL
 );
 
-CREATE TABLE public.pending_suggestion_submissions (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    author_id text NOT NULL,
-    title text NOT NULL,
-    answers_json text NOT NULL,
-    category text,
-    likely_duplicate_ids_json text NOT NULL,
-    expires_at_ms bigint NOT NULL
-);
 
 CREATE TABLE public.platform_link_configs (
     guild_id text NOT NULL,
@@ -3167,106 +3129,12 @@ CREATE TABLE public.steam_ban_lookup_cache (
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE TABLE public.suggestion_action_rate_limits (
-    guild_id text NOT NULL,
-    actor_user_id text NOT NULL,
-    action text NOT NULL,
-    window_start_ms bigint NOT NULL,
-    count bigint DEFAULT 1 NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.suggestion_digest_runs (
-    guild_id text NOT NULL,
-    period_key text NOT NULL,
-    status text NOT NULL,
-    delivered_message_id text,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.suggestion_revisions (
-    id text NOT NULL,
-    suggestion_id text NOT NULL,
-    guild_id text NOT NULL,
-    revision bigint NOT NULL,
-    title text NOT NULL,
-    answers_json text NOT NULL,
-    category text,
-    edited_by_user_id text NOT NULL,
-    created_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.suggestion_status_events (
-    id text NOT NULL,
-    suggestion_id text NOT NULL,
-    guild_id text NOT NULL,
-    from_status text NOT NULL,
-    to_status text NOT NULL,
-    actor_user_id text NOT NULL,
-    reason text,
-    created_at_ms bigint NOT NULL,
-    outcome_json text
-);
 
-CREATE TABLE public.suggestion_votes (
-    suggestion_id text NOT NULL,
-    guild_id text NOT NULL,
-    member_id text NOT NULL,
-    value text NOT NULL,
-    active bigint DEFAULT 1 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.suggestions (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    author_id text NOT NULL,
-    title text NOT NULL,
-    normalized_search_text text NOT NULL,
-    answers_json text NOT NULL,
-    category text,
-    status text NOT NULL,
-    revision bigint DEFAULT 1 NOT NULL,
-    thread_id text,
-    starter_message_id text,
-    projection_error text,
-    support_count bigint DEFAULT 0 NOT NULL,
-    oppose_count bigint DEFAULT 0 NOT NULL,
-    outcome_json text,
-    created_at_ms bigint NOT NULL,
-    edited_at_ms bigint,
-    updated_at_ms bigint NOT NULL
-);
 
-CREATE TABLE public.suggestions_configs (
-    guild_id text NOT NULL,
-    enabled bigint DEFAULT 0 NOT NULL,
-    forum_channel_id text,
-    panel_channel_id text,
-    panel_message_id text,
-    panel_title text NOT NULL,
-    panel_body text NOT NULL,
-    panel_button_text text NOT NULL,
-    prompts_json text NOT NULL,
-    categories_json text DEFAULT '[]'::text NOT NULL,
-    status_tag_ids_json text DEFAULT '{}'::text NOT NULL,
-    category_tag_ids_json text DEFAULT '{}'::text NOT NULL,
-    reply_webhook_id text,
-    reply_webhook_credential_id text,
-    mod_role_ids_json text DEFAULT '[]'::text NOT NULL,
-    mod_queue_channel_id text,
-    voter_role_id text,
-    minimum_tenure_days bigint DEFAULT 0 NOT NULL,
-    collapse_threshold bigint DEFAULT 3 NOT NULL,
-    submission_cooldown_seconds bigint DEFAULT 300 NOT NULL,
-    active_suggestion_limit bigint DEFAULT 3 NOT NULL,
-    digest_enabled bigint DEFAULT 0 NOT NULL,
-    digest_channel_id text,
-    digest_cadence_days bigint DEFAULT 7 NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
 
 CREATE TABLE public.ticket_claim_deliveries (
     guild_id text NOT NULL,
@@ -3929,11 +3797,7 @@ ALTER TABLE ONLY public.configuration_revision_heads
 ALTER TABLE ONLY public.configuration_revisions
     ADD CONSTRAINT configuration_revisions_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.considered_replies
-    ADD CONSTRAINT considered_replies_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.considered_reply_flags
-    ADD CONSTRAINT considered_reply_flags_pkey PRIMARY KEY (reply_id, member_id);
 
 ALTER TABLE ONLY public.discord_ban_appeal_configs
     ADD CONSTRAINT discord_ban_appeal_configs_pkey PRIMARY KEY (guild_id);
@@ -4184,8 +4048,6 @@ ALTER TABLE ONLY public.operational_incidents
 ALTER TABLE ONLY public.pending_platform_links
     ADD CONSTRAINT pending_platform_links_pkey PRIMARY KEY (state);
 
-ALTER TABLE ONLY public.pending_suggestion_submissions
-    ADD CONSTRAINT pending_suggestion_submissions_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.platform_link_configs
     ADD CONSTRAINT platform_link_configs_pkey PRIMARY KEY (guild_id, platform);
@@ -4301,26 +4163,12 @@ ALTER TABLE ONLY public.server_level_webhook_inbox
 ALTER TABLE ONLY public.steam_ban_lookup_cache
     ADD CONSTRAINT steam_ban_lookup_cache_pkey PRIMARY KEY (steam_id64);
 
-ALTER TABLE ONLY public.suggestion_action_rate_limits
-    ADD CONSTRAINT suggestion_action_rate_limits_pkey PRIMARY KEY (guild_id, actor_user_id, action, window_start_ms);
 
-ALTER TABLE ONLY public.suggestion_digest_runs
-    ADD CONSTRAINT suggestion_digest_runs_pkey PRIMARY KEY (guild_id, period_key);
 
-ALTER TABLE ONLY public.suggestion_revisions
-    ADD CONSTRAINT suggestion_revisions_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.suggestion_status_events
-    ADD CONSTRAINT suggestion_status_events_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.suggestion_votes
-    ADD CONSTRAINT suggestion_votes_pkey PRIMARY KEY (suggestion_id, member_id);
 
-ALTER TABLE ONLY public.suggestions_configs
-    ADD CONSTRAINT suggestions_configs_pkey PRIMARY KEY (guild_id);
 
-ALTER TABLE ONLY public.suggestions
-    ADD CONSTRAINT suggestions_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.ticket_claim_deliveries
     ADD CONSTRAINT ticket_claim_deliveries_pkey PRIMARY KEY (guild_id, channel_id, claimed_by_user_id, claimed_at_ms, phase);
@@ -4610,9 +4458,7 @@ CREATE INDEX configuration_revisions_previous_idx ON public.configuration_revisi
 
 CREATE INDEX configuration_revisions_restored_from_idx ON public.configuration_revisions USING btree (restored_from_revision_id);
 
-CREATE INDEX considered_replies_by_suggestion ON public.considered_replies USING btree (suggestion_id, created_at_ms);
 
-CREATE UNIQUE INDEX considered_replies_webhook_message_unique ON public.considered_replies USING btree (webhook_message_id);
 
 CREATE UNIQUE INDEX discord_ban_appeals_one_open ON public.discord_ban_appeals USING btree (guild_id, user_id) WHERE (status = ANY (ARRAY['pending'::text, 'unban_pending'::text]));
 
@@ -4808,19 +4654,12 @@ CREATE INDEX server_level_webhook_inbox_processing ON public.server_level_webhoo
 
 CREATE INDEX steam_ban_lookup_cache_expiry_idx ON public.steam_ban_lookup_cache USING btree (expires_at);
 
-CREATE INDEX suggestion_action_limits_expiry ON public.suggestion_action_rate_limits USING btree (updated_at_ms);
 
-CREATE UNIQUE INDEX suggestion_revisions_unique ON public.suggestion_revisions USING btree (suggestion_id, revision);
 
-CREATE INDEX suggestion_status_history ON public.suggestion_status_events USING btree (suggestion_id, created_at_ms);
 
-CREATE INDEX suggestion_votes_by_member ON public.suggestion_votes USING btree (guild_id, member_id, active);
 
-CREATE INDEX suggestions_by_author ON public.suggestions USING btree (guild_id, author_id, created_at_ms);
 
-CREATE INDEX suggestions_by_guild_status ON public.suggestions USING btree (guild_id, status, updated_at_ms);
 
-CREATE UNIQUE INDEX suggestions_thread_unique ON public.suggestions USING btree (thread_id);
 
 CREATE INDEX ticket_instances_by_opener_opened_at ON public.ticket_instances USING btree (guild_id, opener_user_id, opened_at_ms DESC);
 

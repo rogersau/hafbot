@@ -197,7 +197,7 @@ function configuredMarketplace(published = false): MarketplaceConfig {
 }
 
 function emptyPlatformLinks(): Partial<Record<PlatformLinkPlatform, PlatformLinkConfig | null>> {
-  return { steam: null, xbox: null, playstation: null };
+  return { steam: null, xbox: null };
 }
 
 function configuredPlatformLinks(published = false): ReturnType<typeof emptyPlatformLinks> {
@@ -222,7 +222,6 @@ function configuredPlatformLinks(published = false): ReturnType<typeof emptyPlat
       updatedAtMs: Date.now(),
     },
     xbox: null,
-    playstation: null,
   };
 }
 
@@ -421,7 +420,6 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
       "commerce",
       "lfg",
       "clans",
-      "suggestions",
       "marketplace",
       "events",
       "evidence-vault",
@@ -595,7 +593,6 @@ test("buildGuildOverviewCards exposes correct dashboard paths for click-through"
     "wardogs-community": "/admin/wardogs-community",
     webhooks: "/admin/webhooks",
     "ban-cases": "/admin/ban-cases",
-    suggestions: "/admin/suggestions",
     "guild-audit-log": "/admin/audit-log",
   };
 
@@ -604,14 +601,6 @@ test("buildGuildOverviewCards exposes correct dashboard paths for click-through"
     assert.ok(card, `expected ${id} card`);
     assert.equal(card.path, expectedPath, `${id} path`);
   }
-});
-
-test("buildGuildOverviewCards includes Suggestions now that it has a deployed route", () => {
-  const cards = buildGuildOverviewCards(buildInput({ tier: "premium" }));
-  assert.equal(
-    cards.some((card) => card.id === "suggestions"),
-    true,
-  );
 });
 
 test("buildGuildOverviewCards uses configured details when published message exists", () => {
@@ -770,7 +759,6 @@ const enabledFeatures = {
   playerCount: true,
   steamLink: true,
   xboxLink: true,
-  playstationLink: true,
   evidenceVault: true,
   imageRules: true,
   banCases: true,

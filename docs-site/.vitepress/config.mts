@@ -121,7 +121,6 @@ export default defineConfig({
           { text: "Player Link", link: "/features/player-link" },
           { text: "Member Verification", link: "/features/member-verification" },
           { text: "Clan Management", link: "/features/clan-management" },
-          { text: "Suggestions", link: "/features/suggestions" },
           { text: "Events", link: "/features/events" },
           { text: "Reputation", link: "/features/reputation" },
           { text: "Custom Replies and Schedules", link: "/features/automation" },

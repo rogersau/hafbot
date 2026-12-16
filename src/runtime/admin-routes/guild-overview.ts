@@ -35,7 +35,6 @@ import type {
 import type { RuntimeStores } from "../app-types";
 import type { ClanManagementConfig } from "../../clans";
 import type { FeatureReadiness, SetupRun } from "../../feature-setup";
-import type { SuggestionsConfig } from "../../suggestions";
 import { bindAdminContract } from "../admin-contract-route";
 import { getGuildOverview } from "../../contracts/admin/cross-cutting";
 import { toIncidentView, type OperationalIncident } from "../../operations/incidents";
@@ -72,7 +71,6 @@ export interface GuildOverviewSummaryInput {
   tickets: TicketPanelConfig[];
   lfg: LfgConfig | null;
   clans?: ClanManagementConfig | null;
-  suggestions?: SuggestionsConfig | null;
   clanSetupReadiness?: FeatureReadiness;
   marketplace: MarketplaceConfig | null;
   platformLinks: Partial<Record<PlatformLinkPlatform, PlatformLinkConfig | null>>;
@@ -119,7 +117,6 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "commerce",
   "lfg",
   "clans",
-  "suggestions",
   "marketplace",
   "events",
   "evidence-vault",
@@ -357,30 +354,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
         status: "configured",
         detail: clanReadinessDetail(readiness),
         readiness,
-      };
-    },
-  },
-  {
-    id: "suggestions",
-    label: "Suggestions",
-    path: "/admin/suggestions",
-    premiumGated: false,
-    summarize: (input) => {
-      const config = input.suggestions;
-      if (!config?.forumChannelId || !config.panelChannelId) {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      if (!config.panelMessageId) {
-        return {
-          status: "configured",
-          detail: "Panel needs publishing",
-          readiness: "needs_attention",
-        };
-      }
-      return {
-        status: "configured",
-        detail: config.enabled ? "Panel published" : "Ready but disabled",
-        readiness: config.enabled ? "enabled" : "ready_disabled",
       };
     },
   },
@@ -704,7 +677,6 @@ const RECOMMENDED_NEXT_STEP_DESCRIPTIONS: Record<string, string> = {
   "timed-roles": "Assign roles automatically for a fixed duration when members join or on demand.",
   lfg: "Set up a noticeboard channel so members can post looking-for-group requests.",
   clans: "Create the HAF-managed Clan category and configure the request review workflow.",
-  suggestions: "Publish a structured community Suggestions Panel and Forum workflow.",
   marketplace: "Set up a marketplace noticeboard so members can post and browse listings.",
   "managed-messages": "Draft and publish reusable Discord announcements.",
   events: "Create a scheduled community event with Discord-native signups.",
@@ -733,7 +705,6 @@ const RECOMMENDED_NEXT_STEP_PRIORITY = [
   "timed-roles",
   "lfg",
   "clans",
-  "suggestions",
   "marketplace",
   "managed-messages",
   "commerce",
@@ -871,11 +842,9 @@ export function createGuildOverviewAdminRoutes(
           ticketPanels,
           lfgConfig,
           clansConfig,
-          suggestionsConfig,
           marketplaceConfig,
           steamLinkConfig,
           xboxLinkConfig,
-          playstationLinkConfig,
           evidenceVaultConfig,
           imageRulesConfig,
           playerCountServers,
@@ -905,11 +874,9 @@ export function createGuildOverviewAdminRoutes(
           options.stores.tickets.listTicketPanelConfigs(guildId),
           options.stores.lfg.readLfgConfig(guildId),
           options.stores.clans?.readConfig(guildId) ?? Promise.resolve(null),
-          options.stores.suggestions?.readConfig(guildId) ?? Promise.resolve(null),
           options.stores.marketplace.readMarketplaceConfig(guildId),
           options.stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
           options.stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
-          options.stores.platformLink.readPlatformLinkConfig(guildId, "playstation"),
           options.stores.evidenceVault.readConfig(guildId),
           options.stores.imageRules.readConfig(guildId),
           options.stores.playerCount.listPlayerCountServers(guildId),
@@ -999,7 +966,6 @@ export function createGuildOverviewAdminRoutes(
           tickets: ticketPanels,
           lfg: lfgConfig,
           clans: clansConfig,
-          suggestions: suggestionsConfig,
           clanSetupReadiness: resolveClanSetupReadiness(
             clansConfig,
             activeClanSetupRun,
@@ -1009,7 +975,6 @@ export function createGuildOverviewAdminRoutes(
           platformLinks: {
             steam: steamLinkConfig,
             xbox: xboxLinkConfig,
-            playstation: playstationLinkConfig,
           },
           evidenceVault: evidenceVaultConfig,
           imageRules: imageRulesConfig,

@@ -174,7 +174,6 @@ export function createNodeApplicationContext(
   const messageTemplateStore = stores.messageTemplates;
   const guildServiceSuspensionStore = stores.guildServiceSuspensions;
   const featureSetupStore = stores.featureSetup;
-  const suggestionStore = stores.suggestions;
   const operationalIncidentStore = stores.operationalIncidents;
   const adminFeedbackStore = stores.adminFeedback;
   const oneTimeTokenStore = stores.oneTimeTokens;
@@ -379,7 +378,6 @@ export function createNodeApplicationContext(
       messageTemplates: messageTemplateStore,
       guildServiceSuspensions: guildServiceSuspensionStore,
       featureSetup: featureSetupStore,
-      suggestions: suggestionStore,
       operationalIncidents: operationalIncidentStore,
       adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,

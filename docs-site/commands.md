@@ -192,21 +192,6 @@ Steam IDs must be 17-digit SteamID64 values.
 | `/xboxlink unlink`      | Optional `user`; optional `xuid` when the member has multiple links |
 | `/xboxlink linkedcount` | None                                                                |
 
-### PlayStation
-
-| Command                        | Parameters                                                               |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `/playstationlink request`     | None                                                                     |
-| `/playstationlink panel`       | None                                                                     |
-| `/playstationlink setup`       | Optional linked role, log channel, panel text/style, and relink settings |
-| `/playstationlink whois`       | Optional `user` or `psn_id`                                              |
-| `/playstationlink manual-link` | `user`, `psn_id`                                                         |
-| `/playstationlink unlink`      | Optional `user`; optional `psn_id` when the member has multiple links    |
-| `/playstationlink linkedcount` | None                                                                     |
-| `/playstationlink syncroles`   | None                                                                     |
-
-PlayStation links use a self-reported PSN Online ID unless a staff member creates the link manually.
-
 ## Evidence Vault
 
 These actions require Guild Administrator, **Manage Guild**, or a configured Evidence Vault access role.

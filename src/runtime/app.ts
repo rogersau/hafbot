@@ -83,7 +83,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     managedMessageService,
     operationalIncidentService,
     clanService,
-    suggestionService,
   } = services;
   const gatewayService = services.gatewayService;
   const readCustomerAdminSession =
@@ -465,7 +464,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
           enabled: features.adminUi,
           authenticated: false,
           userProfile: null,
-          playstationLinkEnabled: features.playstationLink,
           workerVersion: options.workerVersion ?? "",
         },
         selfHostedSite: options.selfHostedSite,
@@ -570,9 +568,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
           }),
         );
         await runTask("Clan history retention purge", () => clanService.purgeExpiredHistory(100));
-      }
-      if (features.suggestions) {
-        await runTask("Suggestion Digest delivery", () => suggestionService.processDueDigests());
       }
       if (options.stores.configurationRevisions?.purgeExpired) {
         await runTask("Configuration revision retention purge", () =>

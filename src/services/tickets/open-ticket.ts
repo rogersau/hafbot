@@ -219,7 +219,6 @@ export async function openTicket(
         platformLinkedRoleIds: {
           steam: options.platformLinkConfigs?.steam?.linkedRoleId ?? null,
           xbox: options.platformLinkConfigs?.xbox?.linkedRoleId ?? null,
-          playstation: options.platformLinkConfigs?.playstation?.linkedRoleId ?? null,
         },
       },
     );

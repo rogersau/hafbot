@@ -17,7 +17,6 @@ export const restrictedRoleSources = [
   ["mention_protection_configs", "protected_admin_role_ids_json", true],
   ["clan_management_configs", "reviewer_role_ids_json", true],
   ["clan_management_configs", "staff_access_role_ids_json", true],
-  ["suggestions_configs", "mod_role_ids_json", true],
   ["member_verification_configs", "verified_role_id", false],
   ["platform_link_configs", "linked_role_id", false],
   ["reaction_limit_configs", "breach_role_id", false],

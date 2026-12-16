@@ -45,7 +45,6 @@ import type {
 import type { PlayerCountServer } from "../../types/player-count";
 import type { Clan, ClanManagementConfig, ClanRequest } from "../../clans";
 import type { FeatureSetupState, SetupResourceChoice } from "../../feature-setup";
-import type { ConsideredReply, Suggestion, SuggestionsConfig } from "../../suggestions";
 import type { CommerceOfferingDashboard } from "../../commerce/offering-service";
 import type { CommerceSalesPanel, CommerceSellerProfile } from "../../commerce/types";
 import type { CommerceSellerOffboarding } from "../../commerce/financial-operations";
@@ -92,17 +91,6 @@ export interface ClansLoaderData {
   clans: Clan[];
   setup: FeatureSetupState | null;
   recommendedSetupChoices: Record<string, SetupResourceChoice> | null;
-}
-
-export interface SuggestionsLoaderData {
-  guildId: string;
-  config: SuggestionsConfig;
-  suggestions: Suggestion[];
-  collapsedReplies: ConsideredReply[];
-  readiness: {
-    state: "not_configured" | "degraded" | "ready" | "ready_disabled";
-    checks: Record<string, boolean>;
-  };
 }
 
 export interface ManagedMessagesLoaderData {
@@ -210,7 +198,7 @@ export interface ServerLevelsLoaderData {
 
 export interface PlayerLinkLoaderData {
   guildId: string;
-  platform: "steam" | "xbox" | "playstation";
+  platform: "steam" | "xbox";
   config: PlatformLinkConfig | null;
   links: PlatformLink[];
 }
@@ -404,9 +392,6 @@ export async function loadBlocklistRoute(ctx: AdminLoaderContext) {
 export const loadLfgRoute = simpleRouteLoader<LfgLoaderData>("/admin/api/lfg");
 
 export const loadClansRoute = simpleRouteLoader<ClansLoaderData>("/admin/api/clans");
-
-export const loadSuggestionsRoute =
-  simpleRouteLoader<SuggestionsLoaderData>("/admin/api/suggestions");
 
 export const loadMarketplaceRoute =
   simpleRouteLoader<MarketplaceLoaderData>("/admin/api/marketplace");
@@ -768,13 +753,13 @@ function getWorkspaceId(ctx: AdminLoaderContext) {
   return new URLSearchParams(ctx.location?.searchStr ?? "").get("workspaceId")?.trim() ?? "";
 }
 
-function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" | "playstation" {
+function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" {
   const depsPlatform = (ctx.deps as { platform?: unknown } | undefined)?.platform;
-  if (depsPlatform === "xbox" || depsPlatform === "steam" || depsPlatform === "playstation") {
+  if (depsPlatform === "xbox" || depsPlatform === "steam") {
     return depsPlatform;
   }
   const searchPlatform = new URLSearchParams(ctx.location?.searchStr ?? "").get("platform");
-  return searchPlatform === "xbox" || searchPlatform === "playstation" ? searchPlatform : "steam";
+  return searchPlatform === "xbox" ? searchPlatform : "steam";
 }
 
 export const loadWardogsCommunityRoute = (ctx: AdminLoaderContext) =>

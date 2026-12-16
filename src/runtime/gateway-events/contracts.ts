@@ -20,7 +20,6 @@ import type {
   TicketStore,
   TimedRoleStore,
   WhiteLabelBotStore,
-  SuggestionStore,
   ServerLevelStore,
 } from "../contracts";
 import type { WebhookCredentialStore } from "../../security/webhook-credentials/store";
@@ -99,7 +98,6 @@ export interface GatewayEventStores {
   ticket: TicketStore;
   timedRole: TimedRoleStore;
   whiteLabel: WhiteLabelBotStore;
-  suggestion: SuggestionStore;
   serverLevel: ServerLevelStore;
   webhookCredential: WebhookCredentialStore;
 }

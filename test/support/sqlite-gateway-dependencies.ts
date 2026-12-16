@@ -27,7 +27,6 @@ import { createSqliteReactionLimitStore } from "./sqlite/runtime/sqlite-reaction
 import { createSqliteReactionRoleStore } from "./sqlite/runtime/sqlite-reaction-role-store";
 import { createSqliteTicketStore } from "./sqlite/runtime/sqlite-ticket-store";
 import { createSqliteTimedRoleStore } from "./sqlite/runtime/sqlite-timed-role-store";
-import { createSqliteSuggestionStore } from "./sqlite/runtime/sqlite-suggestion-store";
 import { createSqliteServerLevelStore } from "./sqlite/runtime/sqlite-server-level-store";
 import { createSqliteWebhookCredentialStore } from "./sqlite/security/webhook-credentials/sqlite-store";
 
@@ -63,7 +62,6 @@ export function sqliteGatewayDependencies(env: Env): GatewayEventDependencies {
       ticket: createSqliteTicketStore(hafDb),
       timedRole: createSqliteTimedRoleStore(hafDb),
       whiteLabel: whiteLabelStore!,
-      suggestion: createSqliteSuggestionStore(hafDb),
       serverLevel: createSqliteServerLevelStore(hafDb),
       webhookCredential: createSqliteWebhookCredentialStore(hafDb),
     },

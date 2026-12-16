@@ -35,7 +35,6 @@ import { createManagedMessageAdminRoutes } from "./managed-messages";
 import { createMessageTemplateAdminRoutes } from "./message-templates";
 import { createClanAdminRoutes } from "./clans";
 import { createFeatureResourceSetupAdminRoutes } from "./feature-resource-setup";
-import { createSuggestionsAdminRoutes } from "./suggestions";
 import { createOperationalIncidentAdminRoutes } from "./operations-incidents";
 import { createConfigurationRevisionAdminRoutes } from "./configuration-revisions";
 import { createAdminFeedbackRoute } from "./feedback";
@@ -133,7 +132,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
     messageTemplateService,
     clanService,
     clanFeatureSetupService,
-    suggestionService,
     operationalIncidentService,
   } = options.services;
   const userProfileRoutes = options.readCustomerAdminSession
@@ -222,15 +220,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       stores: options.stores,
       service: clanService,
       setupService: clanFeatureSetupService,
-      readCustomerAdminSession: options.readCustomerAdminSession,
-    }),
-    ...createSuggestionsAdminRoutes({
-      stores: options.stores,
-      service: suggestionService,
-      token: options.discordBotToken,
-      botUserId: options.discordBotUserId,
-      guildResources: routeOptions.guildResources,
-      webhookCredentialService: options.webhookCredentialService,
       readCustomerAdminSession: options.readCustomerAdminSession,
     }),
     ...(managedMessageService

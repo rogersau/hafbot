@@ -10,7 +10,7 @@ import {
 } from "./dashboard-urls";
 
 export type ReactionRulesTab = "blocklist" | "limits";
-export type PlayerLinkPlatform = "steam" | "xbox" | "playstation";
+export type PlayerLinkPlatform = "steam" | "xbox";
 export type TicketsTab = "setup" | "panel" | "types" | "rules" | "history" | "closed";
 export type CommerceTab = "offerings" | "storefront" | "support" | "seller" | "safety";
 
@@ -154,7 +154,7 @@ export function buildPlayerLinkPlatformHref(href: string, platform: PlayerLinkPl
 
 export function getPlayerLinkPlatformFromSearch(search: string): PlayerLinkPlatform {
   const platform = new URLSearchParams(search).get("platform");
-  return platform === "xbox" || platform === "playstation" ? platform : "steam";
+  return platform === "xbox" ? platform : "steam";
 }
 
 function setSearchParam(pathname: string, search: string, key: string, value: string) {

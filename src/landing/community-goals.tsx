@@ -21,13 +21,11 @@ const goals = [
   },
   {
     title: "Help members participate",
-    description:
-      "Let players squad up, trade, join events, and vote on suggestions. Everyone can see what the mods decide.",
+    description: "Let players squad up, trade, and join events together.",
     features: [
       ["Looking for Group", "features/lfg"],
       ["Marketplace", "features/marketplace"],
       ["Events", "features/events"],
-      ["Suggestions", "features/suggestions"],
       ["Levels (Beta)", "features/server-levels"],
     ],
   },
@@ -36,7 +34,7 @@ const goals = [
     description:
       "Link player accounts, pull live player counts, fire webhooks, and hook up supported game servers like DayZ.",
     features: [
-      ["Player Link (Steam, Xbox & PS)", "features/player-link"],
+      ["Player Link (Steam & Xbox)", "features/player-link"],
       ["Live Player Counts", "features/player-count"],
       ["Webhooks", "features/webhook-proxy"],
       ["Game Server Integrations", "#game-server-integrations"],

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { adminOperationErrors, defineAdminOperation } from "./core";
 
-const platforms = ["steam", "xbox", "playstation"] as const;
+const platforms = ["steam", "xbox"] as const;
 const platformSchema = z.enum(platforms);
 const optionalWorkspaceId = z.string().optional();
 const playerLinkQuerySchema = z.object({

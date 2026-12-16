@@ -466,10 +466,7 @@ function reportLinkOutcome(
         action: "player_link_completed",
         status,
         ...(reasonCode ? { reasonCode } : {}),
-        provider:
-          link.platform === "steam" || link.platform === "xbox" || link.platform === "playstation"
-            ? link.platform
-            : "other",
+        provider: link.platform === "steam" || link.platform === "xbox" ? link.platform : "other",
       }),
     )
     .catch(() => undefined);
@@ -497,17 +494,6 @@ function getPlatformMetadata(platform: PlatformLinkPlatform): {
         "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Xbox_Logo.svg/512px-Xbox_Logo.svg.png",
       color: 0x107c10,
       profileUrl: (platformId) => `https://account.xbox.com/profile?gamertag=${platformId}`,
-    };
-  }
-
-  if (platform === "playstation") {
-    return {
-      displayName: "PlayStation",
-      idLabel: "PSN Online ID",
-      iconUrl:
-        "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Playstation_logo_colour.svg/512px-Playstation_logo_colour.svg.png",
-      color: 0x003791,
-      profileUrl: (platformId) => `https://psnprofiles.com/${platformId}`,
     };
   }
 

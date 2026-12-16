@@ -15,11 +15,10 @@ Help staff connect a Discord member to a game account, handle a player report pr
 
 [Player Link](/features/player-link) connects a Discord member to a game-platform identity that staff can look up during a report, appeal or dispute.
 
-| Platform    | Link method                     | Important limit                                                           |
-| ----------- | ------------------------------- | ------------------------------------------------------------------------- |
-| Steam       | Steam sign-in through OpenID    | Identifies the authenticated Steam account; it is not an anti-cheat check |
-| Xbox        | Microsoft/Xbox sign-in flow     | Identifies the account returned by that flow                              |
-| PlayStation | Member supplies a PSN Online ID | Self-reported; HAF does not verify control of the PSN account             |
+| Platform | Link method                  | Important limit                                                           |
+| -------- | ---------------------------- | ------------------------------------------------------------------------- |
+| Steam    | Steam sign-in through OpenID | Identifies the authenticated Steam account; it is not an anti-cheat check |
+| Xbox     | Microsoft/Xbox sign-in flow  | Identifies the account returned by that flow                              |
 
 Manual staff links are administrative records, not proof that the member completed platform sign-in. Free supports up to **100 links combined across supported platforms**, not 100 per platform.
 
@@ -53,7 +52,7 @@ This is not generic Discord chat XP or a guarantee of increased player numbers. 
 
 This guide covers Discord community administration. It does not set up a killfeed, remote game-server administration, in-game ban synchronisation or anti-cheat detection. Keep existing specialist tools for those requirements unless you have separately verified a supported HAF integration for your exact setup.
 
-Account linking is not a guarantee that a player is trustworthy. PlayStation IDs and manual links have the assurance limits described above.
+Account linking is not a guarantee that a player is trustworthy. Manual links have the assurance limits described above.
 
 ## Start small; upgrade for a specific need
 

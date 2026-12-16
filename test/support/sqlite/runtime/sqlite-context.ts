@@ -42,7 +42,6 @@ import { createSqlitePublicManagedMediaStore } from "./sqlite-public-managed-med
 import { createSqliteMessageTemplateStore } from "./sqlite-message-template-store";
 import { createSqliteGuildServiceSuspensionStore } from "./sqlite-guild-service-suspension-store";
 import { createSqliteFeatureSetupStore } from "./sqlite-feature-setup-store";
-import { createSqliteSuggestionStore } from "./sqlite-suggestion-store";
 import { createSqliteOperationalIncidentStore } from "./sqlite-operational-incident-store";
 import { createSqliteAdminFeedbackStore } from "./sqlite-admin-feedback-store";
 import { createSqliteOneTimeTokenStore } from "./sqlite-one-time-token-store";
@@ -324,7 +323,6 @@ export function createSqliteContext(
   const guildServiceSuspensionStore =
     stores.guildServiceSuspensions ?? createSqliteGuildServiceSuspensionStore(hafDb);
   const featureSetupStore = stores.featureSetup ?? createSqliteFeatureSetupStore(hafDb);
-  const suggestionStore = stores.suggestions ?? createSqliteSuggestionStore(hafDb);
   const operationalIncidentStore =
     stores.operationalIncidents ?? createSqliteOperationalIncidentStore(hafDb);
   const adminFeedbackStore = stores.adminFeedback ?? createSqliteAdminFeedbackStore(hafDb);
@@ -652,7 +650,6 @@ export function createSqliteContext(
       messageTemplates: messageTemplateStore,
       guildServiceSuspensions: guildServiceSuspensionStore,
       featureSetup: featureSetupStore,
-      suggestions: suggestionStore,
       operationalIncidents: operationalIncidentStore,
       adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,

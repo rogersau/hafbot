@@ -290,7 +290,6 @@ const runtimeRoutes = createAdminRoutes({
     clans: configuredDependency,
     reactionRoles: configuredDependency,
     serverLevels: configuredDependency,
-    suggestions: configuredDependency,
   },
   services: {
     managedMessageService: configuredDependency,

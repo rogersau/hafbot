@@ -14,7 +14,6 @@ const UNMODELLED_READ_TABLES = new Set([
   "product_analytics_preferences",
   "reaction_limit_configs",
   "server_level_configs",
-  "suggestions",
   "white_label_bots",
 ]);
 

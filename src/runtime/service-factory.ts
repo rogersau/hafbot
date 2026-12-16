@@ -64,8 +64,6 @@ import {
 } from "../services/ban-case-service";
 import { ClanService } from "../services/clan-service";
 import { ClanFeatureSetupService } from "../services/clan-feature-setup";
-import { SuggestionService } from "../services/suggestion-service";
-import { createDiscordSuggestionProjection } from "../discord/suggestions";
 import { OperationalIncidentService } from "../operations/incidents";
 import { FeatureSetupRunner } from "../services/feature-setup-runner";
 import {
@@ -93,13 +91,11 @@ import {
   postMessageAuditEvent,
   postClanAuditEvent,
   postPlayerCountAuditEvent,
-  postSuggestionAuditEvent,
 } from "../services/guild-audit-log-service";
 
 import type { EvidenceVaultBlobStore, RuntimeStores } from "./app-types";
 import type { EvidenceMediaCapability } from "../security/evidence-media-capability";
 import type { WebhookCredentialService } from "../security/webhook-credentials/store";
-import { parseDiscordWebhookCredential } from "../security/webhook-credentials";
 import { createGuildBrandingResolver } from "./guild-branding";
 import { createJsonCache } from "./discord-json-cache";
 import {
@@ -149,7 +145,6 @@ export interface ServiceFactory {
   messageTemplateService?: MessageTemplateService;
   clanService?: ClanService;
   clanFeatureSetupService?: ClanFeatureSetupService;
-  suggestionService: SuggestionService;
   operationalIncidentService: OperationalIncidentService;
   ticketPanelService: ReturnType<typeof createTicketPanelService>;
   ticketLifecycle: ReturnType<typeof createTicketLifecycle>;
@@ -396,34 +391,8 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
             postClanAuditEvent(event, options.stores.guildAuditLog, options.discordBotToken),
         )
       : undefined;
-  let suggestionService: SuggestionService;
   const operationalIncidentService = new OperationalIncidentService(
     options.stores.operationalIncidents,
-  );
-  suggestionService = new SuggestionService(
-    options.stores.suggestions,
-    createDiscordSuggestionProjection({
-      token: options.discordBotToken,
-      componentIdSigner: options.componentIdSigner,
-      guildResources,
-      readConfig: (guildId) => suggestionService.getConfig(guildId),
-      resolveReplyWebhook: async (guildId, credentialId) => {
-        if (!options.webhookCredentialService) {
-          throw new Error("Webhook credential encryption is unavailable.");
-        }
-        const revealed = await options.webhookCredentialService.resolve(credentialId, {
-          kind: "suggestion_reply",
-          guildId,
-          publicId: "reply-webhook",
-        });
-        const parsed = await parseDiscordWebhookCredential(revealed.url);
-        return { id: parsed.webhookId, token: parsed.token };
-      },
-    }),
-    Date.now,
-    () => crypto.randomUUID(),
-    (event) =>
-      postSuggestionAuditEvent(event, options.stores.guildAuditLog, options.discordBotToken),
   );
   const eventTeamDeliveryService = new EventTeamDeliveryService({
     store: options.stores.events,
@@ -443,7 +412,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
 
   return {
     serverLevelProcessor: serverLevelLinkProcessor ?? undefined,
-    suggestionService,
     operationalIncidentService,
     eventTeamDeliveryService,
     clanService,
@@ -623,7 +591,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       identityAdapters: {
         steam: createSteamIdentityAdapter({ steamWebApiKey: options.steamWebApiKey }),
         xbox: createPlatformIdentityAdapter("xbox"),
-        playstation: createPlatformIdentityAdapter("playstation"),
       },
       productAnalytics: options.productAnalytics,
       waitUntil: options.waitUntil,

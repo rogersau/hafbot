@@ -131,21 +131,6 @@ export type CommandInvocation =
   | { commandName: "xboxlink"; subcommandName: "unlink"; userId: string | null }
   | { commandName: "xboxlink"; subcommandName: "linkedcount" }
   | { commandName: "xboxlink"; subcommandName: "request" }
-  | { commandName: "playstationlink"; subcommandName: "setup" | "panel" | "request" | "syncroles" }
-  | {
-      commandName: "playstationlink";
-      subcommandName: "whois";
-      userId: string | null;
-      psnId: string | null;
-    }
-  | {
-      commandName: "playstationlink";
-      subcommandName: "manual-link";
-      userId: string;
-      psnId: string;
-    }
-  | { commandName: "playstationlink"; subcommandName: "unlink"; userId: string | null }
-  | { commandName: "playstationlink"; subcommandName: "linkedcount" }
   | { commandName: "serverlevel"; subcommandName: "profile"; userId: string | null }
   | { commandName: "serverlevel"; subcommandName: "leaderboard" }
   | {
@@ -523,48 +508,6 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
     }
     if (sub.name === "request") {
       return { commandName: "xboxlink", subcommandName: "request" };
-    }
-    return null;
-  }
-
-  if (data.name === "playstationlink") {
-    const subOptions = Array.isArray(sub.options) ? sub.options : [];
-    if (
-      sub.name === "setup" ||
-      sub.name === "panel" ||
-      sub.name === "request" ||
-      sub.name === "syncroles"
-    ) {
-      return { commandName: "playstationlink", subcommandName: sub.name } as CommandInvocation;
-    }
-    if (sub.name === "whois") {
-      return {
-        commandName: "playstationlink",
-        subcommandName: "whois",
-        userId: getStringOptionValue(subOptions, "user"),
-        psnId: getStringOptionValue(subOptions, "psn_id"),
-      };
-    }
-    if (sub.name === "manual-link") {
-      const userId = getStringOptionValue(subOptions, "user");
-      const psnId = getStringOptionValue(subOptions, "psn_id");
-      if (!userId || !psnId) return null;
-      return {
-        commandName: "playstationlink",
-        subcommandName: "manual-link",
-        userId,
-        psnId,
-      };
-    }
-    if (sub.name === "unlink") {
-      return {
-        commandName: "playstationlink",
-        subcommandName: "unlink",
-        userId: getStringOptionValue(subOptions, "user"),
-      };
-    }
-    if (sub.name === "linkedcount") {
-      return { commandName: "playstationlink", subcommandName: "linkedcount" };
     }
     return null;
   }

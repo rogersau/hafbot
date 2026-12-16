@@ -6,7 +6,6 @@ export type PlaintextWebhookUrl = string & { readonly __plaintextWebhookUrl: uni
 export type WebhookCredentialOwner =
   | { kind: "proxy_destination"; guildId: string; publicId: string; destinationId: string }
   | { kind: "ban_lookup_notification"; guildId: string; publicId: string }
-  | { kind: "suggestion_reply"; guildId: string; publicId: string }
   | { kind: "server_levels_webhook"; guildId: string; publicId: string }
   | { kind: "server_levels_data_api"; guildId: string; publicId: string };
 

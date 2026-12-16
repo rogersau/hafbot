@@ -403,7 +403,6 @@ test("ticket-panel storage allows publication and queued grant/removal after a r
     DISCORD_PUBLIC_KEY: "test-public-key",
     GATEWAY_SESSION_DO: {} as Env["GATEWAY_SESSION_DO"],
     GATEWAY_EVENT_QUEUE: { send: async () => {}, sendBatch: async () => {} },
-    DISABLE_SUGGESTIONS: "true",
     DISABLE_BLOCKLIST: "true",
   } satisfies Env;
   const service = new ReactionRoleService(

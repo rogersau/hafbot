@@ -1731,10 +1731,9 @@ async function deferTicketRecovery(
 }
 
 async function readTicketLinkPlatformConfigs(stores: RuntimeStores, guildId: string) {
-  const [steam, xbox, playstation] = await Promise.all([
+  const [steam, xbox] = await Promise.all([
     stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
     stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
-    stores.platformLink.readPlatformLinkConfig(guildId, "playstation"),
   ]);
 
   return {
@@ -1750,13 +1749,6 @@ async function readTicketLinkPlatformConfigs(stores: RuntimeStores, guildId: str
           linkedRoleId: xbox.linkedRoleId,
           panelButtonLabel: xbox.panelButtonLabel,
           panelButtonStyle: xbox.panelButtonStyle,
-        }
-      : null,
-    playstation: playstation
-      ? {
-          linkedRoleId: playstation.linkedRoleId,
-          panelButtonLabel: playstation.panelButtonLabel,
-          panelButtonStyle: playstation.panelButtonStyle,
         }
       : null,
   };

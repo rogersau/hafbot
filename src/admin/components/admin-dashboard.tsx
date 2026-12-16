@@ -171,7 +171,6 @@ function AdminDashboardContent({ admin, guildRouteId, location, children }: Dash
     onSelectedGuildChange: handleSelectedGuildChange,
     refreshGuildDirectory,
     onRefresh: handleRefresh,
-    playstationLinkEnabled: admin.playstationLinkEnabled ?? true,
     workerVersion: admin.workerVersion,
     entitlement,
     userProfile: {

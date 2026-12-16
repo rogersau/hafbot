@@ -67,7 +67,6 @@ export function AdminRouteShell({ children }: { children: ReactNode }) {
       buildNavigationHref={(path) =>
         buildAdminDashboardHref(path, context.selectedWorkspaceId, selectedGuildId)
       }
-      playstationLinkEnabled={context.playstationLinkEnabled}
       selectedGuildTier={context.entitlement?.tier ?? null}
       userProfile={context.userProfile}
       userPreferences={context.userPreferences}

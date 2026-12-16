@@ -50,25 +50,22 @@ test("credential service encrypts, masks, reveals repeatedly, and enforces owner
     /not found/i,
   );
 
-  const suggestionOwner: WebhookCredentialOwner = {
-    kind: "suggestion_reply",
+  const banLookupOwner: WebhookCredentialOwner = {
+    kind: "ban_lookup_notification",
     guildId: "guild-1",
-    publicId: "reply-webhook",
+    publicId: "ban-lookup",
   };
-  const suggestion = await service.replace(
-    suggestionOwner,
-    "https://discord.com/api/webhooks/987654321098/suggestion_token",
+  const banLookup = await service.replace(
+    banLookupOwner,
+    "https://discord.com/api/webhooks/987654321098/lookup_token",
     "00000000-0000-4000-8000-000000000002",
     11,
   );
   assert.equal(
-    (await service.resolve(suggestion.credentialId, suggestionOwner)).url,
-    "https://discord.com/api/webhooks/987654321098/suggestion_token",
+    (await service.resolve(banLookup.credentialId, banLookupOwner)).url,
+    "https://discord.com/api/webhooks/987654321098/lookup_token",
   );
-  assert.equal(
-    JSON.stringify(records.get(suggestion.credentialId)).includes("suggestion_token"),
-    false,
-  );
+  assert.equal(JSON.stringify(records.get(banLookup.credentialId)).includes("lookup_token"), false);
 });
 
 function sameOwner(left: WebhookCredentialOwner, right: WebhookCredentialOwner): boolean {

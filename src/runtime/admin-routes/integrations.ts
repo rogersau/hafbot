@@ -50,7 +50,7 @@ import {
 
 const playerLinkConfigBodySchema = z.object({
   guildId: z.string().min(1, "Missing guildId"),
-  platform: z.enum(["steam", "xbox", "playstation"]),
+  platform: z.enum(["steam", "xbox"]),
   linkedRoleId: z.string().nullable().optional(),
   logChannelId: z.string().nullable().optional(),
   gameAppIds: z.array(z.string().regex(/^\d+$/, "Invalid gameAppIds entry")).optional(),
@@ -86,13 +86,13 @@ const playerLinkConfigBodySchema = z.object({
 
 const playerLinkPublishBodySchema = z.object({
   guildId: z.string().min(1, "Missing guildId"),
-  platform: z.enum(["steam", "xbox", "playstation"]),
+  platform: z.enum(["steam", "xbox"]),
   panelChannelId: z.string().min(1, "Missing panelChannelId"),
 });
 
 const playerLinkSyncRolesBodySchema = z.object({
   guildId: z.string().min(1, "Missing guildId"),
-  platform: z.enum(["steam", "xbox", "playstation"]),
+  platform: z.enum(["steam", "xbox"]),
 });
 
 export interface IntegrationsAdminRoutesOptions {
@@ -159,9 +159,7 @@ async function savePlayerLinkConfig(
     panelButtonLabel: body.panelButtonLabel,
     panelButtonStyle: body.panelButtonStyle,
     panelColor:
-      body.panelColor ??
-      existing?.panelColor ??
-      (body.platform === "xbox" ? 0x107c10 : body.platform === "playstation" ? 0x003791 : 0x5865f2),
+      body.panelColor ?? existing?.panelColor ?? (body.platform === "xbox" ? 0x107c10 : 0x5865f2),
     allowRelink: body.allowRelink,
     allowMultipleLinks: body.allowMultipleLinks ?? false,
     requireRelinkOnRejoin: body.requireRelinkOnRejoin ?? existing?.requireRelinkOnRejoin ?? false,
@@ -199,13 +197,7 @@ async function publishPlayerLinkPanel(
       {
         title: config.panelTitle,
         description: config.panelDescription,
-        color:
-          config.panelColor ??
-          (body.platform === "playstation"
-            ? 0x003791
-            : body.platform === "xbox"
-              ? 0x107c10
-              : 0x5865f2),
+        color: config.panelColor ?? (body.platform === "xbox" ? 0x107c10 : 0x5865f2),
       },
     ],
     components: [
@@ -991,7 +983,7 @@ export function createIntegrationsAdminRoutes(
       errors: adminErrorEnvelopeSchema,
       handler: async ({ query }) => {
         const guildId = requireGuildQueryId(query);
-        const platform = (query.platform ?? "steam") as "steam" | "xbox" | "playstation";
+        const platform = (query.platform ?? "steam") as "steam" | "xbox";
         const [config, links] = await Promise.all([
           options.stores.platformLink.readPlatformLinkConfig(guildId, platform),
           options.stores.platformLink.listPlatformLinks(guildId, platform),

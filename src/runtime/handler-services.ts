@@ -25,7 +25,4 @@ export type ApplicationCommandServices = Pick<
  * Constructed services read by Discord interaction dispatch.
  */
 export type InteractionServices = ApplicationCommandServices &
-  Pick<
-    ServiceFactory,
-    "banCaseService" | "suggestionService" | "lfgService" | "marketplaceService"
-  >;
+  Pick<ServiceFactory, "banCaseService" | "lfgService" | "marketplaceService">;

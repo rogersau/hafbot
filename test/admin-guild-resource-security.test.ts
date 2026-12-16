@@ -11,9 +11,7 @@ import { createDefaultMarketplaceConfig } from "../src/marketplace-config";
 import { EventsService } from "../src/services/events-service";
 import { createMemberVerificationService } from "../src/services/member-verification-service";
 import { createTicketPanelService } from "../src/services/tickets/ticket-panel";
-import { SuggestionService } from "../src/services/suggestion-service";
 import { TimedRoleService } from "../src/services/timed-role-service";
-import { defaultSuggestionsConfig } from "../src/suggestions";
 import { LfgService } from "../src/services/lfg-service";
 import { MarketplaceService } from "../src/services/marketplace-service";
 import {
@@ -319,87 +317,6 @@ function createEventDiscordCounter() {
     calls: () => calls,
   };
 }
-
-test("Suggestions config rejects foreign Guild resources with generic HTTP 400", async () => {
-  const fixture = createProductionRuntimeStores();
-  try {
-    const service = new SuggestionService(fixture.stores.suggestions!);
-    const handler = createAdminApiHandler({
-      adminAccess: allowAllAdminAccess,
-      stores: fixture.stores,
-      discordBotToken: "token",
-      guildResources: createValidator(),
-      services: { suggestionService: service },
-    });
-    const config = {
-      ...defaultSuggestionsConfig("guild-1", 1),
-      enabled: true,
-      forumChannelId: "foreign-forum",
-      panelChannelId: "own-text",
-      prompts: [{ id: "change", label: "What should change?", required: true }],
-    };
-
-    const response = await handler(
-      new Request("https://example.com/admin/api/suggestions/config", {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(config),
-      }),
-      new URL("https://example.com/admin/api/suggestions/config"),
-    );
-
-    assert.equal(response?.status, 400);
-    const body = (await response!.json()) as { error: string };
-    assert.equal(body.error, "Invalid Discord resource.");
-    assert.equal(body.error.includes("foreign-forum"), false);
-    assert.equal(await fixture.stores.suggestions!.readConfig("guild-1"), null);
-  } finally {
-    fixture.close();
-  }
-});
-
-test("Suggestions publish revalidates persisted resources before Discord", async () => {
-  const fixture = createProductionRuntimeStores();
-  let discordCalls = 0;
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => {
-    discordCalls += 1;
-    return new Response("{}", { status: 200 });
-  };
-  try {
-    const config = {
-      ...defaultSuggestionsConfig("guild-1", 1),
-      enabled: true,
-      forumChannelId: "own-forum",
-      panelChannelId: "foreign-text",
-    };
-    await fixture.stores.suggestions!.upsertConfig(config);
-    const service = new SuggestionService(fixture.stores.suggestions!);
-    const handler = createAdminApiHandler({
-      adminAccess: allowAllAdminAccess,
-      stores: fixture.stores,
-      discordBotToken: "token",
-      guildResources: createValidator(),
-      services: { suggestionService: service },
-    });
-
-    const response = await handler(
-      new Request("https://example.com/admin/api/suggestions/panel/publish", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ guildId: "guild-1" }),
-      }),
-      new URL("https://example.com/admin/api/suggestions/panel/publish"),
-    );
-
-    assert.equal(response?.status, 400);
-    assert.equal(discordCalls, 0);
-    assert.deepEqual(await fixture.stores.suggestions!.readConfig("guild-1"), config);
-  } finally {
-    globalThis.fetch = originalFetch;
-    fixture.close();
-  }
-});
 
 test("Member Verification config rejects a foreign role before persistence", async () => {
   const fixture = createProductionRuntimeStores();

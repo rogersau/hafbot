@@ -512,16 +512,14 @@ async function readConfiguredTicketLinkPlatforms(
   options: AdminRoutesOptions,
   guildId: string,
 ): Promise<TicketLinkPlatform[]> {
-  const [steam, xbox, playstation] = await Promise.all([
+  const [steam, xbox] = await Promise.all([
     options.stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
     options.stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
-    options.stores.platformLink.readPlatformLinkConfig(guildId, "playstation"),
   ]);
 
   return [
     ...(steam?.linkedRoleId ? ["steam" as const] : []),
     ...(xbox?.linkedRoleId ? ["xbox" as const] : []),
-    ...(playstation?.linkedRoleId ? ["playstation" as const] : []),
   ];
 }
 

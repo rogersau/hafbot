@@ -24,7 +24,6 @@ import { createSqlitePlatformLinkStore } from "./sqlite/runtime/sqlite-platform-
 import { createSqlitePlayerCountStore } from "./sqlite/runtime/sqlite-player-count-store";
 import { createSqliteReactionLimitStore } from "./sqlite/runtime/sqlite-reaction-limit-store";
 import { createSqliteReactionRoleStore } from "./sqlite/runtime/sqlite-reaction-role-store";
-import { createSqliteSuggestionStore } from "./sqlite/runtime/sqlite-suggestion-store";
 import { createSqliteAdminFeedbackStore } from "./sqlite/runtime/sqlite-admin-feedback-store";
 import { createSqliteOperationalIncidentStore } from "./sqlite/runtime/sqlite-operational-incident-store";
 import { createSqliteTicketStore } from "./sqlite/runtime/sqlite-ticket-store";
@@ -89,7 +88,6 @@ export function createProductionRuntimeStores(
     messageTemplates: createSqliteMessageTemplateStore(d1),
     guildServiceSuspensions: createSqliteGuildServiceSuspensionStore(d1),
     featureSetup: createSqliteFeatureSetupStore(d1),
-    suggestions: createSqliteSuggestionStore(d1),
     operationalIncidents: createSqliteOperationalIncidentStore(d1),
     adminFeedback: createSqliteAdminFeedbackStore(d1),
     oneTimeTokens: createSqliteOneTimeTokenStore(d1),

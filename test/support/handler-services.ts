@@ -43,7 +43,6 @@ export function interactionServices(
   return {
     ...applicationCommandServices(),
     banCaseService: undeclaredService("banCaseService"),
-    suggestionService: undeclaredService("suggestionService"),
     lfgService: undeclaredService("lfgService"),
     marketplaceService: undeclaredService("marketplaceService"),
     ...overrides,

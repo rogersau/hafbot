@@ -30,7 +30,6 @@
       "route.reputation": { "gzipBytes": 33000 },
       "route.serverLevels": { "gzipBytes": 40000 },
       "route.platformLink": { "gzipBytes": 51000 },
-      "route.suggestions": { "gzipBytes": 40000 },
       "route.tickets": { "gzipBytes": 67000 },
       "route.timedRoles": { "gzipBytes": 43000 },
       "route.troubleshooting": { "gzipBytes": 23000 },

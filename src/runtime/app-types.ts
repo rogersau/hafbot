@@ -32,7 +32,6 @@ import type {
   TicketTranscriptBlobStore,
   GuildServiceSuspensionStore,
   FeatureSetupStore,
-  SuggestionStore,
   OperationalIncidentStore,
   AdminFeedbackStore,
   OneTimeTokenStore,
@@ -134,7 +133,6 @@ export interface RuntimeStores {
   messageTemplates?: MessageTemplateStore;
   guildServiceSuspensions?: GuildServiceSuspensionStore;
   featureSetup?: FeatureSetupStore;
-  suggestions: SuggestionStore;
   operationalIncidents: OperationalIncidentStore;
   adminFeedback?: AdminFeedbackStore;
   oneTimeTokens: OneTimeTokenStore;

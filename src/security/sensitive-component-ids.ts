@@ -40,20 +40,6 @@ export function sensitiveComponentPurpose(customId: string): ComponentIdPurpose 
           : null;
   }
   if (customId.startsWith("clan:review-reason:")) return "clan-review-reason";
-  if (customId.startsWith("suggestions:reply-resolution:")) {
-    const action = customId.split(":")[2];
-    return action === "keep"
-      ? "suggestion-reply-keep"
-      : action === "restore"
-        ? "suggestion-reply-restore"
-        : action === "delete"
-          ? "suggestion-reply-delete"
-          : null;
-  }
-  if (customId.startsWith("suggestions:reply-delete-submit:")) {
-    return "suggestion-reply-delete-submit";
-  }
-  if (customId.startsWith("suggestions:author-status:")) return "suggestion-author-status";
   if (customId.startsWith("ticket:claim:")) return "ticket-claim";
   if (customId.startsWith("ticket:close:")) return "ticket-close";
   if (customId.startsWith("ticket:close-request:")) return "ticket-close-request";

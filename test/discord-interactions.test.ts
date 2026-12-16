@@ -1205,17 +1205,10 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
     ALL_SLASH_COMMAND_DEFINITIONS.some((command) => command.name === "xboxlink"),
     "Xbox link command should be registered",
   );
-  assert.ok(
-    ALL_SLASH_COMMAND_DEFINITIONS.some((command) => command.name === "playstationlink"),
-    "PlayStation link command should be registered",
-  );
   assert.deepEqual(
     ALL_SLASH_COMMAND_DEFINITIONS.filter(
       (command) =>
-        command.name !== "steamlink" &&
-        command.name !== "xboxlink" &&
-        command.name !== "playstationlink" &&
-        command.name !== "event",
+        command.name !== "steamlink" && command.name !== "xboxlink" && command.name !== "event",
     ).sort((a, b) => a.name.localeCompare(b.name)),
     [...expected].sort((a, b) => a.name.localeCompare(b.name)),
   );
@@ -1382,12 +1375,6 @@ test("extractCommandInvocation parses platform link request subcommands", () => 
       data: { name: "xboxlink", options: [{ name: "request", type: 1 }] },
     } as any),
     { commandName: "xboxlink", subcommandName: "request" },
-  );
-  assert.deepEqual(
-    extractCommandInvocation({
-      data: { name: "playstationlink", options: [{ name: "request", type: 1 }] },
-    } as any),
-    { commandName: "playstationlink", subcommandName: "request" },
   );
 });
 

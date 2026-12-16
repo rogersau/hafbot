@@ -1535,13 +1535,13 @@ test("processGatewayEventQueueMessages skips missing linked roles without blocki
     createPlatformLinkConfig({ platform: "xbox", linkedRoleId: "role-missing" }),
   );
   await platformLinkStore.upsertPlatformLinkConfig(
-    createPlatformLinkConfig({ platform: "playstation", linkedRoleId: "role-playstation" }),
+    createPlatformLinkConfig({ platform: "steam", linkedRoleId: "role-steam" }),
   );
   await platformLinkStore.upsertPlatformLink(
     createPlatformLink({ platform: "xbox", platformId: "xbox-missing" }),
   );
   await platformLinkStore.upsertPlatformLink(
-    createPlatformLink({ platform: "playstation", platformId: "psn-1", linkedAtMs: 200 }),
+    createPlatformLink({ platform: "steam", platformId: "steam-1", linkedAtMs: 200 }),
   );
   const attemptedRoles: string[] = [];
   const { restore } = interceptDiscordFetch(async (input, init) => {
@@ -1565,7 +1565,7 @@ test("processGatewayEventQueueMessages skips missing linked roles without blocki
       ),
     );
 
-    assert.deepEqual(new Set(attemptedRoles), new Set(["role-missing", "role-playstation"]));
+    assert.deepEqual(new Set(attemptedRoles), new Set(["role-missing", "role-steam"]));
   } finally {
     restore();
   }

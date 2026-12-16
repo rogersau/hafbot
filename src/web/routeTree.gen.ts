@@ -75,7 +75,6 @@ import { Route as AdminDashboardGuildIdPlayercountRouteImport } from './routes/a
 import { Route as AdminDashboardGuildIdReactionRolesRouteImport } from './routes/admin/_dashboard/$guildId/reaction-roles'
 import { Route as AdminDashboardGuildIdReputationRouteImport } from './routes/admin/_dashboard/$guildId/reputation'
 import { Route as AdminDashboardGuildIdServerLevelsRouteImport } from './routes/admin/_dashboard/$guildId/server-levels'
-import { Route as AdminDashboardGuildIdSuggestionsRouteImport } from './routes/admin/_dashboard/$guildId/suggestions'
 import { Route as AdminDashboardGuildIdTicketsRouteImport } from './routes/admin/_dashboard/$guildId/tickets'
 import { Route as AdminDashboardGuildIdTimedRolesRouteImport } from './routes/admin/_dashboard/$guildId/timed-roles'
 import { Route as AdminDashboardGuildIdTroubleshootingRouteImport } from './routes/admin/_dashboard/$guildId/troubleshooting'
@@ -474,12 +473,6 @@ const AdminDashboardGuildIdServerLevelsRoute =
     path: '/server-levels',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
-const AdminDashboardGuildIdSuggestionsRoute =
-  AdminDashboardGuildIdSuggestionsRouteImport.update({
-    id: '/suggestions',
-    path: '/suggestions',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
 const AdminDashboardGuildIdTicketsRoute =
   AdminDashboardGuildIdTicketsRouteImport.update({
     id: '/tickets',
@@ -606,7 +599,6 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
   '/admin/$guildId/reputation': typeof AdminDashboardGuildIdReputationRoute
   '/admin/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
-  '/admin/$guildId/suggestions': typeof AdminDashboardGuildIdSuggestionsRoute
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
@@ -687,7 +679,6 @@ export interface FileRoutesByTo {
   '/admin/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
   '/admin/$guildId/reputation': typeof AdminDashboardGuildIdReputationRoute
   '/admin/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
-  '/admin/$guildId/suggestions': typeof AdminDashboardGuildIdSuggestionsRoute
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
@@ -772,7 +763,6 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
   '/admin/_dashboard/$guildId/reputation': typeof AdminDashboardGuildIdReputationRoute
   '/admin/_dashboard/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
-  '/admin/_dashboard/$guildId/suggestions': typeof AdminDashboardGuildIdSuggestionsRoute
   '/admin/_dashboard/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/_dashboard/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/_dashboard/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
@@ -857,7 +847,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/reaction-roles'
     | '/admin/$guildId/reputation'
     | '/admin/$guildId/server-levels'
-    | '/admin/$guildId/suggestions'
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
@@ -938,7 +927,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/reaction-roles'
     | '/admin/$guildId/reputation'
     | '/admin/$guildId/server-levels'
-    | '/admin/$guildId/suggestions'
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
@@ -1022,7 +1010,6 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/reaction-roles'
     | '/admin/_dashboard/$guildId/reputation'
     | '/admin/_dashboard/$guildId/server-levels'
-    | '/admin/_dashboard/$guildId/suggestions'
     | '/admin/_dashboard/$guildId/tickets'
     | '/admin/_dashboard/$guildId/timed-roles'
     | '/admin/_dashboard/$guildId/troubleshooting'
@@ -1586,13 +1573,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdServerLevelsRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
-    '/admin/_dashboard/$guildId/suggestions': {
-      id: '/admin/_dashboard/$guildId/suggestions'
-      path: '/suggestions'
-      fullPath: '/admin/$guildId/suggestions'
-      preLoaderRoute: typeof AdminDashboardGuildIdSuggestionsRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
     '/admin/_dashboard/$guildId/tickets': {
       id: '/admin/_dashboard/$guildId/tickets'
       path: '/tickets'
@@ -1684,7 +1664,6 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdReactionRolesRoute: typeof AdminDashboardGuildIdReactionRolesRoute
   AdminDashboardGuildIdReputationRoute: typeof AdminDashboardGuildIdReputationRoute
   AdminDashboardGuildIdServerLevelsRoute: typeof AdminDashboardGuildIdServerLevelsRoute
-  AdminDashboardGuildIdSuggestionsRoute: typeof AdminDashboardGuildIdSuggestionsRoute
   AdminDashboardGuildIdTicketsRoute: typeof AdminDashboardGuildIdTicketsRoute
   AdminDashboardGuildIdTimedRolesRoute: typeof AdminDashboardGuildIdTimedRolesRoute
   AdminDashboardGuildIdTroubleshootingRoute: typeof AdminDashboardGuildIdTroubleshootingRoute
@@ -1728,7 +1707,6 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdReputationRoute: AdminDashboardGuildIdReputationRoute,
   AdminDashboardGuildIdServerLevelsRoute:
     AdminDashboardGuildIdServerLevelsRoute,
-  AdminDashboardGuildIdSuggestionsRoute: AdminDashboardGuildIdSuggestionsRoute,
   AdminDashboardGuildIdTicketsRoute: AdminDashboardGuildIdTicketsRoute,
   AdminDashboardGuildIdTimedRolesRoute: AdminDashboardGuildIdTimedRolesRoute,
   AdminDashboardGuildIdTroubleshootingRoute:

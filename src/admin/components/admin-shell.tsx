@@ -47,7 +47,6 @@ export function AdminShell({
   refreshGuildDirectory,
   selectedWorkspaceId,
   buildNavigationHref,
-  playstationLinkEnabled,
   selectedGuildTier,
   userProfile,
   userPreferences,
@@ -64,7 +63,6 @@ export function AdminShell({
   refreshGuildDirectory: () => Promise<void>;
   selectedWorkspaceId: string;
   buildNavigationHref: (path: AdminDashboardPath) => string;
-  playstationLinkEnabled: boolean;
   selectedGuildTier?: GuildEntitlementTier | null;
   userProfile: {
     name: string;
@@ -206,7 +204,6 @@ export function AdminShell({
           currentSearch={currentSearch}
           selectedGuildId={selectedGuildId}
           selectedGuildTier={selectedGuildTier}
-          playstationLinkEnabled={playstationLinkEnabled}
           collapsed={sidebarCollapsed}
           buildNavigationHref={buildNavigationHref}
           onNavigate={closeMobileNavigation}

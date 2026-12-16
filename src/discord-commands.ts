@@ -524,117 +524,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
     ],
   },
   {
-    name: "playstationlink",
-    description: "Manage PlayStation platform links for this server",
-    options: [
-      {
-        type: 1,
-        name: "setup",
-        description: "Configure PlayStation platform linking",
-        options: [
-          {
-            type: 8,
-            name: "psn_linked_role",
-            description: "Role assigned to linked members",
-            required: false,
-          },
-          {
-            type: 7,
-            name: "log_channel",
-            description: "Channel for PlayStation link audit logs",
-            required: false,
-          },
-          { type: 3, name: "panel_title", description: "Panel embed title", required: false },
-          {
-            type: 3,
-            name: "panel_description",
-            description: "Panel embed description",
-            required: false,
-          },
-          {
-            type: 3,
-            name: "panel_button_label",
-            description: "Panel button label",
-            required: false,
-          },
-          {
-            type: 3,
-            name: "panel_button_style",
-            description: "Panel button style",
-            required: false,
-            choices: [
-              { name: "Primary", value: "Primary" },
-              { name: "Secondary", value: "Secondary" },
-              { name: "Success", value: "Success" },
-              { name: "Danger", value: "Danger" },
-            ],
-          },
-          {
-            type: 5,
-            name: "allow_relink",
-            description: "Allow members to replace their link",
-            required: false,
-          },
-          {
-            type: 5,
-            name: "allow_multiple_links",
-            description: "Allow multiple PlayStation links per member",
-            required: false,
-          },
-        ],
-      },
-      { type: 1, name: "panel", description: "Post the PlayStation link panel in this channel" },
-      {
-        type: 1,
-        name: "request",
-        description: "Post a PlayStation link button in this channel",
-      },
-      {
-        type: 1,
-        name: "whois",
-        description: "Admin lookup for linked PlayStation/Discord accounts",
-        options: [
-          { type: 6, name: "user", description: "Discord user to look up", required: false },
-          { type: 3, name: "psn_id", description: "PSN Online ID to look up", required: false },
-        ],
-      },
-      {
-        type: 1,
-        name: "manual-link",
-        description: "Admin manually link a Discord user to a PSN Online ID",
-        options: [
-          { type: 6, name: "user", description: "Discord user to link", required: true },
-          { type: 3, name: "psn_id", description: "PSN Online ID to assign", required: true },
-        ],
-      },
-      {
-        type: 1,
-        name: "unlink",
-        description: "Admin force unlink a user's PlayStation account (or unlink yourself)",
-        options: [
-          {
-            type: 6,
-            name: "user",
-            description: "Discord user to unlink (omit to unlink yourself)",
-            required: false,
-          },
-          {
-            type: 3,
-            name: "psn_id",
-            description: "PSN Online ID to unlink (required when user has multiple links)",
-            required: false,
-          },
-        ],
-      },
-      { type: 1, name: "linkedcount", description: "Show how many users have linked PlayStation" },
-      {
-        type: 1,
-        name: "syncroles",
-        description: "Assign the linked role to all linked PlayStation users",
-      },
-    ],
-  },
-  {
     name: "evidence-vault",
     description: "Search and amend Evidence Vault subjects",
     options: [
@@ -987,8 +876,6 @@ export function getSlashCommandDefinitions(features: FeatureFlags) {
         return features.steamLink;
       case "xboxlink":
         return features.xboxLink;
-      case "playstationlink":
-        return features.playstationLink;
       case "evidence-vault":
         return features.evidenceVault;
       case "Hide Evidence":

@@ -37,7 +37,6 @@ export interface AdminRouterContext {
   onSelectedGuildChange: (nextGuildId: string) => void;
   refreshGuildDirectory: () => Promise<void>;
   onRefresh: () => Promise<void>;
-  playstationLinkEnabled: boolean;
   workerVersion?: string;
   entitlement: EntitlementInfo | null;
   userProfile: {

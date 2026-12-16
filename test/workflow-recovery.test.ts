@@ -29,7 +29,6 @@ import {
   eventLifecycleTarget,
   dueEventLifecycleAction,
 } from "../src/services/event-lifecycle-workflow";
-import { decideSuggestionStatusChange } from "../src/services/suggestion-status-workflow";
 import {
   nextClanProvisioningStep,
   nextClanCleanupStep,
@@ -63,30 +62,6 @@ test("missed Event deadlines end the Event without reopening signup", () => {
   assert.equal(eventLifecycleTarget("archived", "publish"), null);
   assert.equal(eventLifecycleTarget("live", "archive"), null);
   assert.equal(eventLifecycleTarget("ended", "archive"), "archived");
-});
-
-test("Suggestion authors cannot reopen staff outcomes or grant themselves review authority", () => {
-  const author = { isModerator: false, isAuthor: true };
-  assert.deepEqual(decideSuggestionStatusChange("needs_work", "gathering_feedback", author), {
-    kind: "allowed",
-    reopening: false,
-    requiresOutcome: false,
-  });
-  assert.equal(
-    decideSuggestionStatusChange("rejected", "gathering_feedback", author).kind,
-    "forbidden",
-  );
-  assert.equal(
-    decideSuggestionStatusChange("gathering_feedback", "planned", author).kind,
-    "forbidden",
-  );
-  assert.deepEqual(
-    decideSuggestionStatusChange("rejected", "under_review", {
-      isModerator: true,
-      isAuthor: false,
-    }),
-    { kind: "allowed", reopening: true, requiresOutcome: false },
-  );
 });
 
 test("Clan recovery skips saved resources and removes channels before the role", () => {

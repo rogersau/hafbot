@@ -250,9 +250,6 @@ test("PlatformLinkService enriches Steam through its identity adapter without ch
 
   await service.saveLink(createPlatformLink("guild-1", "steam-user", "steam", "steam-id"));
   await service.saveLink(createPlatformLink("guild-1", "xbox-user", "xbox", "xuid"));
-  await service.saveLink(
-    createPlatformLink("guild-1", "playstation-user", "playstation", "psn-id"),
-  );
 
   const saved = await service.listLinks("guild-1");
   assert.equal(
@@ -260,7 +257,6 @@ test("PlatformLinkService enriches Steam through its identity adapter without ch
     '{"platformId":"steam-id","gameAppIds":[730]}',
   );
   assert.equal(saved.find((link) => link.platform === "xbox")?.metadataJson, null);
-  assert.equal(saved.find((link) => link.platform === "playstation")?.metadataJson, null);
 });
 
 test("PlatformLinkService preserves Steam custom links in an unlink audit after deletion", async () => {
@@ -602,7 +598,7 @@ test("PlatformLinkService distinguishes post-commit cleanup failure from persist
   );
 });
 
-for (const platform of ["steam", "xbox", "playstation"] as const) {
+for (const platform of ["steam", "xbox"] as const) {
   test(`${platform} disable retains existing links and rejects new and pending links`, async () => {
     const config = createConfig({ platform, enabled: false });
     const link = createPlatformLink("guild-1", "user-1", platform, "account-1");

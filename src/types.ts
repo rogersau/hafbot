@@ -744,7 +744,7 @@ export type TicketQuestionValidation = "none" | "steamId";
 
 export type TicketButtonStyle = "primary" | "secondary" | "success" | "danger";
 
-export type TicketLinkPlatform = "steam" | "xbox" | "playstation";
+export type TicketLinkPlatform = "steam" | "xbox";
 
 export type TicketResponseCondition =
   | { kind: "has-role"; roleId: string }
@@ -1371,7 +1371,6 @@ export type AuditEventGroupId =
   | "mention-protection"
   | "managed-message"
   | "clan-management"
-  | "suggestion"
   | "guild-audit-log";
 
 export type AuditEventId =
@@ -1492,15 +1491,6 @@ export type AuditEventId =
   | "clan-management.lifecycle"
   | "clan-management.dormancy"
   | "clan-management.deletion"
-  | "suggestion.config-change"
-  | "suggestion.panel-publish"
-  | "suggestion.create"
-  | "suggestion.revision"
-  | "suggestion.status-change"
-  | "suggestion.outcome"
-  | "suggestion.reply-collapse"
-  | "suggestion.mod-decision"
-  | "suggestion.repair"
   | "message-template.create"
   | "message-template.update"
   | "message-template.delete"
@@ -1544,7 +1534,6 @@ export const AUDIT_EVENT_GROUP_LABELS: Record<AuditEventGroupId, string> = {
   "mention-protection": "Mention Protection Events",
   "managed-message": "Managed Message Events",
   "clan-management": "Clan Management Events",
-  suggestion: "Suggestion Events",
   "guild-audit-log": "Guild Audit Log Events",
 };
 
@@ -1666,15 +1655,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "clan-management.lifecycle": "Clan Lifecycle Change",
   "clan-management.dormancy": "Clan Plan Dormancy Change",
   "clan-management.deletion": "Clan Deletion Change",
-  "suggestion.config-change": "Suggestion Configuration Changed",
-  "suggestion.panel-publish": "Suggestion Panel Published",
-  "suggestion.create": "Suggestion Created",
-  "suggestion.revision": "Suggestion Revised",
-  "suggestion.status-change": "Suggestion Status Changed",
-  "suggestion.outcome": "Suggestion Outcome Recorded",
-  "suggestion.reply-collapse": "Considered Reply Collapsed",
-  "suggestion.mod-decision": "Suggestion Moderation Decision",
-  "suggestion.repair": "Suggestion Projection Repaired",
   "message-template.create": "Message Template Created",
   "message-template.update": "Message Template Updated",
   "message-template.delete": "Message Template Deleted",
@@ -1820,17 +1800,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "clan-management.lifecycle",
     "clan-management.dormancy",
     "clan-management.deletion",
-  ],
-  suggestion: [
-    "suggestion.config-change",
-    "suggestion.panel-publish",
-    "suggestion.create",
-    "suggestion.revision",
-    "suggestion.status-change",
-    "suggestion.outcome",
-    "suggestion.reply-collapse",
-    "suggestion.mod-decision",
-    "suggestion.repair",
   ],
   "guild-audit-log": [
     "guild-audit-log.exclusion-policy-change",

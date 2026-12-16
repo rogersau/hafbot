@@ -16,11 +16,10 @@
 ## Community workflows
 
 - [Tickets](https://docs.hafbot.xyz/features/tickets): Private support channels, claiming, intake questions and transcripts; advanced tools require a paid plan.
-- [Player Link](https://docs.hafbot.xyz/features/player-link): Steam and Xbox platform sign-in. PlayStation IDs are self-reported, not verified account ownership.
+- [Player Link](https://docs.hafbot.xyz/features/player-link): Steam and Xbox platform sign-in.
 - [Member Verification](https://docs.hafbot.xyz/features/member-verification): Role-granting verification flows. The free Discord button is not proof of human or game-account identity.
 - [LFG](https://docs.hafbot.xyz/features/lfg): Find people to play with; interest notifications and optional approval.
 - [Marketplace](https://docs.hafbot.xyz/features/marketplace): Community trade listings, not automatic in-game trading.
-- [Suggestions](https://docs.hafbot.xyz/features/suggestions): Structured proposals, discussion, voting and staff outcomes.
 - [Events](https://docs.hafbot.xyz/features/events): Paid scheduled signups, rosters and reminders.
 - [Clan Management](https://docs.hafbot.xyz/features/clan-management): Beta persistent teams with managed Discord roles and channels.
 

@@ -95,7 +95,6 @@ test(
           () => app.stores.guildServiceSuspensions!.readActiveSuspension(guildId),
         ],
         ["feature setup", () => app.stores.featureSetup!.readActiveRun(guildId, "tickets")],
-        ["suggestions", () => app.stores.suggestions.readConfig(guildId)],
         [
           "operational incidents",
           () =>

@@ -6,7 +6,6 @@ export type { TicketStore } from "./contracts/ticket-store";
 export type { MarketplaceStore } from "./contracts/marketplace-store";
 export type { LfgStore } from "./contracts/lfg-store";
 export type { ClanStore } from "./contracts/clan-store";
-export type { SuggestionStore } from "./contracts/suggestion-store";
 export type { FeatureSetupStore } from "./contracts/feature-setup-store";
 export type { PlatformLinkStore } from "./contracts/platform-link-store";
 export type { GuildRbacStore } from "./contracts/guild-rbac-store";

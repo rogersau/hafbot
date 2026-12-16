@@ -79,9 +79,7 @@ function fromRow(row: WebhookCredentialRow): StoredWebhookCredential {
           publicId: row.publicId,
           destinationId: row.destinationId,
         }
-      : row.ownerKind === "suggestion_reply"
-        ? { kind: "suggestion_reply", guildId: row.guildId, publicId: row.publicId }
-        : { kind: "ban_lookup_notification", guildId: row.guildId, publicId: row.publicId };
+      : { kind: "ban_lookup_notification", guildId: row.guildId, publicId: row.publicId };
   return {
     credentialId: row.credentialId,
     owner,

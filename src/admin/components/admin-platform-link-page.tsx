@@ -42,7 +42,7 @@ import { copyTextToClipboard } from "../lib/clipboard";
 import { AdminRefreshNotice } from "./admin-refresh-notice";
 import { adminRefreshWarning, reconcileAdminMutation } from "../lib/mutation-reconciliation";
 
-type PlayerLinkPlatform = "steam" | "xbox" | "playstation";
+type PlayerLinkPlatform = "steam" | "xbox";
 type PlayerLinkConfig = PlatformLinkConfig;
 type PlayerLinkRecord = PlatformLink;
 type PlayerLinkPageLoaderData = AdminPlayerLinkLoaderData;
@@ -122,9 +122,6 @@ const WHOIS_FIELD_OPTIONS: Record<
     { key: "gameOwnership", label: "Game ownership", description: "Configured ownership checks" },
   ],
   xbox: [{ key: "profile", label: "Profile link", description: "Xbox profile URL" }],
-  playstation: [
-    { key: "profile", label: "Profile link", description: "PSNProfiles URL (self-attested ID)" },
-  ],
 };
 
 export function parseGameAppIdsInput(value: string): string[] {
@@ -192,19 +189,6 @@ export const PLATFORM_METADATA = {
     defaultPanelButtonLabel: "Link Xbox",
     description:
       "Members link through Microsoft Xbox sign-in, then the bot can assign a role and optionally log the result in Discord. The bot stores the Xbox gamertag returned by Xbox services.",
-  },
-  playstation: {
-    title: "PlayStation Link",
-    overviewTitle: "PlayStation link overview",
-    linkedRoleLabel: "PlayStation linked role",
-    idLabel: "PSN Online ID",
-    manualCommand: "/playstationlink manual-link",
-    defaultPanelTitle: "Link your PlayStation account",
-    defaultPanelDescription:
-      "Click the button below to link your Discord account to your PlayStation account. HAF Bot stores the PSN Online ID exactly as typed and does not verify it with Sony.",
-    defaultPanelButtonLabel: "Link PlayStation",
-    description:
-      "Members type their PSN Online ID into a modal. The bot stores the member-submitted ID without Sony verification, then can assign a role and log the result in Discord.",
   },
 } as const;
 
@@ -1444,9 +1428,6 @@ function PlatformLinkLinksTable({
 }
 
 export function getLinkTrustLabel(link: PlayerLinkRecord, platform: PlayerLinkPlatform): string {
-  if (platform === "playstation" && link.actionedByUserId === null) {
-    return "Member-submitted · unverified";
-  }
   if (link.manual) return "Manual staff link";
   return `${PLATFORM_METADATA[platform].title.replace(" Link", "")} sign-in`;
 }
@@ -1586,7 +1567,6 @@ function mapDiscordButtonVariant(
 }
 
 function getPlatformEmbedColor(activePlatform: PlayerLinkPlatform): number {
-  if (activePlatform === "playstation") return 0x003791;
   if (activePlatform === "xbox") return 0x107c10;
   return 0x5865f2;
 }

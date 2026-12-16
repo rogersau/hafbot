@@ -17,8 +17,6 @@ import { getChannelParent } from "../discord/channels";
 import { fetchGuildMember } from "../discord/members";
 import type { GuildAuditLogStore } from "../runtime/contracts";
 import type { ClanHistoryEvent } from "../clans";
-import type { SuggestionAuditEvent } from "./suggestion-service";
-import { isRecord } from "../unknown-parse";
 import type { GuildResourceValidator } from "../discord/guild-resource-validator";
 
 export interface MemberAuditEventData {
@@ -106,107 +104,8 @@ export interface ManagedMessageAuditEventData {
 
 export interface PlatformLinkPanelPublishFailedAuditEventData {
   guildId: string;
-  platform: "steam" | "xbox" | "playstation";
+  platform: "steam" | "xbox";
   panelChannelId: string;
-}
-
-const SUGGESTION_AUDIT_EVENT_IDS: Record<string, AuditEventId> = {
-  "config.updated": "suggestion.config-change",
-  "panel.published": "suggestion.panel-publish",
-  "suggestion.created": "suggestion.create",
-  "suggestion.revised": "suggestion.revision",
-  "suggestion.status-changed": "suggestion.status-change",
-  "reply.collapsed": "suggestion.reply-collapse",
-  "reply.kept_collapsed": "suggestion.mod-decision",
-  "reply.restored": "suggestion.mod-decision",
-  "reply.deleted": "suggestion.mod-decision",
-  "projection.repaired": "suggestion.repair",
-};
-
-export async function postSuggestionAuditEvent(
-  event: SuggestionAuditEvent,
-  store: GuildAuditLogStore,
-  botToken: string,
-): Promise<void> {
-  try {
-    const eventId = SUGGESTION_AUDIT_EVENT_IDS[event.event];
-    if (!eventId) return;
-    const config = await store.readConfig(event.guildId);
-    if (!config) return;
-    const channelId = resolveAuditChannelIdFromConfig(config, eventId);
-    if (!channelId) return;
-    const detail = isRecord(event.detail) ? event.detail : {};
-    const fields: DiscordEmbedField[] = [
-      { name: "Actor", value: formatStaffUserReference(event.actorUserId), inline: true },
-    ];
-    if (event.suggestionId) {
-      fields.push({ name: "Suggestion ID", value: event.suggestionId, inline: true });
-    }
-    if (event.consideredReplyId) {
-      fields.push({ name: "Considered Reply ID", value: event.consideredReplyId, inline: true });
-    }
-    if (typeof detail.from === "string" && typeof detail.to === "string") {
-      fields.push({ name: "Status", value: `${detail.from} → ${detail.to}`.slice(0, 1024) });
-    }
-    if (typeof detail.reason === "string" && detail.reason.trim()) {
-      fields.push({ name: "Reason", value: detail.reason.slice(0, 1024) });
-    }
-    await createChannelMessage(
-      channelId,
-      {
-        embeds: [
-          buildAuditEmbed({
-            title: AUDIT_EVENT_LABELS[eventId],
-            color: EMBED_COLORS[eventId] ?? 0x5865f2,
-            fields,
-          }),
-        ],
-        allowed_mentions: suppressMentions(),
-        nonce: `suggestion-audit:${event.event}:${event.suggestionId ?? event.consideredReplyId ?? event.createdAtMs}`,
-        enforce_nonce: true,
-      },
-      botToken,
-    );
-    if (event.event === "suggestion.status-changed" && detail.outcome) {
-      const outcomeId: AuditEventId = "suggestion.outcome";
-      const outcomeChannelId = resolveAuditChannelIdFromConfig(config, outcomeId);
-      if (outcomeChannelId) {
-        const outcome = detail.outcome as { summary?: unknown; nextStepOrLink?: unknown };
-        await createChannelMessage(
-          outcomeChannelId,
-          {
-            embeds: [
-              buildAuditEmbed({
-                title: AUDIT_EVENT_LABELS[outcomeId],
-                color: EMBED_COLORS[outcomeId] ?? 0x57f287,
-                fields: [
-                  ...fields.slice(0, 2),
-                  {
-                    name: "Outcome",
-                    value: String(outcome.summary ?? "Recorded").slice(0, 1024),
-                  },
-                  ...(outcome.nextStepOrLink
-                    ? [
-                        {
-                          name: "Next step or link",
-                          value: String(outcome.nextStepOrLink).slice(0, 1024),
-                        },
-                      ]
-                    : []),
-                ],
-              }),
-            ],
-            allowed_mentions: suppressMentions(),
-            nonce: `suggestion-outcome:${event.suggestionId ?? event.createdAtMs}`,
-            enforce_nonce: true,
-          },
-          botToken,
-        );
-      }
-    }
-  } catch (error) {
-    console.error("Failed to post Suggestion audit event", error);
-  }
 }
 
 export interface MessageTemplateAuditEventData {

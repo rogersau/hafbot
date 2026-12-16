@@ -56,8 +56,6 @@ Lowering a limit does not remove existing Clans or members. It blocks additions 
 
 Advanced Ticket tools include auto-replies and conditional replies, anonymous Ticket types, AI transcript summaries, creator-role restrictions, and configurable per-member creation limits and exclusions. Free Tickets can still notify a configured support role when a Ticket opens.
 
-[Suggestions](/features/suggestions) is also included on every plan, with no HAF plan quantity limit.
-
 [Commerce](/features/commerce) is a separate, restricted pilot, not a generally available paid-plan benefit. Buying Premium does not grant seller approval or enable production sales.
 
 ## Moderation and Evidence

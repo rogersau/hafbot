@@ -59,17 +59,6 @@ const entries: FeatureResourceCatalogEntry[] = [
   channel("wardogs_community", "panel_channel", "WARDOGS link panel channel", "link-wardogs"),
   voice("player_count", "status_voice_channel", "Player Count voice channel", "Players (0)"),
   channel("player_count", "alert_channel", "Player Count alert channel", "server-alerts", true),
-  forum("suggestions", "forum_channel", "Suggestion Forum", "suggestions", false),
-  channel("suggestions", "panel_channel", "Suggestion Panel channel", "suggestions"),
-  channel(
-    "suggestions",
-    "mod_queue_channel",
-    "Suggestions Mod Queue",
-    "suggestions-mod-queue",
-    true,
-  ),
-  channel("suggestions", "digest_channel", "Suggestion Digest channel", "suggestion-digest"),
-  role("suggestions", "mod_role", "Suggestion Mod role", "Suggestion Moderator"),
   role("guild_access", "admin_role", "HAF Guild Administrator role", "HAF Administrator"),
 ];
 
@@ -88,8 +77,6 @@ const pairedAccessKeys = new Set([
   "bot_defense:mod_role",
   "ban_cases:forum_channel",
   "ban_cases:mod_role",
-  "suggestions:mod_queue_channel",
-  "suggestions:mod_role",
 ]);
 
 export function readFeatureResourceCatalogEntry(

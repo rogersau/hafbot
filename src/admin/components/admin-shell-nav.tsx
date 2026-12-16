@@ -37,7 +37,6 @@ const REACTION_RULE_TABS = [
 const PLAYER_LINK_TABS = [
   { platform: "steam", label: "Steam Link" },
   { platform: "xbox", label: "Xbox Link" },
-  { platform: "playstation", label: "PlayStation Link" },
 ] as const;
 export { ADMIN_NAV_SECTION_STORAGE_KEY };
 function dashboardRoute(path: AdminDashboardPath) {
@@ -65,7 +64,6 @@ const CUSTOMER_NAV_GROUPS = [
     items: [
       { path: "/admin/lfg", label: "LFG" },
       { path: "/admin/clans", label: "Clan Management" },
-      { path: "/admin/suggestions", label: "Suggestions" },
       { path: "/admin/events", label: "Events" },
       { path: "/admin/commerce", label: "Commerce" },
       { path: "/admin/marketplace", label: "Marketplace" },
@@ -110,7 +108,6 @@ export function AdminShellNav({
   currentSearch,
   selectedGuildId,
   selectedGuildTier,
-  playstationLinkEnabled = true,
   collapsed,
   buildNavigationHref,
   onNavigate,
@@ -119,7 +116,6 @@ export function AdminShellNav({
   currentSearch: string;
   selectedGuildId: string;
   selectedGuildTier?: GuildEntitlementTier | null;
-  playstationLinkEnabled?: boolean;
   collapsed: boolean;
   buildNavigationHref: (path: AdminDashboardPath) => string;
   onNavigate: () => void;
@@ -136,9 +132,7 @@ export function AdminShellNav({
   const ticketsActive = isRouteActive(currentPath, "/admin/tickets", selectedGuildId);
   const configurationHistoryActive =
     ticketsActive && getTicketsTabFromSearch(currentSearch) === "history";
-  const playerLinkTabs = playstationLinkEnabled
-    ? PLAYER_LINK_TABS
-    : PLAYER_LINK_TABS.filter((tab) => tab.platform !== "playstation");
+  const playerLinkTabs = PLAYER_LINK_TABS;
   const reactionRulesOpen = reactionRulesExpanded || reactionRulesActive;
   const playerLinkOpen = playerLinkExpanded || playerLinkActive;
   const activeSection = getActiveNavSection(currentPath, currentSearch, selectedGuildId);

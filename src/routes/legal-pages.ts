@@ -148,10 +148,9 @@ ${legalHeader({ href: "/privacy", label: "Privacy Policy" })}
   <li><strong>LFG</strong> — a looking-for-group noticeboard with auto-expiring posts, renewals, notification roles, and optional private voice channels.</li>
   <li><strong>Marketplace</strong> — a member-authored trade offer board with have/want listings.</li>
   <li><strong>Tickets</strong> — private support channels with ticket panels, transcripts, and AI transcript summaries.</li>
-  <li><strong>Suggestions</strong> — a member-driven suggestion board backed by a Discord forum, with votes, discussion, and staff-adjudicated outcomes.</li>
   <li><strong>Timed Roles</strong> — time-limited role assignments that expire automatically.</li>
   <li><strong>Evidence Vault</strong> — auditable storage for sensitive staff evidence with restricted access.</li>
-  <li><strong>Player Link</strong> — linking of Discord accounts to Steam, Xbox, and PlayStation identities, with optional Steam game-ownership checks.</li>
+  <li><strong>Player Link</strong> — linking of Discord accounts to Steam and Xbox identities, with optional Steam game-ownership checks.</li>
   <li><strong>Player Count</strong> — live game server player counts mirrored into Discord voice channel names via the Steam Web API.</li>
   <li><strong>Webhooks</strong> — inbound webhook proxying with routing and payload rules.</li>
   <li><strong>Guild Audit Log</strong> — a guild-wide audit destination for HAF workflows and Discord events.</li>
@@ -207,10 +206,10 @@ ${legalHeader({ href: "/terms", label: "Terms of Service" })}
   <li><strong>Discord identifiers</strong> — user IDs, guild IDs, channel IDs, role IDs, and message IDs, used to apply configuration and enforce rules.</li>
   <li><strong>Discord profile data</strong> — when you sign in to the admin dashboard with Discord, we receive your display name, email address, and avatar URL (via Discord OAuth with the <code>identify</code>, <code>email</code>, and <code>guilds</code> scopes).</li>
   <li><strong>Authentication and session data</strong> — OAuth access and refresh tokens, session tokens, IP address, and user agent, stored to keep you signed in.</li>
-  <li><strong>User-generated content</strong> — LFG posts, marketplace listings, suggestion submissions, and the answers and messages your members post in tickets.</li>
+  <li><strong>User-generated content</strong> — LFG posts, marketplace listings, and the answers and messages your members post in tickets.</li>
   <li><strong>Ticket transcripts</strong> — the full message content and attachments from a ticket channel, rendered as an HTML transcript and archived (including attachments) in configured private object storage when a ticket is closed.</li>
   <li><strong>Evidence Vault records</strong> — when staff hide a message, the Bot stores the source message text, extracted links, attached images (archived in R2), author and hider identifiers, and any inferred subject identifiers (Discord, Steam, Xbox, PlayStation, or CfTools IDs).</li>
-  <li><strong>Platform link data</strong> — SteamID64 (via Steam OpenID), Xbox gamertag/XUID (via Microsoft OAuth), and self-reported PSN Online ID. For Steam links, optional game ownership data (game names and playtime) may also be stored.</li>
+  <li><strong>Platform link data</strong> — SteamID64 (via Steam OpenID) and Xbox gamertag/XUID (via Microsoft OAuth). For Steam links, optional game ownership data (game names and playtime) may also be stored.</li>
   <li><strong>Image Rules metadata</strong> — confidence scores and the Discord CDN URL for classified images. Image files themselves are not stored by Image Rules; only the Discord-hosted URL is retained.</li>
   <li><strong>Chat Moderation records</strong> — staff and member identifiers, action times, rule violations, staff reasons and member reports. Ordinary message text is evaluated for enabled rules; moderation history records the action and reason. Message-rate observations expire after two days.</li>
   <li><strong>Discord ban appeals</strong> — the appellant's Discord identity and display name, appeal text, original ban reason, private reviewer notes, decisions and unban operation records. Appellants can see their own latest submission and outcome; staff review data remains private.</li>
@@ -235,7 +234,7 @@ ${legalHeader({ href: "/terms", label: "Terms of Service" })}
   <li><strong>PostHog</strong> — managed product analytics receives only the bounded cookieless and pseudonymous events described above. Autocapture, session replay, surveys, and person profiles are disabled. Processing occurs in the explicitly selected PostHog region.</li>
   <li><strong>Google Fonts</strong> — the admin dashboard and landing page load the Oxanium font in your browser, which sends your IP address and user agent to Google. This is a browser-side request and no Bot data is transmitted.</li>
 </ul>
-<p>Steam, Xbox, and PlayStation are third-party services with their own privacy policies; linking an account is subject to those services' terms.</p>
+<p>Steam and Xbox are third-party services with their own privacy policies; linking an account is subject to those services' terms.</p>
 
 <h2>5. Data Retention</h2>
 <p>Feature configuration and platform link records are retained until you delete them through the admin dashboard or remove the Bot from your guild. Pending (uncompleted) platform links expire automatically. Timed role assignments expire on schedule.</p>

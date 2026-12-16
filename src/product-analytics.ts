@@ -53,7 +53,7 @@ export type ProductAnalyticsEvent =
       status: ProductOutcomeStatus;
       reasonCode?: ProductFailureCode;
       plan?: ProductPlan;
-      provider?: "steam" | "xbox" | "playstation" | "other";
+      provider?: "steam" | "xbox" | "other";
     };
 
 export type ProductOutcomeAction =

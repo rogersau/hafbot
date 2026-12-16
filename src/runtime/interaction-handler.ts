@@ -36,12 +36,6 @@ import {
 import { handleSteamLinkButtonInteraction } from "./steam-link-interaction-handler";
 import { handleXboxLinkButtonInteraction } from "./xbox-link-interaction-handler";
 import {
-  handlePlayStationLinkButton,
-  handlePlayStationLinkModalSubmit,
-  isPlayStationLinkButtonInteraction,
-  isPlayStationLinkModalSubmit,
-} from "./playstation-link-interaction-handler";
-import {
   handleEvidenceVaultComponentInteraction,
   handleEvidenceVaultModalSubmitInteraction,
   isEvidenceVaultComponentInteraction,
@@ -69,11 +63,6 @@ import {
   handleClanModalSubmitInteraction,
   isClanInteraction,
 } from "./clan-interaction-handler";
-import {
-  handleSuggestionComponentInteraction,
-  handleSuggestionModalSubmitInteraction,
-  isSuggestionInteraction,
-} from "./suggestion-interaction-handler";
 import {
   GUILD_BOUND_INTERACTION_DENIAL_MESSAGE,
   isInteractionBoundToGuild,
@@ -309,10 +298,6 @@ export async function handleInteractionRequest(
       );
     }
 
-    if (features.playstationLink && isPlayStationLinkButtonInteraction(interaction)) {
-      return handlePlayStationLinkButton(interaction, services.platformLinkService);
-    }
-
     if (features.evidenceVault && isEvidenceVaultComponentInteraction(interaction)) {
       return handleEvidenceVaultComponentInteraction(
         interaction,
@@ -344,14 +329,6 @@ export async function handleInteractionRequest(
         interaction,
         options.stores,
         services.banCaseService,
-      );
-    }
-
-    if (features.suggestions && isSuggestionInteraction(interaction)) {
-      return handleSuggestionComponentInteraction(
-        interaction,
-        services.suggestionService,
-        options.componentIdSigner,
       );
     }
 
@@ -403,16 +380,8 @@ export async function handleInteractionRequest(
       );
     }
 
-    if (features.playstationLink && isPlayStationLinkModalSubmit(interaction)) {
-      return handlePlayStationLinkModalSubmit(interaction, services.platformLinkService);
-    }
-
     if (features.evidenceVault && isEvidenceVaultModalSubmitInteraction(interaction)) {
       return handleEvidenceVaultModalSubmitInteraction(interaction, services.evidenceVaultService);
-    }
-
-    if (features.suggestions && isSuggestionInteraction(interaction)) {
-      return handleSuggestionModalSubmitInteraction(interaction, services.suggestionService);
     }
 
     if (features.events && isEventModalSubmitInteraction(interaction)) {

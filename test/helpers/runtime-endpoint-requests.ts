@@ -37,7 +37,6 @@ export function createPublicWebRoutes(options: Parameters<typeof createPublicEnd
       admin: {
         authenticated: false,
         userProfile: null,
-        playstationLinkEnabled: false,
         workerVersion: "",
       },
     });

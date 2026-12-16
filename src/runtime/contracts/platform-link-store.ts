@@ -1,6 +1,4 @@
-import type { SubjectIdentifierPlatform } from "../../types";
-
-export type PlatformLinkPlatform = SubjectIdentifierPlatform;
+export type PlatformLinkPlatform = "steam" | "xbox";
 
 export interface PlatformLinkCustomLink {
   label: string;

@@ -1538,7 +1538,7 @@ function normalizeStoredTicketResponseCondition(value: unknown): TicketResponseC
 }
 
 function isTicketLinkPlatform(value: unknown): value is TicketLinkPlatform {
-  return value === "steam" || value === "xbox" || value === "playstation";
+  return value === "steam" || value === "xbox";
 }
 
 function asStoredNullableString(value: unknown): string | null {

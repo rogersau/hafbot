@@ -22,7 +22,7 @@ hero:
 
 features:
   - title: Know Who Players Are
-    details: Connect Discord members to Steam, Xbox, or PlayStation identities and give staff a consistent lookup during tickets, bans, and evidence reviews.
+    details: Connect Discord members to Steam or Xbox identities and give staff a consistent lookup during tickets, bans, and evidence reviews.
     link: /features/player-link
   - title: Help Members Find People
     details: Run LFG posts, Marketplace listings, persistent Clans, and scheduled Events without staff manually coordinating every group.

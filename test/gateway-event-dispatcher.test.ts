@@ -106,8 +106,8 @@ test("Gateway handler dispatch stops on partial failure and exposes prior outcom
 });
 
 const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
-  MESSAGE_REACTION_ADD: ["reaction-blocklist", "reaction-limits", "reaction-roles", "suggestions"],
-  MESSAGE_REACTION_REMOVE: ["reaction-roles", "suggestions"],
+  MESSAGE_REACTION_ADD: ["reaction-blocklist", "reaction-limits", "reaction-roles"],
+  MESSAGE_REACTION_REMOVE: ["reaction-roles"],
   MESSAGE_CREATE: [
     "community-tools",
     "mention-protection",
@@ -115,7 +115,6 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
     "image-rules",
     "bot-defense",
     "tickets",
-    "suggestions",
   ],
   MESSAGE_UPDATE: ["mention-protection", "tickets", "message-audit"],
   MESSAGE_DELETE: ["tickets", "managed-message-delete", "message-audit"],
@@ -136,7 +135,6 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
     "clan-reconciliation",
     "commerce-paid-role-membership",
     "member-audit",
-    "suggestions",
   ],
   GUILD_BAN_ADD: ["commerce-paid-role-membership", "ban-audit"],
   GUILD_BAN_REMOVE: ["ban-audit"],
@@ -169,7 +167,6 @@ test("production Gateway feature gates remove only their characterized handlers"
     memberVerification: ["member-verification"],
     lfg: ["lfg-voice-cleanup"],
     clans: ["clan-reconciliation"],
-    suggestions: ["suggestions"],
     serverLevels: ["server-level-membership"],
     reactionRoles: ["reaction-roles"],
   };
@@ -261,10 +258,6 @@ test("every production handler declares its least-capability scope", () => {
     ),
     "clan-reconciliation": scope(["env", "features", "operations", "clanService"], []),
     "lfg-voice-cleanup": scope(["env", "features", "discord", "operations"], ["lfg"]),
-    suggestions: scope(
-      ["botEnv", "features", "discord", "operations"],
-      ["suggestion", "audit", "webhookCredential"],
-    ),
   });
 });
 

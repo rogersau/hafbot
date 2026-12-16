@@ -25,7 +25,6 @@ import { createPostgresMemberVerificationStore } from "../runtime/postgres/postg
 import { createPostgresMessageTemplateStore } from "../runtime/postgres/postgres-message-template-store";
 import { createPostgresOneTimeTokenStore } from "../runtime/postgres/postgres-one-time-token-store";
 import { createPostgresPlayerCountStore } from "../runtime/postgres/postgres-player-count-store";
-import { createPostgresSuggestionStore } from "../runtime/postgres/postgres-suggestion-store";
 import { createPostgresTimedRoleStore } from "../runtime/postgres/postgres-timed-role-store";
 import { createPostgresBotDefenseStore } from "../runtime/postgres/postgres-bot-defense-store";
 import { createPostgresImageRulesStore } from "../runtime/postgres/postgres-image-rules-store";
@@ -502,7 +501,6 @@ function createNodeContext(input: {
     messageTemplates: createPostgresMessageTemplateStore(input.database),
     oneTimeTokens: createPostgresOneTimeTokenStore(input.database),
     playerCount: createPostgresPlayerCountStore(input.database),
-    suggestions: createPostgresSuggestionStore(input.database),
     timedRoles: createPostgresTimedRoleStore(input.database),
     botDefense: createPostgresBotDefenseStore(input.database),
     imageRules: createPostgresImageRulesStore(input.database),
@@ -909,7 +907,6 @@ function createGatewayDependencies(input: {
     ticket: context.stores.tickets,
     timedRole: context.stores.timedRoles,
     whiteLabel: context.stores.whiteLabelBots,
-    suggestion: context.stores.suggestions,
     serverLevel: context.stores.serverLevels!,
     webhookCredential: createPostgresWebhookCredentialStore(input.database),
   };

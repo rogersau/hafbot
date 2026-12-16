@@ -32,9 +32,7 @@ export function rowToConfig(row: PlatformLinkConfigRow): PlatformLinkConfig | nu
       panelDescription: row.panelDescription,
       panelButtonLabel: row.panelButtonLabel,
       panelButtonStyle: row.panelButtonStyle,
-      panelColor:
-        row.panelColor ??
-        (platform === "xbox" ? 0x107c10 : platform === "playstation" ? 0x003791 : 0x5865f2),
+      panelColor: row.panelColor ?? (platform === "xbox" ? 0x107c10 : 0x5865f2),
       allowRelink: row.allowRelink !== 0,
       allowMultipleLinks: row.allowMultipleLinks === 1,
       requireRelinkOnRejoin: row.requireRelinkOnRejoin === 1,
@@ -64,13 +62,7 @@ export function configToRow(config: PlatformLinkConfig): PlatformLinkConfigInser
     panelDescription: config.panelDescription,
     panelButtonLabel: config.panelButtonLabel,
     panelButtonStyle: config.panelButtonStyle,
-    panelColor:
-      config.panelColor ??
-      (config.platform === "xbox"
-        ? 0x107c10
-        : config.platform === "playstation"
-          ? 0x003791
-          : 0x5865f2),
+    panelColor: config.panelColor ?? (config.platform === "xbox" ? 0x107c10 : 0x5865f2),
     allowRelink: config.allowRelink ? 1 : 0,
     allowMultipleLinks: config.allowMultipleLinks ? 1 : 0,
     requireRelinkOnRejoin: config.requireRelinkOnRejoin ? 1 : 0,
@@ -121,13 +113,7 @@ export function rowToLink(row: PlatformLinkRow): PlatformLink {
 }
 
 function parsePlatform(value: string): PlatformLinkPlatform | null {
-  return value === "discord" ||
-    value === "steam" ||
-    value === "xbox" ||
-    value === "playstation" ||
-    value === "cftools"
-    ? value
-    : null;
+  return value === "steam" || value === "xbox" ? value : null;
 }
 
 export function linkToRow(link: PlatformLink): PlatformLinkInsert {

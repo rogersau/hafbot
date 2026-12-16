@@ -46,7 +46,7 @@ const ticketResponseConditionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("lacks-role"), roleId: z.string().min(1) }),
   z.object({
     kind: z.literal("lacks-platform-linked-role"),
-    platform: z.enum(["steam", "xbox", "playstation"]).optional(),
+    platform: z.enum(["steam", "xbox"]).optional(),
   }),
 ]);
 const ticketResponseRuleSchema = z.object({
@@ -75,7 +75,7 @@ const ticketTypeShape = {
   allowedCreatorRoleIds: z.array(z.string().min(1)).optional(),
   channelNamePrefix: z.string().min(1),
   questions: z.array(ticketQuestionSchema).max(5),
-  defaultTicketLinkPlatform: z.enum(["steam", "xbox", "playstation"]).nullable().optional(),
+  defaultTicketLinkPlatform: z.enum(["steam", "xbox"]).nullable().optional(),
   responseRules: z.array(ticketResponseRuleSchema).max(10).optional(),
   anonymousSupportEnabled: z.boolean().optional(),
   staffDiscussionThreadEnabled: z.boolean().optional(),
@@ -488,7 +488,7 @@ export const getTicketResources = defineAdminOperation({
           available: z.boolean(),
         }),
       ),
-      configuredTicketLinkPlatforms: z.array(z.enum(["steam", "xbox", "playstation"])),
+      configuredTicketLinkPlatforms: z.array(z.enum(["steam", "xbox"])),
     }),
     description: "Discord resources available to Tickets",
   },

@@ -28,18 +28,7 @@ import {
   handleXboxLinkedCountCommand,
   handleXboxRequestCommand,
 } from "./xbox-link-interaction-handler";
-import {
-  handlePlayStationLinkedCountCommand,
-  handlePlayStationLinkSetupCommand,
-  handlePlayStationManualLinkCommand,
-  handlePlayStationPanelCommand,
-  handlePlayStationRequestCommand,
-  handlePlayStationSyncRolesCommand,
-  handlePlayStationUnlinkCommand,
-  handlePlayStationWhoisCommand,
-} from "./playstation-link-interaction-handler";
 import { handleTicketSlashCommandInteraction } from "./ticket-interaction-handler";
-import { createGuildBrandingResolver } from "./guild-branding";
 import type { DiscordInteraction, RuntimeAppOptions, RuntimeStores } from "./app-types";
 import type { FeatureFlags } from "./features";
 import type { ApplicationCommandServices } from "./handler-services";
@@ -206,8 +195,6 @@ export async function handleApplicationCommand(
       steamLinkEnabled: features.steamLink,
     });
   }
-
-  const brandingResolver = createGuildBrandingResolver(stores.whiteLabelBots);
 
   const services = options.services;
 
@@ -641,9 +628,6 @@ export async function handleApplicationCommand(
       !invocation.userId) ||
     (invocation.commandName === "xboxlink" &&
       invocation.subcommandName === "unlink" &&
-      !invocation.userId) ||
-    (invocation.commandName === "playstationlink" &&
-      invocation.subcommandName === "unlink" &&
       !invocation.userId);
 
   if (!isSelfUnlinkCommand && !(await hasInteractionAdminAccess(interaction, stores))) {
@@ -982,64 +966,6 @@ export async function handleApplicationCommand(
       return Response.json(buildEphemeralMessage("This feature is currently disabled."));
     }
     return handleXboxRequestCommand(interaction, platformLinkService, discordBotToken);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "setup") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationLinkSetupCommand(interaction, platformLinkService, (guildId) =>
-      brandingResolver.resolveBotDisplayName(guildId),
-    );
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "panel") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationPanelCommand(interaction, platformLinkService, discordBotToken);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "request") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationRequestCommand(interaction, platformLinkService, discordBotToken);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "whois") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationWhoisCommand(interaction, platformLinkService);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "manual-link") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationManualLinkCommand(interaction, platformLinkService);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "unlink") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationUnlinkCommand(interaction, platformLinkService);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "linkedcount") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationLinkedCountCommand(interaction, platformLinkService);
-  }
-
-  if (invocation.commandName === "playstationlink" && invocation.subcommandName === "syncroles") {
-    if (!features.playstationLink) {
-      return Response.json(buildEphemeralMessage("This feature is currently disabled."));
-    }
-    return handlePlayStationSyncRolesCommand(interaction, platformLinkService);
   }
 
   return Response.json(buildEphemeralMessage("Unsupported command."));

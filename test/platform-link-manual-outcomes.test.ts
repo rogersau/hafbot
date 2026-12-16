@@ -11,10 +11,6 @@ import type {
 } from "../src/runtime/contracts/platform-link-store";
 import { handleSteamManualLinkCommand } from "../src/runtime/steam-link-interaction-handler";
 import { handleXboxManualLinkCommand } from "../src/runtime/xbox-link-interaction-handler";
-import {
-  handlePlayStationLinkModalSubmit,
-  handlePlayStationManualLinkCommand,
-} from "../src/runtime/playstation-link-interaction-handler";
 import { createPlatformLinkService } from "../src/services/platform-link-service";
 import { createProductionRuntimeStores } from "./support/production-runtime-stores";
 
@@ -30,18 +26,6 @@ const cases = [
     field: "xuid",
     platformId: "1234567890123456",
     handler: handleXboxManualLinkCommand,
-  },
-  {
-    platform: "playstation",
-    field: "psn_id",
-    platformId: "Player_Two",
-    handler: handlePlayStationManualLinkCommand,
-  },
-  {
-    platform: "playstation",
-    field: "psn_online_id",
-    platformId: "Player_Two",
-    handler: handlePlayStationLinkModalSubmit,
   },
 ] satisfies Array<{
   platform: PlatformLinkPlatform;
@@ -130,17 +114,6 @@ for (const entry of cases) {
 }
 
 function interaction(field: string, platformId: string): DiscordInteraction {
-  if (field === "psn_online_id") {
-    return {
-      type: 5,
-      guild_id: "guild-1",
-      member: { user: { id: "user-1" } },
-      data: {
-        custom_id: "playstation_link_modal",
-        components: [{ type: 1, components: [{ type: 4, custom_id: field, value: platformId }] }],
-      },
-    };
-  }
   return {
     type: 2,
     guild_id: "guild-1",

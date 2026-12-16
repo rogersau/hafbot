@@ -64,8 +64,7 @@ the bot's role is high enough for the first feature you will test.
 moderation workflow.
 
 **Minimum prerequisites:** A panel channel and a linked-member role that HAF can manage.
-Free supports up to **100 links combined across Steam, Xbox, and PlayStation**. Steam and Xbox use
-platform sign-in; PlayStation IDs are self-reported and do not prove account control.
+Free supports up to **100 links combined across Steam and Xbox**, which use platform sign-in.
 
 **Open:** [Player Link](/features/player-link). Select Steam for this workflow,
 choose the panel and role, save, and publish the panel.

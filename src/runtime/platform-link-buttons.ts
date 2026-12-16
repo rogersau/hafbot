@@ -2,7 +2,7 @@ import type { PlatformLinkConfig } from "./contracts/platform-link-store";
 import type { CreateChannelMessageInput } from "../discord";
 import { DISCORD_BUTTON_COMPONENT, DISCORD_MESSAGE_COMPONENT_ROW } from "../discord/constants";
 
-export type PrimaryLinkPlatform = "steam" | "xbox" | "playstation";
+export type PrimaryLinkPlatform = "steam" | "xbox";
 
 type LinkPanelConfig = Pick<
   PlatformLinkConfig,
@@ -24,11 +24,6 @@ const PLATFORM_BUTTONS: Record<
 > = {
   steam: { customId: "steam_link_button", color: 0x5865f2, displayName: "Steam" },
   xbox: { customId: "xbox_link_button", color: 0x107c10, displayName: "Xbox" },
-  playstation: {
-    customId: "playstation_link_button",
-    color: 0x003791,
-    displayName: "PlayStation",
-  },
 };
 
 export function buildPlatformLinkMessage(
