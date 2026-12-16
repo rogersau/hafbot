@@ -366,35 +366,11 @@ export const lfgApplications = pgTable(
   ],
 );
 
-export const eventTemplates = pgTable(
-  "event_templates",
-  {
-    guildId: text("guild_id").notNull(),
-    templateId: text("template_id").notNull(),
-    name: text("name").notNull(),
-    description: text("description").notNull(),
-    signupMode: text("signup_mode").notNull(),
-    participationMode: text("participation_mode").notNull().default("individual"),
-    requiredTeamSize: bigInteger("required_team_size"),
-    threadEnabled: bigInteger("thread_enabled").notNull().default(0),
-    waitlistedMembersJoinThread: bigInteger("waitlisted_members_join_thread").notNull().default(0),
-    groupsJson: text("groups_json").notNull(),
-    remindersJson: text("reminders_json").notNull(),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.templateId] }),
-    index("event_templates_by_guild_updated").on(table.guildId, sql`${table.updatedAtMs} DESC`),
-  ],
-);
-
 export const events = pgTable(
   "events",
   {
     guildId: text("guild_id").notNull(),
     eventId: text("event_id").notNull(),
-    templateId: text("template_id"),
     title: text("title").notNull(),
     description: text("description").notNull(),
     status: text("status").notNull(),
@@ -906,7 +882,6 @@ export const eventTeams = pgTable(
     name: text("name").notNull(),
     normalizedName: text("normalized_name").notNull(),
     captainUserId: text("captain_user_id").notNull(),
-    openToRequests: bigInteger("open_to_requests").notNull().default(0),
     status: text("status").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),
     createdAtMs: bigInteger("created_at_ms").notNull(),
@@ -945,198 +920,6 @@ export const eventTeamMemberships = pgTable(
     ),
   ],
 );
-
-export const eventTeamProposals = pgTable(
-  "event_team_proposals",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    proposalId: text("proposal_id").notNull(),
-    teamId: text("team_id").notNull(),
-    kind: text("kind").notNull(),
-    requesterUserId: text("requester_user_id").notNull(),
-    targetUserId: text("target_user_id").notNull(),
-    status: text("status").notNull(),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-    resolvedAtMs: bigInteger("resolved_at_ms"),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.proposalId] }),
-    index("event_team_proposals_by_event_status").on(
-      table.guildId,
-      table.eventId,
-      table.status,
-      table.createdAtMs,
-    ),
-    index("event_team_proposals_by_team").on(table.guildId, table.eventId, table.teamId),
-    uniqueIndex("event_team_proposals_pending_join_unique")
-      .on(table.guildId, table.eventId, table.requesterUserId)
-      .where(sql`${table.kind} = 'join_request' AND ${table.status} = 'pending'`),
-    uniqueIndex("event_team_proposals_pending_invite_unique")
-      .on(table.guildId, table.eventId, table.teamId, table.targetUserId)
-      .where(sql`${table.kind} = 'invitation' AND ${table.status} = 'pending'`),
-  ],
-);
-
-export const eventTeamInvitationBlocks = pgTable(
-  "event_team_invitation_blocks",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    teamId: text("team_id").notNull(),
-    userId: text("user_id").notNull(),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.teamId, table.userId] }),
-    index("event_team_invitation_blocks_by_event_user").on(
-      table.guildId,
-      table.eventId,
-      table.userId,
-    ),
-  ],
-);
-
-export const eventTeamAuditRecords = pgTable(
-  "event_team_audit_records",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    auditId: text("audit_id").notNull(),
-    actorUserId: text("actor_user_id").notNull(),
-    action: text("action").notNull(),
-    targetType: text("target_type").notNull(),
-    targetId: text("target_id").notNull(),
-    priorJson: text("prior_json").notNull(),
-    resultJson: text("result_json").notNull(),
-    occurredAtMs: bigInteger("occurred_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.auditId] }),
-    index("event_team_audit_by_event_time").on(
-      table.guildId,
-      table.eventId,
-      sql`${table.occurredAtMs} DESC`,
-    ),
-  ],
-);
-
-export const eventTeamRosterSnapshots = pgTable(
-  "event_team_roster_snapshots",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    teamId: text("team_id").notNull(),
-    requiredTeamSize: bigInteger("required_team_size").notNull(),
-    membersJson: text("members_json").notNull(),
-    capturedAtMs: bigInteger("captured_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.teamId] }),
-    index("event_team_roster_snapshots_by_event").on(table.guildId, table.eventId),
-  ],
-);
-
-export const eventTeamDeliveryOutbox = pgTable(
-  "event_team_delivery_outbox",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    outboxId: text("outbox_id").notNull(),
-    kind: text("kind").notNull(),
-    dedupeKey: text("dedupe_key").notNull(),
-    payloadJson: text("payload_json").notNull(),
-    status: text("status").notNull(),
-    attemptCount: bigInteger("attempt_count").notNull().default(0),
-    maxAttempts: bigInteger("max_attempts").notNull().default(5),
-    lastError: text("last_error"),
-    terminalFailureReason: text("terminal_failure_reason"),
-    nextAttemptAtMs: bigInteger("next_attempt_at_ms").notNull(),
-    createdAtMs: bigInteger("created_at_ms").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-    deliveredAtMs: bigInteger("delivered_at_ms"),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.outboxId] }),
-    uniqueIndex("event_team_delivery_outbox_dedupe").on(
-      table.guildId,
-      table.eventId,
-      table.dedupeKey,
-    ),
-    index("event_team_delivery_outbox_due").on(
-      table.guildId,
-      table.eventId,
-      table.status,
-      table.nextAttemptAtMs,
-    ),
-  ],
-);
-
-export const eventTeamRateLimits = pgTable(
-  "event_team_rate_limits",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    action: text("action").notNull(),
-    scopeType: text("scope_type").notNull(),
-    scopeId: text("scope_id").notNull(),
-    windowStartedAtMs: bigInteger("window_started_at_ms").notNull(),
-    attemptCount: bigInteger("attempt_count").notNull(),
-    updatedAtMs: bigInteger("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({
-      columns: [table.guildId, table.eventId, table.action, table.scopeType, table.scopeId],
-    }),
-    index("event_team_rate_limits_expiry").on(table.updatedAtMs),
-  ],
-);
-
-export const eventTeamStateVersions = pgTable(
-  "event_team_state_versions",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    version: bigInteger("version").notNull().default(0),
-  },
-  (table) => [primaryKey({ columns: [table.guildId, table.eventId] })],
-);
-
-export const eventTeamProposalAcceptanceGuards = pgTable(
-  "event_team_proposal_acceptance_guards",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    proposalId: text("proposal_id").notNull(),
-    expectedUpdatedAtMs: bigInteger("expected_updated_at_ms").notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.guildId, table.eventId, table.proposalId] })],
-);
-
-export const eventTeamBulkCommitGuards = pgTable("event_team_bulk_commit_guards", {
-  guardId: text("guard_id").primaryKey().notNull(),
-  guildId: text("guild_id").notNull(),
-  eventId: text("event_id").notNull(),
-  expectedStateVersion: bigInteger("expected_state_version").notNull(),
-});
-
-export const eventLifecycleTransitionGuards = pgTable("event_lifecycle_transition_guards", {
-  guardId: text("guard_id").primaryKey().notNull(),
-  guildId: text("guild_id").notNull(),
-  eventId: text("event_id").notNull(),
-  expectedStatus: text("expected_status").notNull(),
-  expectedStateVersion: bigInteger("expected_state_version").notNull(),
-});
-
-export const eventSignupMutationGuards = pgTable("event_signup_mutation_guards", {
-  guardId: text("guard_id").primaryKey().notNull(),
-  guildId: text("guild_id").notNull(),
-  eventId: text("event_id").notNull(),
-  userId: text("user_id").notNull(),
-  groupId: text("group_id").notNull(),
-  operation: text("operation").notNull(),
-});
 
 export const eventLifecycleHistory = pgTable(
   "event_lifecycle_history",

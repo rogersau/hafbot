@@ -1171,46 +1171,6 @@ CREATE TABLE event_lifecycle_history (
   PRIMARY KEY (guild_id, event_id, history_id)
 );
 
-CREATE TABLE event_lifecycle_transition_guards (
-  guard_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  expected_status TEXT NOT NULL,
-  expected_state_version INTEGER NOT NULL
-);
-
-CREATE TABLE event_recurrence_series (
-  guild_id TEXT NOT NULL,
-  series_id TEXT NOT NULL,
-  source_event_id TEXT NOT NULL,
-  snapshot_json TEXT NOT NULL,
-  frequency TEXT NOT NULL,
-  until_at_ms INTEGER,
-  next_starts_at_ms INTEGER NOT NULL,
-  next_publishes_at_ms INTEGER NOT NULL,
-  status TEXT NOT NULL,
-  pending_event_id TEXT,
-  publication_attempted_at_ms INTEGER,
-  last_event_id TEXT NOT NULL,
-  failure_reason TEXT,
-  created_by_user_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  lease_token TEXT,
-  lease_until_ms INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (guild_id, series_id),
-  UNIQUE (guild_id, source_event_id)
-);
-
-CREATE TABLE event_signup_mutation_guards (
-  guard_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  group_id TEXT NOT NULL,
-  operation TEXT NOT NULL CHECK (operation IN ('upsert', 'delete'))
-);
-
 CREATE TABLE event_signups (
   guild_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
@@ -1220,56 +1180,6 @@ CREATE TABLE event_signups (
   created_at_ms INTEGER NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   PRIMARY KEY (guild_id, event_id, user_id, group_id)
-);
-
-CREATE TABLE event_team_audit_records (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  audit_id TEXT NOT NULL,
-  actor_user_id TEXT NOT NULL,
-  action TEXT NOT NULL,
-  target_type TEXT NOT NULL,
-  target_id TEXT NOT NULL,
-  prior_json TEXT NOT NULL,
-  result_json TEXT NOT NULL,
-  occurred_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, audit_id)
-);
-
-CREATE TABLE event_team_bulk_commit_guards (
-  guard_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  expected_state_version INTEGER NOT NULL
-);
-
-CREATE TABLE event_team_delivery_outbox (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  outbox_id TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('notification', 'canonical_refresh')),
-  dedupe_key TEXT NOT NULL,
-  payload_json TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'processing', 'delivered', 'failed')),
-  attempt_count INTEGER NOT NULL DEFAULT 0,
-  max_attempts INTEGER NOT NULL DEFAULT 5,
-  last_error TEXT,
-  terminal_failure_reason TEXT,
-  next_attempt_at_ms INTEGER NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  delivered_at_ms INTEGER,
-  PRIMARY KEY (guild_id, event_id, outbox_id),
-  UNIQUE (guild_id, event_id, dedupe_key)
-);
-
-CREATE TABLE event_team_invitation_blocks (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  team_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, team_id, user_id)
 );
 
 CREATE TABLE event_team_memberships (
@@ -1284,58 +1194,6 @@ CREATE TABLE event_team_memberships (
   PRIMARY KEY (guild_id, event_id, membership_id)
 );
 
-CREATE TABLE event_team_proposal_acceptance_guards (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  proposal_id TEXT NOT NULL,
-  expected_updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, proposal_id)
-);
-
-CREATE TABLE event_team_proposals (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  proposal_id TEXT NOT NULL,
-  team_id TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('join_request', 'invitation')),
-  requester_user_id TEXT NOT NULL,
-  target_user_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'declined', 'rejected', 'withdrawn', 'cancelled', 'expired')),
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  resolved_at_ms INTEGER,
-  PRIMARY KEY (guild_id, event_id, proposal_id)
-);
-
-CREATE TABLE event_team_rate_limits (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  action TEXT NOT NULL,
-  scope_type TEXT NOT NULL CHECK (scope_type IN ('user', 'event')),
-  scope_id TEXT NOT NULL,
-  window_started_at_ms INTEGER NOT NULL,
-  attempt_count INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, action, scope_type, scope_id)
-);
-
-CREATE TABLE event_team_roster_snapshots (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  team_id TEXT NOT NULL,
-  required_team_size INTEGER NOT NULL,
-  members_json TEXT NOT NULL,
-  captured_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, team_id)
-);
-
-CREATE TABLE event_team_state_versions (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  version INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (guild_id, event_id)
-);
-
 CREATE TABLE event_teams (
   guild_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
@@ -1344,7 +1202,6 @@ CREATE TABLE event_teams (
   name TEXT NOT NULL,
   normalized_name TEXT NOT NULL,
   captain_user_id TEXT NOT NULL,
-  open_to_requests INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL CHECK (status IN ('active', 'disbanded')),
   created_by_user_id TEXT NOT NULL,
   created_at_ms INTEGER NOT NULL,
@@ -1353,27 +1210,9 @@ CREATE TABLE event_teams (
   PRIMARY KEY (guild_id, event_id, team_id)
 );
 
-CREATE TABLE event_templates (
-  guild_id TEXT NOT NULL,
-  template_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  description TEXT NOT NULL,
-  signup_mode TEXT NOT NULL,
-  thread_enabled INTEGER NOT NULL DEFAULT 0,
-  waitlisted_members_join_thread INTEGER NOT NULL DEFAULT 0,
-  groups_json TEXT NOT NULL,
-  reminders_json TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL, participation_mode TEXT NOT NULL
-CHECK (participation_mode IN ('individual', 'team')) DEFAULT 'individual', required_team_size INTEGER
-CHECK (required_team_size IS NULL OR required_team_size BETWEEN 2 AND 50),
-  PRIMARY KEY (guild_id, template_id)
-);
-
 CREATE TABLE events (
   guild_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
-  template_id TEXT,
   title TEXT NOT NULL,
   description TEXT NOT NULL,
   status TEXT NOT NULL,
@@ -1395,7 +1234,7 @@ CREATE TABLE events (
   ended_at_ms INTEGER,
   archived_at_ms INTEGER, participation_mode TEXT NOT NULL
 CHECK (participation_mode IN ('individual', 'team')) DEFAULT 'individual', required_team_size INTEGER
-CHECK (required_team_size IS NULL OR required_team_size BETWEEN 2 AND 50), recurrence_series_id TEXT,
+CHECK (required_team_size IS NULL OR required_team_size BETWEEN 2 AND 50) ,
   PRIMARY KEY (guild_id, event_id)
 );
 
@@ -2445,25 +2284,11 @@ ON event_lifecycle_history (guild_id, event_id, occurred_at_ms DESC);
 CREATE INDEX event_lifecycle_history_retention
 ON event_lifecycle_history (retention_expires_at_ms);
 
-CREATE INDEX event_recurrence_due ON event_recurrence_series(status, next_publishes_at_ms);
-
 CREATE INDEX event_signups_by_event
   ON event_signups (guild_id, event_id, status, created_at_ms);
 
 CREATE INDEX event_signups_by_user
   ON event_signups (guild_id, event_id, user_id);
-
-CREATE INDEX event_team_audit_by_event_time
-ON event_team_audit_records (guild_id, event_id, occurred_at_ms DESC);
-
-CREATE INDEX event_team_delivery_outbox_due
-ON event_team_delivery_outbox (guild_id, event_id, status, next_attempt_at_ms);
-
-CREATE INDEX event_team_delivery_outbox_global_due
-ON event_team_delivery_outbox (status, next_attempt_at_ms);
-
-CREATE INDEX event_team_invitation_blocks_by_event_user
-ON event_team_invitation_blocks (guild_id, event_id, user_id);
 
 CREATE UNIQUE INDEX event_team_memberships_active_user_unique
 ON event_team_memberships (guild_id, event_id, user_id)
@@ -2472,42 +2297,17 @@ WHERE left_at_ms IS NULL;
 CREATE INDEX event_team_memberships_by_team
 ON event_team_memberships (guild_id, event_id, team_id, left_at_ms);
 
-CREATE INDEX event_team_proposals_by_event_status
-ON event_team_proposals (guild_id, event_id, status, created_at_ms);
-
-CREATE INDEX event_team_proposals_by_team
-ON event_team_proposals (guild_id, event_id, team_id);
-
-CREATE UNIQUE INDEX event_team_proposals_pending_invite_unique
-ON event_team_proposals (guild_id, event_id, team_id, target_user_id)
-WHERE kind = 'invitation' AND status = 'pending';
-
-CREATE UNIQUE INDEX event_team_proposals_pending_join_unique
-ON event_team_proposals (guild_id, event_id, requester_user_id)
-WHERE kind = 'join_request' AND status = 'pending';
-
-CREATE INDEX event_team_rate_limits_expiry
-ON event_team_rate_limits (updated_at_ms);
-
-CREATE INDEX event_team_roster_snapshots_by_event
-ON event_team_roster_snapshots (guild_id, event_id);
-
 CREATE INDEX event_teams_by_event_group
 ON event_teams (guild_id, event_id, group_id);
 
 CREATE UNIQUE INDEX event_teams_name_unique
 ON event_teams (guild_id, event_id, normalized_name);
 
-CREATE INDEX event_templates_by_guild_updated
-  ON event_templates (guild_id, updated_at_ms DESC);
-
 CREATE INDEX events_by_guild_status_start
   ON events (guild_id, status, starts_at_ms);
 
 CREATE INDEX events_by_lifecycle_due
   ON events (status, starts_at_ms, ends_at_ms);
-
-CREATE INDEX events_recurrence_series ON events(guild_id, recurrence_series_id);
 
 CREATE INDEX evidence_vault_records_guild_idx
   ON evidence_vault_records(guild_id, hidden_at_ms);
@@ -2811,128 +2611,6 @@ BEGIN
       AND resource_key = NEW.resource_key
   ) AND NEW.previous_revision_id IS NOT NULL;
 END;
-
-CREATE TRIGGER event_lifecycle_transition_guard
-BEFORE INSERT ON event_lifecycle_transition_guards
-WHEN NOT EXISTS (
-  SELECT 1 FROM events
-  JOIN event_team_state_versions
-    ON event_team_state_versions.guild_id = events.guild_id
-   AND event_team_state_versions.event_id = events.event_id
-  WHERE events.guild_id = NEW.guild_id
-    AND events.event_id = NEW.event_id
-    AND events.status = NEW.expected_status
-    AND event_team_state_versions.version = NEW.expected_state_version
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event lifecycle state or Team roster changed concurrently');
-END;
-
-CREATE TRIGGER event_signup_mutation_guard
-BEFORE INSERT ON event_signup_mutation_guards
-WHEN (
-  NEW.operation = 'delete'
-  AND EXISTS (
-    SELECT 1 FROM event_team_memberships
-    WHERE event_team_memberships.guild_id = NEW.guild_id
-      AND event_team_memberships.event_id = NEW.event_id
-      AND event_team_memberships.user_id = NEW.user_id
-      AND event_team_memberships.group_id = NEW.group_id
-      AND event_team_memberships.left_at_ms IS NULL
-  )
-) OR (
-  NEW.operation = 'upsert'
-  AND EXISTS (
-    SELECT 1 FROM event_team_memberships
-    WHERE event_team_memberships.guild_id = NEW.guild_id
-      AND event_team_memberships.event_id = NEW.event_id
-      AND event_team_memberships.user_id = NEW.user_id
-      AND event_team_memberships.group_id <> NEW.group_id
-      AND event_team_memberships.left_at_ms IS NULL
-  )
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Active Event Team membership requires its compatible signup');
-END;
-
-CREATE TRIGGER event_team_bulk_commit_guard
-BEFORE INSERT ON event_team_bulk_commit_guards
-WHEN NOT EXISTS (
-  SELECT 1 FROM events
-  JOIN event_team_state_versions
-    ON event_team_state_versions.guild_id = events.guild_id
-   AND event_team_state_versions.event_id = events.event_id
-  WHERE events.guild_id = NEW.guild_id
-    AND events.event_id = NEW.event_id
-    AND events.status NOT IN ('ended', 'cancelled', 'archived')
-    AND event_team_state_versions.version = NEW.expected_state_version
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team bulk state is stale or terminal');
-END;
-
-CREATE TRIGGER event_team_memberships_group_guard
-BEFORE INSERT ON event_team_memberships
-WHEN NOT EXISTS (
-  SELECT 1
-  FROM event_teams
-  WHERE event_teams.guild_id = NEW.guild_id
-    AND event_teams.event_id = NEW.event_id
-    AND event_teams.team_id = NEW.team_id
-    AND event_teams.group_id = NEW.group_id
-)
-BEGIN
-  SELECT RAISE(ABORT, 'incompatible Event Team membership');
-END;
-
-CREATE TRIGGER event_team_memberships_signup_guard
-BEFORE INSERT ON event_team_memberships
-WHEN NEW.left_at_ms IS NULL AND NOT EXISTS (
-  SELECT 1
-  FROM event_signups
-  WHERE event_signups.guild_id = NEW.guild_id
-    AND event_signups.event_id = NEW.event_id
-    AND event_signups.user_id = NEW.user_id
-    AND event_signups.group_id = NEW.group_id
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team membership requires a compatible signup');
-END;
-
-CREATE TRIGGER event_team_memberships_size_guard
-BEFORE INSERT ON event_team_memberships
-WHEN NEW.left_at_ms IS NULL AND (
-  SELECT COUNT(*)
-  FROM event_team_memberships
-  WHERE event_team_memberships.guild_id = NEW.guild_id
-    AND event_team_memberships.event_id = NEW.event_id
-    AND event_team_memberships.team_id = NEW.team_id
-    AND event_team_memberships.left_at_ms IS NULL
-) >= COALESCE((
-  SELECT required_team_size
-  FROM events
-  WHERE events.guild_id = NEW.guild_id
-    AND events.event_id = NEW.event_id
-    AND events.participation_mode = 'team'
-), 0)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team roster is full');
-END;
-
-CREATE TRIGGER event_team_proposal_acceptance_guard
-BEFORE INSERT ON event_team_proposal_acceptance_guards
-WHEN NOT EXISTS (
-  SELECT 1 FROM event_team_proposals
-  WHERE event_team_proposals.guild_id = NEW.guild_id
-    AND event_team_proposals.event_id = NEW.event_id
-    AND event_team_proposals.proposal_id = NEW.proposal_id
-    AND event_team_proposals.status = 'pending'
-    AND event_team_proposals.updated_at_ms = NEW.expected_updated_at_ms
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team proposal is no longer pending at the expected version');
-END;
-
 
 INSERT INTO identity_patterns
   (id, platform, pattern, capture_group, "position", disabled, created_at_ms)

@@ -167,35 +167,11 @@ export const lfgApplications = sqliteTable(
   ],
 );
 
-export const eventTemplates = sqliteTable(
-  "event_templates",
-  {
-    guildId: text("guild_id").notNull(),
-    templateId: text("template_id").notNull(),
-    name: text("name").notNull(),
-    description: text("description").notNull(),
-    signupMode: text("signup_mode").notNull(),
-    participationMode: text("participation_mode").notNull().default("individual"),
-    requiredTeamSize: integer("required_team_size"),
-    threadEnabled: integer("thread_enabled").notNull().default(0),
-    waitlistedMembersJoinThread: integer("waitlisted_members_join_thread").notNull().default(0),
-    groupsJson: text("groups_json").notNull(),
-    remindersJson: text("reminders_json").notNull(),
-    createdAtMs: integer("created_at_ms").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.templateId] }),
-    index("event_templates_by_guild_updated").on(table.guildId, sql`${table.updatedAtMs} DESC`),
-  ],
-);
-
 export const events = sqliteTable(
   "events",
   {
     guildId: text("guild_id").notNull(),
     eventId: text("event_id").notNull(),
-    templateId: text("template_id"),
     title: text("title").notNull(),
     description: text("description").notNull(),
     status: text("status").notNull(),
@@ -749,7 +725,6 @@ export const eventTeams = sqliteTable(
     name: text("name").notNull(),
     normalizedName: text("normalized_name").notNull(),
     captainUserId: text("captain_user_id").notNull(),
-    openToRequests: integer("open_to_requests").notNull().default(0),
     status: text("status").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),
     createdAtMs: integer("created_at_ms").notNull(),
@@ -789,199 +764,7 @@ export const eventTeamMemberships = sqliteTable(
   ],
 );
 
-export const eventTeamProposals = sqliteTable(
-  "event_team_proposals",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    proposalId: text("proposal_id").notNull(),
-    teamId: text("team_id").notNull(),
-    kind: text("kind").notNull(),
-    requesterUserId: text("requester_user_id").notNull(),
-    targetUserId: text("target_user_id").notNull(),
-    status: text("status").notNull(),
-    createdAtMs: integer("created_at_ms").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-    resolvedAtMs: integer("resolved_at_ms"),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.proposalId] }),
-    index("event_team_proposals_by_event_status").on(
-      table.guildId,
-      table.eventId,
-      table.status,
-      table.createdAtMs,
-    ),
-    index("event_team_proposals_by_team").on(table.guildId, table.eventId, table.teamId),
-    uniqueIndex("event_team_proposals_pending_join_unique")
-      .on(table.guildId, table.eventId, table.requesterUserId)
-      .where(sql`${table.kind} = 'join_request' AND ${table.status} = 'pending'`),
-    uniqueIndex("event_team_proposals_pending_invite_unique")
-      .on(table.guildId, table.eventId, table.teamId, table.targetUserId)
-      .where(sql`${table.kind} = 'invitation' AND ${table.status} = 'pending'`),
-  ],
-);
-
-export const eventTeamInvitationBlocks = sqliteTable(
-  "event_team_invitation_blocks",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    teamId: text("team_id").notNull(),
-    userId: text("user_id").notNull(),
-    createdAtMs: integer("created_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.teamId, table.userId] }),
-    index("event_team_invitation_blocks_by_event_user").on(
-      table.guildId,
-      table.eventId,
-      table.userId,
-    ),
-  ],
-);
-
-export const eventTeamAuditRecords = sqliteTable(
-  "event_team_audit_records",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    auditId: text("audit_id").notNull(),
-    actorUserId: text("actor_user_id").notNull(),
-    action: text("action").notNull(),
-    targetType: text("target_type").notNull(),
-    targetId: text("target_id").notNull(),
-    priorJson: text("prior_json").notNull(),
-    resultJson: text("result_json").notNull(),
-    occurredAtMs: integer("occurred_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.auditId] }),
-    index("event_team_audit_by_event_time").on(
-      table.guildId,
-      table.eventId,
-      sql`${table.occurredAtMs} DESC`,
-    ),
-  ],
-);
-
-export const eventTeamRosterSnapshots = sqliteTable(
-  "event_team_roster_snapshots",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    teamId: text("team_id").notNull(),
-    requiredTeamSize: integer("required_team_size").notNull(),
-    membersJson: text("members_json").notNull(),
-    capturedAtMs: integer("captured_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.teamId] }),
-    index("event_team_roster_snapshots_by_event").on(table.guildId, table.eventId),
-  ],
-);
-
-export const eventTeamDeliveryOutbox = sqliteTable(
-  "event_team_delivery_outbox",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    outboxId: text("outbox_id").notNull(),
-    kind: text("kind").notNull(),
-    dedupeKey: text("dedupe_key").notNull(),
-    payloadJson: text("payload_json").notNull(),
-    status: text("status").notNull(),
-    attemptCount: integer("attempt_count").notNull().default(0),
-    maxAttempts: integer("max_attempts").notNull().default(5),
-    lastError: text("last_error"),
-    terminalFailureReason: text("terminal_failure_reason"),
-    nextAttemptAtMs: integer("next_attempt_at_ms").notNull(),
-    createdAtMs: integer("created_at_ms").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-    deliveredAtMs: integer("delivered_at_ms"),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.eventId, table.outboxId] }),
-    uniqueIndex("event_team_delivery_outbox_dedupe").on(
-      table.guildId,
-      table.eventId,
-      table.dedupeKey,
-    ),
-    index("event_team_delivery_outbox_due").on(
-      table.guildId,
-      table.eventId,
-      table.status,
-      table.nextAttemptAtMs,
-    ),
-  ],
-);
-
 /** Sliding-window counters used to bound Event Team mutations per member and Event. */
-export const eventTeamRateLimits = sqliteTable(
-  "event_team_rate_limits",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    action: text("action").notNull(),
-    scopeType: text("scope_type").notNull(),
-    scopeId: text("scope_id").notNull(),
-    windowStartedAtMs: integer("window_started_at_ms").notNull(),
-    attemptCount: integer("attempt_count").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-  },
-  (table) => [
-    primaryKey({
-      columns: [table.guildId, table.eventId, table.action, table.scopeType, table.scopeId],
-    }),
-    index("event_team_rate_limits_expiry").on(table.updatedAtMs),
-  ],
-);
-
-export const eventTeamStateVersions = sqliteTable(
-  "event_team_state_versions",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    version: integer("version").notNull().default(0),
-  },
-  (table) => [primaryKey({ columns: [table.guildId, table.eventId] })],
-);
-
-export const eventTeamProposalAcceptanceGuards = sqliteTable(
-  "event_team_proposal_acceptance_guards",
-  {
-    guildId: text("guild_id").notNull(),
-    eventId: text("event_id").notNull(),
-    proposalId: text("proposal_id").notNull(),
-    expectedUpdatedAtMs: integer("expected_updated_at_ms").notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.guildId, table.eventId, table.proposalId] })],
-);
-
-export const eventTeamBulkCommitGuards = sqliteTable("event_team_bulk_commit_guards", {
-  guardId: text("guard_id").primaryKey().notNull(),
-  guildId: text("guild_id").notNull(),
-  eventId: text("event_id").notNull(),
-  expectedStateVersion: integer("expected_state_version").notNull(),
-});
-
-export const eventLifecycleTransitionGuards = sqliteTable("event_lifecycle_transition_guards", {
-  guardId: text("guard_id").primaryKey().notNull(),
-  guildId: text("guild_id").notNull(),
-  eventId: text("event_id").notNull(),
-  expectedStatus: text("expected_status").notNull(),
-  expectedStateVersion: integer("expected_state_version").notNull(),
-});
-
-export const eventSignupMutationGuards = sqliteTable("event_signup_mutation_guards", {
-  guardId: text("guard_id").primaryKey().notNull(),
-  guildId: text("guild_id").notNull(),
-  eventId: text("event_id").notNull(),
-  userId: text("user_id").notNull(),
-  groupId: text("group_id").notNull(),
-  operation: text("operation").notNull(),
-});
-
 export const eventLifecycleHistory = sqliteTable(
   "event_lifecycle_history",
   {

@@ -1,9 +1,5 @@
 import { z } from "zod";
 import { adminOperationErrors, defineAdminOperation } from "./core";
-import {
-  eventRecurrenceFrequencySchema,
-  eventRecurrenceSummarySchema,
-} from "../../event-recurrence";
 
 const eventQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
@@ -36,7 +32,6 @@ const reminderInputSchema = z.object({
 
 const eventBodySchema = z.object({
   guildId: z.string().min(1),
-  templateId: z.string().nullable().optional(),
   title: z.string().min(1),
   description: z.string().max(2000).optional(),
   channelId: z.string().min(1),
@@ -53,19 +48,6 @@ const eventBodySchema = z.object({
 });
 
 const updateEventBodySchema = eventBodySchema.extend({ eventId: z.string().min(1) });
-
-const templateBodySchema = z.object({
-  guildId: z.string().min(1),
-  name: z.string().min(1),
-  description: z.string().max(1000).optional(),
-  signupMode: z.enum(["single_choice", "multi_choice"]).optional(),
-  participationMode: z.enum(["individual", "team"]).optional(),
-  requiredTeamSize: z.number().int().min(2).max(50).nullable().optional(),
-  threadEnabled: z.boolean().optional(),
-  waitlistedMembersJoinThread: z.boolean().optional(),
-  groups: z.array(signupGroupInputSchema).min(1).max(25),
-  reminders: z.array(reminderInputSchema).optional(),
-});
 
 const signupBodySchema = eventParamsSchema.extend({
   userId: z.string().min(1),
@@ -95,26 +77,9 @@ const reminderSchema = z.object({
   sentAtMs: z.number().int().nullable(),
 });
 
-const templateSchema = z.object({
-  guildId: z.string(),
-  id: z.string(),
-  name: z.string(),
-  description: z.string(),
-  signupMode: z.enum(["single_choice", "multi_choice"]),
-  participationMode: z.enum(["individual", "team"]),
-  requiredTeamSize: z.number().int().min(2).max(50).nullable(),
-  threadEnabled: z.boolean(),
-  waitlistedMembersJoinThread: z.boolean(),
-  groups: z.array(signupGroupSchema),
-  reminders: z.array(reminderSchema),
-  createdAtMs: z.number(),
-  updatedAtMs: z.number(),
-});
-
 const eventSchema = z.object({
   guildId: z.string(),
   id: z.string(),
-  templateId: z.string().nullable(),
   title: z.string(),
   description: z.string(),
   status: z.enum(["draft", "scheduled", "live", "ended", "cancelled", "archived"]),
@@ -157,7 +122,6 @@ const eventTeamSchema = z.object({
   name: z.string(),
   normalizedName: z.string(),
   captainUserId: z.string(),
-  openToRequests: z.boolean(),
   status: z.enum(["active", "disbanded"]),
   createdByUserId: z.string(),
   createdAtMs: z.number(),
@@ -176,28 +140,6 @@ const eventTeamMembershipSchema = z.object({
   leftAtMs: z.number().nullable(),
 });
 
-const eventTeamProposalSchema = z.object({
-  guildId: z.string(),
-  eventId: z.string(),
-  id: z.string(),
-  teamId: z.string(),
-  kind: z.enum(["join_request", "invitation"]),
-  requesterUserId: z.string(),
-  targetUserId: z.string(),
-  status: z.enum([
-    "pending",
-    "accepted",
-    "declined",
-    "rejected",
-    "withdrawn",
-    "cancelled",
-    "expired",
-  ]),
-  createdAtMs: z.number(),
-  updatedAtMs: z.number(),
-  resolvedAtMs: z.number().nullable(),
-});
-
 const eventTeamReadinessSchema = z.object({
   teamId: z.string(),
   rosterCount: z.number().int().nonnegative(),
@@ -207,90 +149,12 @@ const eventTeamReadinessSchema = z.object({
   reasons: z.array(z.enum(["roster_incomplete", "member_waitlisted"])),
 });
 
-const eventTeamAuditSchema = z.object({
-  guildId: z.string(),
-  eventId: z.string(),
-  id: z.string(),
-  actorUserId: z.string(),
-  action: z.string(),
-  targetType: z.enum(["team", "proposal", "member", "captain", "admin", "event"]),
-  targetId: z.string(),
-  prior: z.unknown(),
-  result: z.unknown(),
-  occurredAtMs: z.number(),
-});
-
-const eventTeamSnapshotSchema = z.object({
-  guildId: z.string(),
-  eventId: z.string(),
-  teamId: z.string(),
-  requiredTeamSize: z.number().int().min(2).max(50),
-  members: z.array(
-    z.object({
-      membershipId: z.string(),
-      userId: z.string(),
-      groupId: z.string(),
-      signupStatus: z.enum(["confirmed", "waitlisted"]).nullable(),
-    }),
-  ),
-  capturedAtMs: z.number(),
-});
-
-const eventTeamDeliverySchema = z.object({
-  guildId: z.string(),
-  eventId: z.string(),
-  id: z.string(),
-  kind: z.enum(["notification", "canonical_refresh"]),
-  dedupeKey: z.string(),
-  payload: z.unknown(),
-  status: z.enum(["pending", "processing", "delivered", "failed"]),
-  attemptCount: z.number().int().nonnegative(),
-  maxAttempts: z.number().int().positive(),
-  lastError: z.string().nullable(),
-  terminalFailureReason: z.string().nullable(),
-  nextAttemptAtMs: z.number(),
-  createdAtMs: z.number(),
-  updatedAtMs: z.number(),
-  deliveredAtMs: z.number().nullable(),
-});
-
-const eventTeamBulkProposalSchema = z.object({
-  existingTeamId: z.string().nullable(),
-  groupId: z.string(),
-  name: z.string().min(2).max(40),
-  captainUserId: z.string().min(1),
-  memberUserIds: z.array(z.string().min(1)),
-  addUserIds: z.array(z.string().min(1)),
-  incomplete: z.boolean(),
-});
-
-const eventTeamBulkPreviewSchema = z.object({
-  version: z.literal(1),
-  guildId: z.string(),
-  eventId: z.string(),
-  groupId: z.string(),
-  strategy: z.enum(["signup_order", "shuffle"]),
-  seed: z.string(),
-  fillPartialTeams: z.boolean(),
-  includeIncomplete: z.boolean(),
-  namePrefix: z.string(),
-  revision: z.string(),
-  proposals: z.array(eventTeamBulkProposalSchema),
-  unassignedUserIds: z.array(z.string()),
-  consideredSignupUserIds: z.array(z.string()),
-});
-
 const eventWithSignupsSchema = z.object({
   event: eventSchema,
   signups: z.array(signupSchema),
   teams: z.array(eventTeamSchema),
   memberships: z.array(eventTeamMembershipSchema),
-  proposals: z.array(eventTeamProposalSchema),
-  audit: z.array(eventTeamAuditSchema),
-  snapshots: z.array(eventTeamSnapshotSchema),
-  deliveries: z.array(eventTeamDeliverySchema),
   integrityWarnings: z.array(z.string()),
-  expiredProposalCount: z.number().int().nonnegative(),
   readiness: z.array(eventTeamReadinessSchema),
 });
 
@@ -318,74 +182,18 @@ export const getEvents = defineAdminOperation({
   operationId: "events.get",
   method: "GET",
   path: "/admin/api/events",
-  summary: "List Events and Event Templates",
+  summary: "List Events",
   query: eventQuerySchema,
   success: {
     status: 200,
     schema: z.object({
       guildId: z.string(),
-      templates: z.array(templateSchema),
       events: z.array(eventWithSignupsSchema),
-      recurrences: z.array(eventRecurrenceSummarySchema).optional(),
     }),
-    description: "Events, Signup rosters, and Event Templates for the Guild",
+    description: "Events, Signup rosters, and Event Teams for the Guild",
   },
   errors: readErrors,
   access: { scope: "guild", mode: "read" },
-});
-
-export const startEventRecurrence = defineAdminOperation({
-  ...metadata,
-  operationId: "eventsRecurrences.post",
-  method: "POST",
-  path: "/admin/api/events/recurrences",
-  summary: "Start daily or weekly Event recurrence",
-  body: eventParamsSchema.extend({
-    frequency: eventRecurrenceFrequencySchema,
-    untilAtMs: z.number().int().positive().nullable(),
-  }),
-  success: {
-    status: 200,
-    schema: z.object({ series: eventRecurrenceSummarySchema }),
-    description: "The recurring Event series",
-  },
-  errors: writeErrors,
-  access: { scope: "guild", mode: "write" },
-});
-
-export const stopEventRecurrence = defineAdminOperation({
-  ...metadata,
-  operationId: "eventsRecurrencesStop.post",
-  method: "POST",
-  path: "/admin/api/events/recurrences/stop",
-  summary: "Stop future occurrences of an Event series",
-  body: z.object({
-    guildId: z.string().min(1),
-    seriesId: z.string().min(1),
-  }),
-  success: {
-    status: 200,
-    schema: z.object({ series: eventRecurrenceSummarySchema }),
-    description: "The stopped recurring Event series",
-  },
-  errors: writeErrors,
-  access: { scope: "guild", mode: "write" },
-});
-
-export const createEventTemplate = defineAdminOperation({
-  ...metadata,
-  operationId: "eventsTemplates.post",
-  method: "POST",
-  path: "/admin/api/events/templates",
-  summary: "Create an Event Template",
-  body: templateBodySchema,
-  success: {
-    status: 200,
-    schema: z.object({ template: templateSchema }),
-    description: "The created Event Template",
-  },
-  errors: writeErrors,
-  access: { scope: "guild", mode: "write" },
 });
 
 export const createEvent = defineAdminOperation({
@@ -554,54 +362,8 @@ export const exportEventRoster = defineAdminOperation({
   access: { scope: "guild", mode: "read" },
 });
 
-export const previewEventTeamBulkFormation = defineAdminOperation({
-  ...metadata,
-  operationId: "eventsTeamBulkPreview.post",
-  method: "POST",
-  path: "/admin/api/events/teams/bulk-preview",
-  summary: "Preview bulk Event Team formation",
-  body: eventParamsSchema.extend({
-    groupId: z.string().min(1),
-    strategy: z.enum(["signup_order", "shuffle"]).optional(),
-    seed: z.string().optional(),
-    fillPartialTeams: z.boolean().optional(),
-    includeIncomplete: z.boolean().optional(),
-    namePrefix: z.string().max(32).optional(),
-  }),
-  success: {
-    status: 200,
-    schema: z.object({ preview: eventTeamBulkPreviewSchema }),
-    description: "A stable, editable Event Team bulk formation preview",
-  },
-  errors: writeErrors,
-  access: { scope: "guild", mode: "write" },
-});
-
-export const commitEventTeamBulkFormation = defineAdminOperation({
-  ...metadata,
-  operationId: "eventsTeamBulkCommit.post",
-  method: "POST",
-  path: "/admin/api/events/teams/bulk-commit",
-  summary: "Atomically commit an Event Team bulk preview",
-  body: z.object({
-    guildId: z.string().min(1),
-    eventId: z.string().min(1),
-    preview: eventTeamBulkPreviewSchema,
-  }),
-  success: {
-    status: 200,
-    schema: z.object({ committed: z.literal(true) }),
-    description: "The Event Team bulk preview was committed atomically",
-  },
-  errors: writeErrors,
-  access: { scope: "guild", mode: "write" },
-});
-
 export const eventsContracts = {
   get: getEvents,
-  startRecurrence: startEventRecurrence,
-  stopRecurrence: stopEventRecurrence,
-  createTemplate: createEventTemplate,
   create: createEvent,
   update: updateEvent,
   publish: publishEvent,
@@ -613,6 +375,4 @@ export const eventsContracts = {
   assignTeamMember: assignEventTeamMember,
   overrideTeam: overrideEventTeam,
   exportRoster: exportEventRoster,
-  previewBulkFormation: previewEventTeamBulkFormation,
-  commitBulkFormation: commitEventTeamBulkFormation,
 } as const;

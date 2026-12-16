@@ -63,28 +63,16 @@ Ticket commands must be used inside an active Ticket channel.
 
 ## Events and Event Teams
 
-Events require a paid plan. Participant and captain actions are private; Event Team IDs and proposal IDs are shown by `/event manage` and `/event list-teams`.
+Events require a paid plan. Participant actions are private; Event Team IDs are shown by `/event manage` and `/event list-teams`. Teams are managed manually by organizers in the dashboard.
 
-| Command                   | Result                                                  |
-| ------------------------- | ------------------------------------------------------- |
-| `/event manage`           | Opens the current private Event management view         |
-| `/event list-teams`       | Lists Event Teams, openings, and readiness              |
-| `/event view-team`        | Shows one accepted Event Team roster                    |
-| `/event leave`            | Withdraws from the Event                                |
-| `/event leave-team`       | Leaves the Event Team but keeps the Event Signup        |
-| `/event create-team`      | Creates an Event Team in the selected Signup Group      |
-| `/event rename-team`      | Renames the captain's Event Team                        |
-| `/event join-team`        | Requests to join an Event Team                          |
-| `/event withdraw-request` | Withdraws a pending join request                        |
-| `/event accept`           | Accepts an invitation or captain-approved join request  |
-| `/event decline`          | Declines and blocks repeat invitations from that team   |
-| `/event open-requests`    | Opens captain-managed recruitment                       |
-| `/event close-requests`   | Closes captain-managed recruitment                      |
-| `/event reject-request`   | Rejects a pending join request                          |
-| `/event invite`           | Invites a participant to an Event Team                  |
-| `/event remove-member`    | Removes a member while preserving their Event Signup    |
-| `/event transfer-captain` | Transfers captainship to an accepted Event Team member  |
-| `/event disband`          | Disbands the Event Team and returns members to the pool |
+| Command              | Result                                             |
+| -------------------- | -------------------------------------------------- |
+| `/event manage`      | Opens the current private Event management view    |
+| `/event list-teams`  | Lists Event Teams, openings, and readiness         |
+| `/event view-team`   | Shows one Event Team roster                        |
+| `/event leave`       | Withdraws from the Event                           |
+| `/event leave-team`  | Leaves the Event Team but keeps the Event Signup   |
+| `/event create-team` | Creates an Event Team in the selected Signup Group |
 
 ## Player Count
 

@@ -34,12 +34,7 @@ import type {
   EventRecord,
   EventSignup,
   EventTeam,
-  EventTeamAuditRecord,
-  EventTeamDeliveryOutboxRecord,
   EventTeamMembership,
-  EventTeamProposal,
-  EventTeamRosterSnapshot,
-  EventTemplate,
 } from "../../types";
 import type { PlayerCountServer } from "../../types/player-count";
 import type { CommerceOfferingDashboard } from "../../commerce/offering-service";
@@ -117,25 +112,13 @@ export interface CommerceLoaderData {
 }
 
 export interface EventsLoaderData {
-  recurrences?: import("../../event-recurrence").EventRecurrenceSummary[];
   guildId: string;
-  templates: EventTemplate[];
   events: Array<{
     event: EventRecord;
     signups: EventSignup[];
     teams: EventTeam[];
     memberships: EventTeamMembership[];
-    proposals: EventTeamProposal[];
-    audit: Array<
-      Omit<EventTeamAuditRecord, "prior" | "result"> & {
-        prior?: unknown;
-        result?: unknown;
-      }
-    >;
-    snapshots: EventTeamRosterSnapshot[];
-    deliveries: Array<Omit<EventTeamDeliveryOutboxRecord, "payload"> & { payload?: unknown }>;
     integrityWarnings: string[];
-    expiredProposalCount: number;
     readiness: Array<{
       teamId: string;
       rosterCount: number;

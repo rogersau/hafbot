@@ -140,24 +140,8 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
   {
     name: "event",
     description: "Manage Event participation and Event Teams",
-    options: [
-      ...[
-        "manage",
-        "list-teams",
-        "view-team",
-        "leave",
-        "leave-team",
-        "create-team",
-        "rename-team",
-        "join-team",
-        "withdraw-request",
-        "accept",
-        "decline",
-        "open-requests",
-        "close-requests",
-        "reject-request",
-        "disband",
-      ].map((name) => ({
+    options: ["manage", "list-teams", "view-team", "leave", "leave-team", "create-team"].map(
+      (name) => ({
         type: 1,
         name,
         description: `Event ${name.replaceAll("-", " ")}`,
@@ -176,65 +160,12 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
                 },
               ]
             : []),
-          ...(name === "rename-team"
-            ? [
-                {
-                  type: 3,
-                  name: "name",
-                  description: "New Event Team name",
-                  required: true,
-                  min_length: 2,
-                  max_length: 40,
-                },
-              ]
-            : []),
-          ...(name === "join-team" ||
-          name === "view-team" ||
-          name === "rename-team" ||
-          name === "open-requests" ||
-          name === "close-requests" ||
-          name === "disband"
+          ...(name === "view-team"
             ? [{ type: 3, name: "team_id", description: "Event Team ID", required: true }]
             : []),
-          ...(name === "withdraw-request" ||
-          name === "accept" ||
-          name === "decline" ||
-          name === "reject-request"
-            ? [{ type: 3, name: "proposal_id", description: "Proposal ID", required: true }]
-            : []),
         ],
-      })),
-      {
-        type: 1,
-        name: "invite",
-        description: "Invite a participant to an Event Team",
-        options: [
-          { type: 3, name: "event_id", description: "Event ID", required: true },
-          { type: 3, name: "team_id", description: "Event Team ID", required: true },
-          { type: 6, name: "user", description: "Participant", required: true },
-        ],
-      },
-      {
-        type: 1,
-        name: "remove-member",
-        description: "Remove a participant from your Event Team",
-        options: [
-          { type: 3, name: "event_id", description: "Event ID", required: true },
-          { type: 3, name: "team_id", description: "Event Team ID", required: true },
-          { type: 6, name: "user", description: "Participant", required: true },
-        ],
-      },
-      {
-        type: 1,
-        name: "transfer-captain",
-        description: "Transfer Event Team captaincy",
-        options: [
-          { type: 3, name: "event_id", description: "Event ID", required: true },
-          { type: 3, name: "team_id", description: "Event Team ID", required: true },
-          { type: 6, name: "user", description: "New captain", required: true },
-        ],
-      },
-    ],
+      }),
+    ),
   },
   {
     name: "playercount",

@@ -298,7 +298,7 @@ test("generated clients reject an undeclared Webhook Proxy error code and emit s
   });
 });
 
-test("generated Events client serializes template requests and validates the response", async (t) => {
+test("generated Events client serializes team requests and validates the response", async (t) => {
   const originalFetch = globalThis.fetch;
   t.after(() => {
     globalThis.fetch = originalFetch;
@@ -307,43 +307,33 @@ test("generated Events client serializes template requests and validates the res
   globalThis.fetch = async (input, init) => {
     request = { input: String(input), init };
     return Response.json({
-      template: {
+      team: {
         guildId: "guild",
-        id: "template-1",
-        name: "Weekly raid",
-        description: "Raid roster",
-        signupMode: "single_choice",
-        participationMode: "individual",
-        requiredTeamSize: null,
-        threadEnabled: false,
-        waitlistedMembersJoinThread: false,
-        groups: [
-          {
-            id: "main",
-            label: "Main group",
-            emoji: null,
-            capacity: 10,
-            waitlistEnabled: true,
-            allowedRoleIds: [],
-            blockedRoleIds: [],
-            grantRoleId: null,
-          },
-        ],
-        reminders: [],
+        eventId: "event-1",
+        id: "team-1",
+        groupId: "main",
+        name: "Night Owls",
+        normalizedName: "night owls",
+        captainUserId: "user-1",
+        status: "active",
+        createdByUserId: "user-1",
         createdAtMs: 1,
         updatedAtMs: 1,
+        disbandedAtMs: null,
       },
     });
   };
 
-  const result = await eventsClient.createTemplate({
+  const result = await eventsClient.createTeam({
     guildId: "guild",
-    name: "Weekly raid",
-    groups: [{ id: "main", label: "Main group", capacity: 10 }],
+    eventId: "event-1",
+    userId: "user-1",
+    groupId: "main",
+    name: "Night Owls",
   });
 
-  assert.equal(result.template.id, "template-1");
-  assert.equal(request?.input, "/admin/api/events/templates");
+  assert.equal(result.team.id, "team-1");
+  assert.equal(request?.input, "/admin/api/events/teams");
   assert.equal(JSON.parse(String(request?.init?.body)).guildId, "guild");
 });
 

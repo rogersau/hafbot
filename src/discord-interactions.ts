@@ -55,24 +55,11 @@ export type CommandInvocation =
         | "view-team"
         | "leave"
         | "leave-team"
-        | "create-team"
-        | "rename-team"
-        | "join-team"
-        | "withdraw-request"
-        | "accept"
-        | "decline"
-        | "open-requests"
-        | "close-requests"
-        | "reject-request"
-        | "disband"
-        | "invite"
-        | "remove-member"
-        | "transfer-captain";
+        | "create-team";
       eventId: string;
       teamId?: string;
       groupId?: string;
       name?: string;
-      proposalId?: string;
       userId?: string;
     }
   | {
@@ -239,46 +226,14 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
     const eventId = getStringOptionValue(subOptions, "event_id");
     if (!eventId) return null;
     const subcommandName = sub.name;
-    const allowed = [
-      "manage",
-      "list-teams",
-      "view-team",
-      "leave",
-      "leave-team",
-      "create-team",
-      "rename-team",
-      "join-team",
-      "withdraw-request",
-      "accept",
-      "decline",
-      "open-requests",
-      "close-requests",
-      "reject-request",
-      "disband",
-      "invite",
-      "remove-member",
-      "transfer-captain",
-    ];
+    const allowed = ["manage", "list-teams", "view-team", "leave", "leave-team", "create-team"];
     if (!allowed.includes(sub.name)) return null;
     const teamId = getStringOptionValue(subOptions, "team_id") ?? undefined;
     const groupId = getStringOptionValue(subOptions, "group_id") ?? undefined;
     const name = getStringOptionValue(subOptions, "name") ?? undefined;
-    const proposalId = getStringOptionValue(subOptions, "proposal_id") ?? undefined;
     const userId = getStringOptionValue(subOptions, "user") ?? undefined;
     if (["create-team"].includes(sub.name) && (!groupId || !name)) return null;
-    if (sub.name === "rename-team" && (!teamId || !name)) return null;
-    if (
-      ["join-team", "view-team", "open-requests", "close-requests", "disband"].includes(sub.name) &&
-      !teamId
-    )
-      return null;
-    if (
-      ["withdraw-request", "accept", "decline", "reject-request"].includes(sub.name) &&
-      !proposalId
-    )
-      return null;
-    if (["invite", "remove-member", "transfer-captain"].includes(sub.name) && (!teamId || !userId))
-      return null;
+    if (sub.name === "view-team" && !teamId) return null;
     return {
       commandName: "event",
       subcommandName: subcommandName as any,
@@ -286,7 +241,6 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
       teamId,
       groupId,
       name,
-      proposalId,
       userId,
     };
   }

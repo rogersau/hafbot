@@ -18,7 +18,6 @@ import { fetchGuildMember, guildMemberHasRole } from "../discord/members";
 import { BlocklistService } from "../services/blocklist-service";
 import { LfgService } from "../services/lfg-service";
 import { EventsService } from "../services/events-service";
-import { EventTeamDeliveryService } from "../services/event-team-delivery-service";
 import { MarketplaceService } from "../services/marketplace-service";
 import {
   PlayerCountService,
@@ -92,7 +91,6 @@ export interface ServiceFactory {
   marketplaceService: MarketplaceService;
   lfgService: LfgService;
   eventsService: EventsService;
-  eventTeamDeliveryService: EventTeamDeliveryService;
   playerCountService: PlayerCountService;
   webhookProxyService: WebhookProxyService;
   platformLinkService: PlatformLinkService;
@@ -180,25 +178,8 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
   const operationalIncidentService = new OperationalIncidentService(
     options.stores.operationalIncidents,
   );
-  const eventTeamDeliveryService = new EventTeamDeliveryService({
-    store: options.stores.events,
-    discord: {
-      sendUserDm: (userId, body) => createUserDmMessage(userId, body, options.discordBotToken),
-      editChannelMessage: (channelId, messageId, body) =>
-        editChannelMessage(channelId, messageId, body, options.discordBotToken),
-    },
-    observeMetrics: (metrics) => {
-      console.info({
-        event: "haf.metric",
-        metric: "event_team_delivery",
-        ...metrics,
-      });
-    },
-  });
-
   return {
     operationalIncidentService,
-    eventTeamDeliveryService,
     ticketPanelService: createTicketPanelService({
       store: options.stores.tickets,
       entitlements: options.stores.guildEntitlements,
@@ -306,7 +287,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       },
       options.stores.guildAuditLog,
       options.stores.guildEntitlements,
-      undefined,
       guildResources,
     ),
     playerCountService: new PlayerCountService(options.stores.playerCount, {

@@ -165,10 +165,6 @@ const FLAT_RUNTIME_STORE_ALIASES: Record<
   readonly [group: keyof RuntimeStores, method: string]
 > = {
   readConfig: ["blocklist", "readConfig"],
-  createEventTemplate: ["events", "createTemplate"],
-  upsertEventTemplate: ["events", "upsertTemplate"],
-  readEventTemplate: ["events", "readTemplate"],
-  listEventTemplates: ["events", "listTemplates"],
   listDueEventReminders: ["events", "listDueReminders"],
   updateEventReminderSentAt: ["events", "updateReminderSentAt"],
   upsertEventSignup: ["events", "upsertSignup"],

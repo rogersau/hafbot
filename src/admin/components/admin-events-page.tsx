@@ -28,7 +28,6 @@ import { useAdminApi } from "../hooks/use-admin-api";
 import { useGuildResources } from "../hooks/use-guild-resources";
 import type { EventsLoaderData } from "../lib/admin-route-loaders";
 import { eventsClient } from "../generated/admin-client/events";
-import { EventRecurrenceControls } from "./event-recurrence-controls";
 import { AdminBottomActionBar, areAdminActionSnapshotsEqual } from "./admin-bottom-action-bar";
 import { NavigationGuard } from "./navigation-guard";
 import { UnsavedChangesIndicator } from "./unsaved-changes-indicator";
@@ -49,8 +48,6 @@ import {
 
 interface EventResource {
   guildId: string;
-  recurrences?: import("../../event-recurrence").EventRecurrenceSummary[];
-  templates: EventsLoaderData["templates"];
   events: EventsLoaderData["events"];
 }
 
@@ -61,10 +58,6 @@ interface PendingDraftAction {
   continueAction: () => void | Promise<void>;
   discardAction?: () => void | Promise<void>;
 }
-
-type EventTeamBulkPreview = Awaited<
-  ReturnType<typeof eventsClient.previewBulkFormation>
->["preview"];
 
 type EventDraft = Omit<
   EventRecord,
@@ -131,7 +124,7 @@ function EventsEditor({
   onRouteDataRefresh?: () => Promise<void>;
 }) {
   const [resource, setResource] = useState<EventResource>(
-    initialData ?? { guildId: selectedGuildId, templates: [], events: [] },
+    initialData ?? { guildId: selectedGuildId, events: [] },
   );
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     resource.events[0]?.event.id ?? null,
@@ -230,50 +223,6 @@ function EventsEditor({
     }
   }
 
-  async function saveTemplate() {
-    const error = validateTemplateDraft(draft);
-    if (error) {
-      api.setError(error);
-      return;
-    }
-    api.setError(null);
-    try {
-      await eventsClient.createTemplate({
-        guildId: draft.guildId,
-        name: draft.title.trim() || "Event template",
-        description: draft.description.trim(),
-        signupMode: draft.signupMode,
-        participationMode: draft.participationMode,
-        requiredTeamSize: draft.requiredTeamSize,
-        threadEnabled: draft.threadEnabled,
-        waitlistedMembersJoinThread: draft.waitlistedMembersJoinThread,
-        groups: draft.groups,
-        reminders: draft.reminders,
-      });
-      toast.success("Event template saved.");
-      await refreshEvents(selectedEventId);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save Event template.");
-    }
-  }
-
-  function applyTemplateNow(templateId: string, baseDraft = draft) {
-    const template = resource.templates.find((item) => item.id === templateId);
-    if (!template) return;
-    setDraft({
-      ...baseDraft,
-      templateId: template.id,
-      description: template.description,
-      signupMode: template.signupMode,
-      participationMode: template.participationMode,
-      requiredTeamSize: template.requiredTeamSize,
-      threadEnabled: template.threadEnabled,
-      waitlistedMembersJoinThread: template.waitlistedMembersJoinThread,
-      groups: template.groups,
-      reminders: template.reminders,
-    });
-  }
-
   function requestDraftAction(action: PendingDraftAction) {
     if (!hasUnsavedChanges) {
       void action.continueAction();
@@ -297,23 +246,6 @@ function EventsEditor({
       description: "Your current Event draft has unsaved changes.",
       continueAction: () => startNewEventNow(),
       discardAction: () => startNewEventNow(),
-    });
-  }
-
-  function applyTemplate(templateId: string) {
-    const template = resource.templates.find((item) => item.id === templateId);
-    if (!template) return;
-    const changedFields = templateChangeSummary(draft, template);
-    if (changedFields.length === 0 || !hasUnsavedChanges) {
-      applyTemplateNow(templateId);
-      return;
-    }
-    requestDraftAction({
-      title: "Apply Event template?",
-      description: "Applying this template will replace the following fields in your draft:",
-      changedFields,
-      continueAction: () => applyTemplateNow(templateId, draft),
-      discardAction: () => applyTemplateNow(templateId, savedDraftSnapshot),
     });
   }
 
@@ -525,45 +457,6 @@ function EventsEditor({
     }
   }
 
-  async function previewAdminEventTeamBulk(input: {
-    groupId: string;
-    strategy: "signup_order" | "shuffle";
-    fillPartialTeams: boolean;
-    includeIncomplete: boolean;
-    namePrefix: string;
-  }): Promise<EventTeamBulkPreview | null> {
-    if (!selectedEvent) return null;
-    try {
-      const result = await eventsClient.previewBulkFormation({
-        guildId: selectedEvent.event.guildId,
-        eventId: selectedEvent.event.id,
-        ...input,
-      });
-      toast.success("Bulk Event Team preview generated.");
-      return result.preview;
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to preview Event Teams.");
-      return null;
-    }
-  }
-
-  async function commitAdminEventTeamBulk(preview: EventTeamBulkPreview): Promise<boolean> {
-    if (!selectedEvent) return false;
-    try {
-      await eventsClient.commitBulkFormation({
-        guildId: selectedEvent.event.guildId,
-        eventId: selectedEvent.event.id,
-        preview,
-      });
-      toast.success("Bulk Event Team formation committed.");
-      await refreshEvents(selectedEvent.event.id);
-      return true;
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to commit Event Teams.");
-      return false;
-    }
-  }
-
   const signupCounts = selectedEvent
     ? countSignups(selectedEvent.signups)
     : new Map<string, SignupCount>();
@@ -683,16 +576,6 @@ function EventsEditor({
         onSelect={selectEvent}
         onNew={startNewEvent}
       />
-      <EventRecurrenceControls
-        key={selectedEvent?.event.id ?? "new-event"}
-        guildId={selectedGuildId}
-        event={selectedEvent?.event ?? null}
-        series={resource.recurrences ?? []}
-        disabled={hasUnsavedChanges || saving}
-        onChanged={async () => {
-          await refreshEvents();
-        }}
-      />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           <SettingsBlock>
@@ -701,25 +584,6 @@ function EventsEditor({
               description="The essentials members will see in Discord."
               actions={<UnsavedChangesIndicator hasChanges={hasUnsavedChanges} />}
             />
-            <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
-              <FormField label="Template" htmlFor="event-template">
-                <Select disabled={resource.templates.length === 0} onValueChange={applyTemplate}>
-                  <SelectTrigger id="event-template" className="sm:w-72">
-                    <SelectValue placeholder="Apply a template" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {resource.templates.map((template) => (
-                      <SelectItem key={template.id} value={template.id}>
-                        {template.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <Button type="button" size="sm" variant="outline" onClick={saveTemplate}>
-                Save Template
-              </Button>
-            </div>
             <div className="grid gap-4 md:grid-cols-2">
               <FormField label="Event title" htmlFor="event-title" required>
                 <Input
@@ -1151,8 +1015,6 @@ function EventsEditor({
                   onAssignMember={assignAdminEventTeamMember}
                   onOverrideTeam={overrideAdminEventTeam}
                   onExport={exportAdminEventRoster}
-                  onPreviewBulk={previewAdminEventTeamBulk}
-                  onCommitBulk={commitAdminEventTeamBulk}
                 />
               ) : null}
               <RosterTable
@@ -1371,8 +1233,6 @@ function EventTeamsPanel({
   onAssignMember,
   onOverrideTeam,
   onExport,
-  onPreviewBulk,
-  onCommitBulk,
 }: {
   entry: EventsLoaderData["events"][number];
   onCreateTeam: (input: { userId: string; groupId: string; name: string }) => Promise<void>;
@@ -1385,14 +1245,6 @@ function EventTeamsPanel({
     newCaptainUserId?: string;
   }) => Promise<void>;
   onExport: () => Promise<void>;
-  onPreviewBulk: (input: {
-    groupId: string;
-    strategy: "signup_order" | "shuffle";
-    fillPartialTeams: boolean;
-    includeIncomplete: boolean;
-    namePrefix: string;
-  }) => Promise<EventTeamBulkPreview | null>;
-  onCommitBulk: (preview: EventTeamBulkPreview) => Promise<boolean>;
 }) {
   const activeTeams = entry.teams.filter((team) => team.status === "active");
   const [teamName, setTeamName] = useState("");
@@ -1400,18 +1252,11 @@ function EventTeamsPanel({
   const [groupId, setGroupId] = useState(entry.event.groups[0]?.id ?? "");
   const [teamId, setTeamId] = useState(activeTeams[0]?.id ?? "");
   const [memberUserId, setMemberUserId] = useState("");
-  const [bulkStrategy, setBulkStrategy] = useState<"signup_order" | "shuffle">("signup_order");
-  const [fillPartialTeams, setFillPartialTeams] = useState(false);
-  const [includeIncomplete, setIncludeIncomplete] = useState(false);
-  const [bulkNamePrefix, setBulkNamePrefix] = useState("Team");
-  const [bulkPreview, setBulkPreview] = useState<EventTeamBulkPreview | null>(null);
   const assignedUserIds = new Set(entry.memberships.map((membership) => membership.userId));
   const unassigned = entry.signups.filter((signup) => !assignedUserIds.has(signup.userId));
   const readinessByTeamId = new Map(entry.readiness.map((summary) => [summary.teamId, summary]));
   const groupById = new Map(entry.event.groups.map((group) => [group.id, group.label]));
   const teamById = new Map(entry.teams.map((team) => [team.id, team]));
-  const pendingProposals = entry.proposals.filter((proposal) => proposal.status === "pending");
-  const failedDeliveries = entry.deliveries.filter((delivery) => delivery.status === "failed");
   const { dialog: overrideConfirmDialog, confirm: confirmOverride } = useConfirmDialog();
   async function requestOverride(input: {
     teamId: string;
@@ -1473,111 +1318,18 @@ function EventTeamsPanel({
 
       <div className="space-y-2 rounded-md border bg-background/40 p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold">Pending proposals</p>
-          <Badge variant={pendingProposals.length > 0 ? "warning" : "default"}>
-            {pendingProposals.length}
+          <p className="text-sm font-semibold">Integrity</p>
+          <Badge variant={entry.integrityWarnings.length > 0 ? "warning" : "default"}>
+            {entry.integrityWarnings.length}
           </Badge>
         </div>
-        {pendingProposals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No pending invitations or join requests.</p>
+        {entry.integrityWarnings.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No structural roster warnings.</p>
         ) : (
-          pendingProposals.map((proposal) => (
-            <div
-              key={proposal.id}
-              className="grid gap-1 border-t pt-2 text-xs sm:grid-cols-[auto_1fr_auto]"
-            >
-              <Badge variant="default">
-                {proposal.kind === "invitation" ? "Invitation" : "Join request"}
-              </Badge>
-              <p>
-                {teamById.get(proposal.teamId)?.name ?? proposal.teamId} ·{" "}
-                <span className="font-mono">
-                  {proposal.kind === "invitation"
-                    ? proposal.targetUserId
-                    : proposal.requesterUserId}
-                </span>
-              </p>
-              <time dateTime={new Date(proposal.createdAtMs).toISOString()}>
-                {new Date(proposal.createdAtMs).toLocaleString()}
-              </time>
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-2 rounded-md border bg-background/40 p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold">Delivery warnings</p>
-            <Badge variant={failedDeliveries.length > 0 ? "warning" : "default"}>
-              {failedDeliveries.length}
-            </Badge>
-          </div>
-          {failedDeliveries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No failed Event Team deliveries.</p>
-          ) : (
-            failedDeliveries.map((delivery) => (
-              <p key={delivery.id} className="text-xs">
-                {delivery.kind === "notification" ? "Notification" : "Canonical message refresh"} ·{" "}
-                {delivery.terminalFailureReason ?? delivery.lastError ?? "Delivery failed"}
-              </p>
-            ))
-          )}
-          <p className="text-xs text-muted-foreground">
-            Roster-at-start snapshots: {entry.snapshots.length}
-          </p>
-        </div>
-
-        <div className="space-y-2 rounded-md border bg-background/40 p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold">Integrity and expiry</p>
-            <Badge
-              variant={
-                entry.integrityWarnings.length > 0 || entry.expiredProposalCount > 0
-                  ? "warning"
-                  : "default"
-              }
-            >
-              {entry.integrityWarnings.length + entry.expiredProposalCount}
-            </Badge>
-          </div>
-          <p className="text-xs">
-            Expired proposals: <strong>{entry.expiredProposalCount}</strong>
-          </p>
-          {entry.integrityWarnings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No structural roster warnings.</p>
-          ) : (
-            entry.integrityWarnings.map((warning) => (
-              <p key={warning} className="text-xs text-warning-foreground">
-                {warning}
-              </p>
-            ))
-          )}
-        </div>
-      </div>
-
-      <div className="space-y-2 rounded-md border bg-background/40 p-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold">Audit history</p>
-          <Badge variant="default">{entry.audit.length}</Badge>
-        </div>
-        {entry.audit.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No Event Team roster changes recorded.</p>
-        ) : (
-          entry.audit.slice(0, 20).map((record) => (
-            <div
-              key={record.id}
-              className="grid gap-1 border-t pt-2 text-xs sm:grid-cols-[1fr_auto]"
-            >
-              <p>
-                <span className="font-semibold">{record.action}</span> · {record.targetType}{" "}
-                <span className="font-mono">{record.targetId}</span> · by{" "}
-                <span className="font-mono">{record.actorUserId}</span>
-              </p>
-              <time dateTime={new Date(record.occurredAtMs).toISOString()}>
-                {new Date(record.occurredAtMs).toLocaleString()}
-              </time>
-            </div>
+          entry.integrityWarnings.map((warning) => (
+            <p key={warning} className="text-xs text-warning-foreground">
+              {warning}
+            </p>
           ))
         )}
       </div>
@@ -1625,167 +1377,6 @@ function EventTeamsPanel({
             Create Event Team
           </Button>
         </div>
-      </div>
-
-      <div className="space-y-3 rounded-md border bg-background/40 p-3">
-        <div>
-          <p className="text-sm font-semibold">Bulk formation</p>
-          <p className="text-xs text-muted-foreground">
-            Preview one Signup Group at a time. Existing Event Teams stay intact unless you choose
-            to fill partial rosters.
-          </p>
-        </div>
-        <div className="grid gap-3 md:grid-cols-4">
-          <FormField label="Signup Group" htmlFor="event-team-bulk-group">
-            <Select value={groupId} onValueChange={setGroupId}>
-              <SelectTrigger id="event-team-bulk-group">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {entry.event.groups.map((group) => (
-                  <SelectItem key={group.id} value={group.id}>
-                    {group.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField label="Strategy" htmlFor="event-team-bulk-strategy">
-            <Select
-              value={bulkStrategy}
-              onValueChange={(value: "signup_order" | "shuffle") => setBulkStrategy(value)}
-            >
-              <SelectTrigger id="event-team-bulk-strategy">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="signup_order">Signup order</SelectItem>
-                <SelectItem value="shuffle">One-time shuffle</SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField label="Generated name prefix" htmlFor="event-team-bulk-prefix">
-            <Input
-              id="event-team-bulk-prefix"
-              value={bulkNamePrefix}
-              maxLength={32}
-              onChange={(event) => setBulkNamePrefix(event.target.value)}
-            />
-          </FormField>
-          <div className="flex items-end">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() =>
-                void onPreviewBulk({
-                  groupId,
-                  strategy: bulkStrategy,
-                  fillPartialTeams,
-                  includeIncomplete,
-                  namePrefix: bulkNamePrefix,
-                }).then(setBulkPreview)
-              }
-            >
-              Generate preview
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-4 text-sm">
-          <label className="flex items-center gap-2">
-            <Checkbox
-              checked={fillPartialTeams}
-              onCheckedChange={(checked) => setFillPartialTeams(checked === true)}
-            />
-            Fill partial Event Teams first
-          </label>
-          <label className="flex items-center gap-2">
-            <Checkbox
-              checked={includeIncomplete}
-              onCheckedChange={(checked) => setIncludeIncomplete(checked === true)}
-            />
-            Include incomplete remainder
-          </label>
-        </div>
-        {bulkPreview ? (
-          <div className="space-y-2 border-t pt-3">
-            <p className="text-xs text-muted-foreground">
-              Stable revision <span className="font-mono">{bulkPreview.revision}</span> ·{" "}
-              {bulkPreview.unassignedUserIds.length} remain unassigned
-            </p>
-            {bulkPreview.proposals.map((proposal, index) => (
-              <div
-                key={`${proposal.existingTeamId ?? "new"}-${index}`}
-                className="grid gap-2 rounded-md border p-2 md:grid-cols-[1fr_1fr_auto]"
-              >
-                <FormField
-                  label={`Event Team ${index + 1} name`}
-                  htmlFor={`event-team-bulk-name-${index}`}
-                >
-                  <Input
-                    id={`event-team-bulk-name-${index}`}
-                    value={proposal.name}
-                    maxLength={40}
-                    disabled={proposal.existingTeamId !== null}
-                    onChange={(event) =>
-                      setBulkPreview({
-                        ...bulkPreview,
-                        proposals: bulkPreview.proposals.map((candidate, candidateIndex) =>
-                          candidateIndex === index
-                            ? { ...candidate, name: event.target.value }
-                            : candidate,
-                        ),
-                      })
-                    }
-                  />
-                </FormField>
-                <FormField
-                  label="Captain Discord user ID"
-                  htmlFor={`event-team-bulk-captain-${index}`}
-                >
-                  <Select
-                    value={proposal.captainUserId}
-                    disabled={proposal.existingTeamId !== null}
-                    onValueChange={(captainUserId) =>
-                      setBulkPreview({
-                        ...bulkPreview,
-                        proposals: bulkPreview.proposals.map((candidate, candidateIndex) =>
-                          candidateIndex === index ? { ...candidate, captainUserId } : candidate,
-                        ),
-                      })
-                    }
-                  >
-                    <SelectTrigger id={`event-team-bulk-captain-${index}`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {proposal.memberUserIds.map((userId) => (
-                        <SelectItem key={userId} value={userId}>
-                          {userId}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <p className="self-end pb-2 text-xs">
-                  {proposal.memberUserIds.length}/{entry.event.requiredTeamSize} members
-                  {proposal.incomplete ? " · incomplete" : ""}
-                </p>
-              </div>
-            ))}
-            <Button
-              type="button"
-              size="sm"
-              disabled={bulkPreview.proposals.length === 0}
-              onClick={() =>
-                void onCommitBulk(bulkPreview).then((committed) => {
-                  if (committed) setBulkPreview(null);
-                })
-              }
-            >
-              Commit bulk formation
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       {activeTeams.length > 0 ? (
@@ -2251,7 +1842,6 @@ function draftFromEvent(event: EventRecord): EventDraft {
   return {
     eventId: event.id,
     guildId: event.guildId,
-    templateId: event.templateId,
     title: event.title,
     description: event.description,
     channelId: event.channelId,
@@ -2273,7 +1863,6 @@ function createBlankDraft(guildId: string): EventDraft {
   const startsAtMs = roundToNextHour(now + 60 * 60 * 1000);
   return {
     guildId,
-    templateId: null,
     title: "",
     description: "",
     channelId: "",
@@ -2342,7 +1931,6 @@ function updateReminder(
 function toApiPayload(draft: EventDraft): Parameters<typeof eventsClient.create>[0] {
   return {
     guildId: draft.guildId,
-    templateId: draft.templateId,
     title: draft.title.trim(),
     description: draft.description.trim(),
     channelId: draft.channelId,
@@ -2384,46 +1972,6 @@ function validateDraft(draft: EventDraft): string | null {
     return "Required Event Team size must be between 2 and 50.";
   }
   return null;
-}
-
-function validateTemplateDraft(draft: EventDraft): string | null {
-  if (draft.groups.length === 0) return "Add at least one Signup Group.";
-  if (draft.groups.some((group) => !group.label.trim())) return "Every Signup Group needs a label.";
-  if (
-    draft.participationMode === "team" &&
-    (!Number.isInteger(draft.requiredTeamSize) ||
-      draft.requiredTeamSize === null ||
-      draft.requiredTeamSize < 2 ||
-      draft.requiredTeamSize > 50)
-  ) {
-    return "Required Event Team size must be between 2 and 50.";
-  }
-  return null;
-}
-
-function templateChangeSummary(draft: EventDraft, template: EventsLoaderData["templates"][number]) {
-  const changedFields: string[] = [];
-  if (draft.description.trim() !== template.description.trim()) changedFields.push("Description");
-  if (draft.signupMode !== template.signupMode) changedFields.push("Signup mode");
-  if (
-    draft.participationMode !== template.participationMode ||
-    draft.requiredTeamSize !== template.requiredTeamSize
-  ) {
-    changedFields.push("Participation mode");
-  }
-  if (
-    draft.threadEnabled !== template.threadEnabled ||
-    draft.waitlistedMembersJoinThread !== template.waitlistedMembersJoinThread
-  ) {
-    changedFields.push("Thread settings");
-  }
-  if (JSON.stringify(draft.groups) !== JSON.stringify(template.groups)) {
-    changedFields.push("Signup Groups");
-  }
-  if (JSON.stringify(draft.reminders) !== JSON.stringify(template.reminders)) {
-    changedFields.push("Reminders");
-  }
-  return changedFields;
 }
 
 interface SignupCount {

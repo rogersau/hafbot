@@ -4,11 +4,9 @@ import {
   eventCanBeEdited,
 } from "./event-lifecycle-workflow";
 import { buildEventMessage } from "../events";
-import { EventRecurrenceService } from "./event-recurrence-service";
 import { DiscordApiError } from "../discord/client";
 import { GuildResourceValidationError } from "../discord/guild-resource-validator";
 import { isRecord } from "../unknown-parse";
-import type { EventRecurrenceFrequency } from "../event-recurrence";
 import type {
   CreateChannelMessageInput,
   DiscordAllowedMentions,
@@ -23,20 +21,11 @@ import type {
   EventSignup,
   EventSignupGroup,
   EventTeam,
-  EventTeamAuditRecord,
-  EventTeamDeliveryOutboxRecord,
   EventTeamMembership,
-  EventTeamProposal,
-  EventTeamRosterSnapshot,
-  EventTemplate,
 } from "../types";
 import { AUDIT_EVENT_LABELS, getGuildEntitlementLimits } from "../types";
 import type { EventStore, GuildAuditLogStore, GuildEntitlementStore } from "../runtime/contracts";
-import type {
-  EventTeamMutation,
-  EventTeamRateLimitAction,
-  EventTeamRateLimitScope,
-} from "../runtime/contracts/event-store";
+import type { EventTeamMutation } from "../runtime/contracts/event-store";
 import { resolveAuditChannelId } from "./guild-audit-log-service";
 import type {
   GuildResourceScope,
@@ -66,7 +55,6 @@ export interface EventsDiscordApi {
 
 export interface CreateEventInput {
   guildId: string;
-  templateId: string | null;
   title: string;
   description: string;
   channelId: string;
@@ -84,42 +72,6 @@ export interface CreateEventInput {
 
 export class EventConfigError extends Error {}
 
-export class EventTeamRateLimitError extends EventConfigError {
-  readonly code = "event_team_rate_limited" as const;
-
-  constructor(
-    readonly action: EventTeamRateLimitAction,
-    readonly retryAfterMs: number,
-    scope: EventTeamRateLimitScope,
-  ) {
-    super(
-      `Event Team ${action.replaceAll("_", " ")} rate limit reached (${scope} scope). Try again later.`,
-    );
-    this.name = "EventTeamRateLimitError";
-  }
-}
-
-export interface EventTeamRateLimitPolicy {
-  maxAttempts: number;
-  windowMs: number;
-}
-
-/** Deliberately modest defaults; callers may override these without changing the workflow. */
-export const EVENT_TEAM_RATE_LIMIT_DEFAULTS: Record<
-  EventTeamRateLimitAction,
-  EventTeamRateLimitPolicy
-> = {
-  team_create: { maxAttempts: 3, windowMs: 60 * 60 * 1000 },
-  team_rename: { maxAttempts: 5, windowMs: 60 * 60 * 1000 },
-  team_invite: { maxAttempts: 10, windowMs: 10 * 60 * 1000 },
-  team_request: { maxAttempts: 5, windowMs: 10 * 60 * 1000 },
-  membership_change: { maxAttempts: 20, windowMs: 10 * 60 * 1000 },
-};
-
-export interface EventsServiceOptions {
-  eventTeamRateLimits?: Partial<Record<EventTeamRateLimitAction, EventTeamRateLimitPolicy>>;
-}
-
 export interface EventTeamReadiness {
   teamId: string;
   rosterCount: number;
@@ -130,56 +82,19 @@ export interface EventTeamReadiness {
 }
 
 export class EventsService {
-  private readonly eventTeamRateLimits: Record<EventTeamRateLimitAction, EventTeamRateLimitPolicy>;
-
   constructor(
     private readonly store: EventStore,
     private readonly discord: EventsDiscordApi,
     private readonly auditLogStore?: GuildAuditLogStore,
     private readonly guildEntitlements?: GuildEntitlementStore,
-    options: EventsServiceOptions = {},
     private readonly guildResources?: GuildResourceValidator,
-  ) {
-    this.eventTeamRateLimits = { ...EVENT_TEAM_RATE_LIMIT_DEFAULTS };
-    for (const [action, policy] of Object.entries(options.eventTeamRateLimits ?? {})) {
-      if (policy) this.eventTeamRateLimits[action as EventTeamRateLimitAction] = policy;
-    }
-  }
+  ) {}
 
-  async createTemplate(
-    input: Omit<EventTemplate, "createdAtMs" | "updatedAtMs">,
-  ): Promise<EventTemplate> {
-    const now = Date.now();
-    const template: EventTemplate = {
-      ...input,
-      groups: normalizeGroups(input.groups),
-      reminders: normalizeReminders(input.reminders),
-      createdAtMs: now,
-      updatedAtMs: now,
-    };
-    if (
-      template.participationMode === "team" &&
-      (!Number.isInteger(template.requiredTeamSize) ||
-        template.requiredTeamSize === null ||
-        template.requiredTeamSize < 2 ||
-        template.requiredTeamSize > 50)
-    ) {
-      throw new EventConfigError("Event Team size must be between 2 and 50.");
-    }
-    if (template.participationMode === "team" && template.signupMode !== "single_choice") {
-      throw new EventConfigError("Team Events require single-choice Signup Groups.");
-    }
-    this.requireGroupResources(template.groups, await this.readGuildResources(template.guildId));
-    await this.store.createTemplate(template);
-    return template;
-  }
-
-  async createEvent(input: CreateEventInput, occurrenceId?: string): Promise<EventRecord> {
+  async createEvent(input: CreateEventInput): Promise<EventRecord> {
     const now = Date.now();
     const event: EventRecord = {
       guildId: input.guildId,
-      id: occurrenceId ?? createEventId(now),
-      templateId: input.templateId,
+      id: createEventId(now),
       title: input.title.trim(),
       description: input.description.trim(),
       status: "draft",
@@ -281,7 +196,6 @@ export class EventsService {
     }
     const nextEvent: EventRecord = {
       ...existing,
-      templateId: input.templateId,
       title: input.title.trim(),
       description: input.description.trim(),
       channelId: input.channelId,
@@ -308,155 +222,32 @@ export class EventsService {
     return nextEvent;
   }
 
-  private async buildEventTeamRosterSnapshots(
-    event: EventRecord,
-    capturedAtMs: number,
-  ): Promise<EventTeamRosterSnapshot[]> {
-    if (event.participationMode !== "team" || event.requiredTeamSize === null) {
-      return [];
-    }
-    const requiredTeamSize = event.requiredTeamSize;
-    const [teams, memberships, signups] = await Promise.all([
-      this.store.listEventTeams(event.guildId, event.id),
-      this.store.listActiveEventTeamMemberships(event.guildId, event.id),
-      this.store.listSignups(event.guildId, event.id),
-    ]);
-    const statusByUserGroup = new Map(
-      signups.map((signup) => [`${signup.userId}:${signup.groupId}`, signup.status] as const),
-    );
-    return teams
-      .filter((candidate) => candidate.status === "active")
-      .map((team): EventTeamRosterSnapshot => ({
-        guildId: event.guildId,
-        eventId: event.id,
-        teamId: team.id,
-        requiredTeamSize,
-        members: memberships
-          .filter((membership) => membership.teamId === team.id)
-          .map((membership) => ({
-            membershipId: membership.id,
-            userId: membership.userId,
-            groupId: membership.groupId,
-            signupStatus:
-              statusByUserGroup.get(`${membership.userId}:${membership.groupId}`) ?? null,
-          })),
-        capturedAtMs,
-      }));
-  }
-
-  private buildEventTeamMutationArtifacts(input: {
-    event: EventRecord;
-    actorUserId: string;
-    action: string;
-    targetType: EventTeamAuditRecord["targetType"];
-    targetId: string;
-    prior: unknown;
-    result: unknown;
-    notifications?: Array<{ dedupeKey: string; payload: unknown }>;
-  }): { audit: EventTeamAuditRecord; deliveries: EventTeamDeliveryOutboxRecord[] } {
-    const now = Date.now();
-    const audit: EventTeamAuditRecord = {
-      guildId: input.event.guildId,
-      eventId: input.event.id,
-      id: `event-team-audit-${now}-${Math.random().toString(36).slice(2, 8)}`,
-      actorUserId: input.actorUserId,
-      action: input.action,
-      targetType: input.targetType,
-      targetId: input.targetId,
-      prior: input.prior,
-      result: input.result,
-      occurredAtMs: now,
-    };
-    const deliveries = [
-      this.buildEventTeamDelivery(
-        input.event,
-        "canonical_refresh",
-        `canonical:${input.event.id}`,
-        { action: input.action, targetType: input.targetType, targetId: input.targetId },
-        now,
-      ),
-      ...(input.notifications ?? []).map((notification) =>
-        this.buildEventTeamDelivery(
-          input.event,
-          "notification",
-          notification.dedupeKey,
-          notification.payload,
-          now,
-        ),
-      ),
-    ];
-    return { audit, deliveries };
-  }
-
-  private buildEventTeamDelivery(
-    event: EventRecord,
-    kind: EventTeamDeliveryOutboxRecord["kind"],
-    dedupeKey: string,
-    payload: unknown,
-    now = Date.now(),
-  ): EventTeamDeliveryOutboxRecord {
-    return {
-      guildId: event.guildId,
-      eventId: event.id,
-      id: `event-team-delivery-${now}-${Math.random().toString(36).slice(2, 8)}`,
-      kind,
-      dedupeKey,
-      payload,
-      status: "pending",
-      attemptCount: 0,
-      maxAttempts: 5,
-      lastError: null,
-      terminalFailureReason: null,
-      nextAttemptAtMs: now,
-      createdAtMs: now,
-      updatedAtMs: now,
-      deliveredAtMs: null,
-    };
-  }
-
   private async commitEventTeamMutation(input: {
     mutation: EventTeamMutation;
     event: EventRecord;
-    actorUserId: string;
-    action: string;
-    targetType: EventTeamAuditRecord["targetType"];
-    targetId: string;
-    prior: unknown;
-    result: unknown;
-    notifications?: Array<{ dedupeKey: string; payload: unknown }>;
     deleteSignup?: Pick<EventSignup, "guildId" | "eventId" | "userId" | "groupId">;
   }): Promise<void> {
-    const artifacts = this.buildEventTeamMutationArtifacts(input);
     await this.store.commitEventTeamMutation({
       mutation: input.mutation,
       deleteSignup: input.deleteSignup,
-      ...artifacts,
     });
+    await this.refreshEventMessage(input.event);
   }
 
   private async commitEventTeamDisband(input: {
     event: EventRecord;
     team: EventTeam;
     memberships: EventTeamMembership[];
-    actorUserId: string;
-    action: string;
-    targetType: EventTeamAuditRecord["targetType"];
-    targetId: string;
-    prior: unknown;
-    result: unknown;
-    notifications?: Array<{ dedupeKey: string; payload: unknown }>;
     deleteSignup?: Pick<EventSignup, "guildId" | "eventId" | "userId" | "groupId">;
   }): Promise<void> {
-    const artifacts = this.buildEventTeamMutationArtifacts(input);
     const leftAtMs = input.team.disbandedAtMs ?? input.team.updatedAtMs;
     await this.store.commitEventTeamDisband({
       team: input.team,
       membershipIds: input.memberships.map((membership) => membership.id),
       leftAtMs,
-      cancelPendingProposals: true,
       deleteSignup: input.deleteSignup,
-      ...artifacts,
     });
+    await this.refreshEventMessage(input.event);
   }
 
   async cancelEvent(input: {
@@ -656,7 +447,6 @@ export class EventsService {
       throw new EventConfigError("An Event Team with that name already exists.");
     }
     const actorUserId = input.actorUserId ?? input.userId;
-    await this.enforceEventTeamRateLimit(event, actorUserId, "team_create");
     const now = Date.now();
     const team: EventTeam = {
       guildId: input.guildId,
@@ -666,7 +456,6 @@ export class EventsService {
       name,
       normalizedName,
       captainUserId: input.userId,
-      openToRequests: false,
       status: "active",
       createdByUserId: actorUserId,
       createdAtMs: now,
@@ -686,12 +475,6 @@ export class EventsService {
     await this.commitEventTeamMutation({
       mutation: { kind: "create_team", team, membership },
       event,
-      actorUserId,
-      action: "team.created",
-      targetType: "team",
-      targetId: team.id,
-      prior: null,
-      result: team,
     });
     return team;
   }
@@ -742,11 +525,10 @@ export class EventsService {
 
   async getEventTeamManagementView(input: { guildId: string; eventId: string; userId: string }) {
     const event = await this.requireEvent(input.guildId, input.eventId);
-    const [teams, memberships, allSignups, proposals] = await Promise.all([
+    const [teams, memberships, allSignups] = await Promise.all([
       this.store.listEventTeams(input.guildId, input.eventId),
       this.store.listActiveEventTeamMemberships(input.guildId, input.eventId),
       this.store.listSignups(input.guildId, input.eventId),
-      this.store.listEventTeamProposals({ guildId: input.guildId, eventId: input.eventId }),
     ]);
     const publicTeams = await Promise.all(
       teams
@@ -767,7 +549,6 @@ export class EventsService {
             groupId: team.groupId,
             captainUserId: team.captainUserId,
             status: team.status,
-            openToRequests: team.openToRequests,
             rosterCount: roster.length,
             readiness,
             openPlaces: readiness?.openPlaces ?? null,
@@ -796,11 +577,6 @@ export class EventsService {
           groupId: signup.groupId,
           status: signup.status,
         })),
-      actionableProposals: proposals.filter(
-        (proposal) =>
-          proposal.status === "pending" &&
-          (proposal.targetUserId === input.userId || proposal.requesterUserId === input.userId),
-      ),
       teams: publicTeams,
     };
   }
@@ -914,8 +690,6 @@ export class EventsService {
     ) {
       throw new EventConfigError("This Event Team roster is full.");
     }
-    const actorUserId = input.actorUserId ?? "admin";
-    await this.enforceEventTeamRateLimit(event, actorUserId, "membership_change");
     const now = Date.now();
     const membership: EventTeamMembership = {
       guildId: input.guildId,
@@ -930,452 +704,8 @@ export class EventsService {
     await this.commitEventTeamMutation({
       mutation: { kind: "add_membership", membership },
       event,
-      actorUserId,
-      action: "member.assigned",
-      targetType: "member",
-      targetId: input.userId,
-      prior: null,
-      result: membership,
     });
     return membership;
-  }
-
-  async renameEventTeam(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    captainUserId: string;
-    name: string;
-  }): Promise<EventTeam> {
-    await this.requirePaidPlan(input.guildId);
-    const event = await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    if (team.captainUserId !== input.captainUserId) {
-      throw new EventConfigError("Only the Event Team captain can rename the team.");
-    }
-    const { name, normalizedName } = normalizeEventTeamName(input.name);
-    if (
-      (await this.store.listEventTeams(input.guildId, input.eventId)).some(
-        (candidate) =>
-          candidate.id !== team.id &&
-          candidate.status === "active" &&
-          candidate.normalizedName === normalizedName,
-      )
-    ) {
-      throw new EventConfigError("An Event Team with that name already exists.");
-    }
-    await this.enforceEventTeamRateLimit(event, input.captainUserId, "team_rename");
-    const updated = { ...team, name, normalizedName, updatedAtMs: Date.now() };
-    await this.commitEventTeamMutation({
-      mutation: { kind: "update_team", team: updated },
-      event,
-      actorUserId: input.captainUserId,
-      action: "team.renamed",
-      targetType: "team",
-      targetId: team.id,
-      prior: team,
-      result: updated,
-    });
-    return updated;
-  }
-
-  async setEventTeamRequestsOpen(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    captainUserId: string;
-    open: boolean;
-  }): Promise<EventTeam> {
-    await this.requirePaidPlan(input.guildId);
-    const event = await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    if (team.captainUserId !== input.captainUserId) {
-      throw new EventConfigError("Only the Event Team captain can change recruitment.");
-    }
-    const updated = { ...team, openToRequests: input.open, updatedAtMs: Date.now() };
-    await this.commitEventTeamMutation({
-      mutation: { kind: "update_team", team: updated },
-      event,
-      actorUserId: input.captainUserId,
-      action: input.open ? "team.requests_opened" : "team.requests_closed",
-      targetType: "team",
-      targetId: team.id,
-      prior: team,
-      result: updated,
-    });
-    return updated;
-  }
-
-  async createEventTeamJoinRequest(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    userId: string;
-  }): Promise<EventTeamProposal> {
-    await this.requirePaidPlan(input.guildId);
-    const event = await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    if (!team.openToRequests)
-      throw new EventConfigError("This Event Team is not accepting requests.");
-    if (await this.hasInvitationBlock(input.guildId, input.eventId, team.id, input.userId))
-      throw new EventConfigError("You cannot request to join this Event Team.");
-    await this.requireSignedUpForGroup(event, input.userId, team.groupId);
-    const memberships = await this.store.listActiveEventTeamMemberships(
-      input.guildId,
-      input.eventId,
-    );
-    if (memberships.some((item) => item.userId === input.userId)) {
-      throw new EventConfigError("You already belong to an Event Team.");
-    }
-    const proposals = await this.listProposals({
-      guildId: input.guildId,
-      eventId: input.eventId,
-      status: "pending",
-    });
-    if (
-      proposals.some(
-        (item) => item.kind === "join_request" && item.requesterUserId === input.userId,
-      )
-    ) {
-      throw new EventConfigError("You already have a pending Event Team request.");
-    }
-    await this.enforceEventTeamRateLimit(event, input.userId, "team_request");
-    const proposal = this.buildProposal({
-      event,
-      team,
-      kind: "join_request",
-      requesterUserId: input.userId,
-      targetUserId: team.captainUserId,
-    });
-    await this.persistProposal(proposal);
-    return proposal;
-  }
-
-  async withdrawEventTeamJoinRequest(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-    userId: string;
-  }): Promise<EventTeamProposal> {
-    const proposal = await this.requireProposal(input);
-    if (proposal.kind !== "join_request" || proposal.requesterUserId !== input.userId) {
-      throw new EventConfigError("You cannot withdraw this Event Team request.");
-    }
-    return this.transitionProposal(proposal, "withdrawn");
-  }
-
-  async inviteEventTeamMember(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    captainUserId: string;
-    userId: string;
-    targetIsBot?: boolean;
-  }): Promise<EventTeamProposal> {
-    await this.requirePaidPlan(input.guildId);
-    const event = await this.requireMutableEvent(input.guildId, input.eventId);
-    if (input.targetIsBot) throw new EventConfigError("Bots cannot join Event Teams.");
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    if (team.captainUserId !== input.captainUserId)
-      throw new EventConfigError("Only the Event Team captain can invite members.");
-    const memberships = await this.store.listActiveEventTeamMemberships(
-      input.guildId,
-      input.eventId,
-    );
-    if (memberships.some((item) => item.userId === input.userId))
-      throw new EventConfigError("This participant already belongs to an Event Team.");
-    if (await this.hasInvitationBlock(input.guildId, input.eventId, team.id, input.userId))
-      throw new EventConfigError("This participant declined an invitation from this Event Team.");
-    const pending = await this.listProposals({
-      guildId: input.guildId,
-      eventId: input.eventId,
-      teamId: team.id,
-      status: "pending",
-    });
-    if (pending.some((item) => item.kind === "invitation" && item.targetUserId === input.userId))
-      return pending.find(
-        (item) => item.kind === "invitation" && item.targetUserId === input.userId,
-      )!;
-    const cap = Math.min((event.requiredTeamSize ?? 2) * 2, 50);
-    if (pending.filter((item) => item.kind === "invitation").length >= cap)
-      throw new EventConfigError("This Event Team has reached its outstanding invitation limit.");
-    await this.enforceEventTeamRateLimit(event, input.captainUserId, "team_invite");
-    const proposal = this.buildProposal({
-      event,
-      team,
-      kind: "invitation",
-      requesterUserId: input.captainUserId,
-      targetUserId: input.userId,
-    });
-    await this.persistProposal(proposal);
-    return proposal;
-  }
-
-  async acceptEventTeamProposal(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-    userId: string;
-  }): Promise<EventTeamMembership> {
-    await this.requirePaidPlan(input.guildId);
-    const proposal = await this.requireProposal(input);
-    if (proposal.status !== "pending" || proposal.targetUserId !== input.userId)
-      throw new EventConfigError("This Event Team proposal is no longer available.");
-    const memberUserId = proposal.kind === "join_request" ? proposal.requesterUserId : input.userId;
-    const event = await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, proposal.teamId);
-    const [memberships, signups] = await Promise.all([
-      this.store.listActiveEventTeamMemberships(input.guildId, input.eventId),
-      this.store.listUserSignups(input.guildId, input.eventId, memberUserId),
-    ]);
-    if (memberships.some((item) => item.userId === memberUserId))
-      throw new EventConfigError("You already belong to an Event Team.");
-    if (
-      (event.requiredTeamSize ?? 0) <= memberships.filter((item) => item.teamId === team.id).length
-    )
-      throw new EventConfigError("This Event Team roster is full.");
-    await this.enforceEventTeamRateLimit(event, input.userId, "membership_change");
-    const existingSignup = signups.find((item) => item.groupId === team.groupId);
-    let signup = existingSignup;
-    if (!signup) {
-      const group = requireGroup(event, team.groupId);
-      const allSignups = await this.store.listSignups(event.guildId, event.id);
-      const status = resolveSignupStatus(group, allSignups);
-      signup = createSignup(event, memberUserId, team.groupId, status);
-    }
-    const now = Date.now();
-    const membership: EventTeamMembership = {
-      guildId: event.guildId,
-      eventId: event.id,
-      id: createEventTeamMembershipId(now),
-      teamId: team.id,
-      groupId: team.groupId,
-      userId: memberUserId,
-      joinedAtMs: now,
-      leftAtMs: null,
-    };
-    const accepted = {
-      ...proposal,
-      status: "accepted" as const,
-      updatedAtMs: now,
-      resolvedAtMs: now,
-    };
-    const competing = (
-      await this.listProposals({ guildId: event.guildId, eventId: event.id, status: "pending" })
-    )
-      .filter(
-        (item) =>
-          item.id !== proposal.id &&
-          (item.targetUserId === memberUserId || item.requesterUserId === memberUserId),
-      )
-      .map((item) => item.id);
-    const artifacts = this.buildEventTeamMutationArtifacts({
-      event,
-      actorUserId: input.userId,
-      action: "proposal.accepted",
-      targetType: "proposal",
-      targetId: proposal.id,
-      prior: proposal,
-      result: accepted,
-      notifications: [
-        {
-          dedupeKey: `proposal.accepted:${proposal.id}`,
-          payload: { proposalId: proposal.id, userId: memberUserId },
-        },
-      ],
-    });
-    await this.store.acceptEventTeamProposalAtomic({
-      proposal: accepted,
-      membership,
-      signup,
-      cancelProposalIds: competing,
-      ...artifacts,
-    });
-    if (signup?.status === "confirmed" && !existingSignup)
-      await this.applyConfirmedSideEffects(event, requireGroup(event, team.groupId), memberUserId);
-    return membership;
-  }
-
-  async acceptEventTeamJoinRequest(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-    captainUserId: string;
-  }): Promise<EventTeamMembership> {
-    return this.acceptEventTeamProposal({ ...input, userId: input.captainUserId });
-  }
-
-  async acceptEventTeamInvitation(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-    userId: string;
-  }): Promise<EventTeamMembership> {
-    return this.acceptEventTeamProposal(input);
-  }
-
-  async declineEventTeamInvitation(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-    userId: string;
-  }): Promise<EventTeamProposal> {
-    const proposal = await this.requireProposal(input);
-    if (
-      proposal.kind !== "invitation" ||
-      proposal.targetUserId !== input.userId ||
-      proposal.status !== "pending"
-    )
-      throw new EventConfigError("This invitation is no longer available.");
-    const now = Date.now();
-    const result = await this.transitionProposal(proposal, "declined");
-    await this.store.createEventTeamInvitationBlock({
-      guildId: proposal.guildId,
-      eventId: proposal.eventId,
-      teamId: proposal.teamId,
-      userId: proposal.targetUserId,
-      createdAtMs: now,
-    });
-    return result;
-  }
-
-  async captainOpenEventTeamRequests(
-    input: Omit<Parameters<EventsService["setEventTeamRequestsOpen"]>[0], "open">,
-  ): Promise<EventTeam> {
-    return this.setEventTeamRequestsOpen({ ...input, open: true });
-  }
-
-  async captainCloseEventTeamRequests(
-    input: Omit<Parameters<EventsService["setEventTeamRequestsOpen"]>[0], "open">,
-  ): Promise<EventTeam> {
-    return this.setEventTeamRequestsOpen({ ...input, open: false });
-  }
-
-  async rejectEventTeamJoinRequest(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-    captainUserId: string;
-  }): Promise<EventTeamProposal> {
-    const proposal = await this.requireProposal(input);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, proposal.teamId);
-    if (
-      proposal.kind !== "join_request" ||
-      proposal.status !== "pending" ||
-      team.captainUserId !== input.captainUserId
-    )
-      throw new EventConfigError("Only the Event Team captain can reject this request.");
-    return this.transitionProposal(proposal, "rejected");
-  }
-
-  async captainRemoveEventTeamMember(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    captainUserId: string;
-    userId: string;
-  }): Promise<void> {
-    await this.requirePaidPlan(input.guildId);
-    await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    if (team.captainUserId !== input.captainUserId)
-      throw new EventConfigError("Only the Event Team captain can remove members.");
-    const membership = (
-      await this.store.listActiveEventTeamMemberships(input.guildId, input.eventId)
-    ).find((item) => item.teamId === team.id && item.userId === input.userId);
-    if (!membership || membership.userId === team.captainUserId)
-      throw new EventConfigError("That member cannot be removed.");
-    await this.enforceEventTeamRateLimit(
-      await this.requireEvent(input.guildId, input.eventId),
-      input.captainUserId,
-      "membership_change",
-    );
-    const leftAtMs = Date.now();
-    await this.commitEventTeamMutation({
-      mutation: { kind: "leave_membership", team, membershipId: membership.id, leftAtMs },
-      event: await this.requireEvent(input.guildId, input.eventId),
-      actorUserId: input.captainUserId,
-      action: "member.removed",
-      targetType: "member",
-      targetId: input.userId,
-      prior: membership,
-      result: { leftAtMs },
-    });
-    await this.store.createEventTeamInvitationBlock({
-      guildId: team.guildId,
-      eventId: team.eventId,
-      teamId: team.id,
-      userId: input.userId,
-      createdAtMs: Date.now(),
-    });
-  }
-
-  async transferEventTeamCaptain(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    captainUserId: string;
-    newCaptainUserId: string;
-  }): Promise<EventTeam> {
-    await this.requirePaidPlan(input.guildId);
-    await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    const members = await this.store.listActiveEventTeamMemberships(input.guildId, input.eventId);
-    if (
-      team.captainUserId !== input.captainUserId ||
-      !members.some((item) => item.teamId === team.id && item.userId === input.newCaptainUserId)
-    )
-      throw new EventConfigError(
-        "Captain transfer requires the current captain and an active teammate.",
-      );
-    const updated = { ...team, captainUserId: input.newCaptainUserId, updatedAtMs: Date.now() };
-    await this.commitEventTeamMutation({
-      mutation: { kind: "update_team", team: updated },
-      event: await this.requireEvent(input.guildId, input.eventId),
-      actorUserId: input.captainUserId,
-      action: "captain.transferred",
-      targetType: "captain",
-      targetId: team.id,
-      prior: { captainUserId: team.captainUserId },
-      result: { captainUserId: updated.captainUserId },
-    });
-    return updated;
-  }
-
-  async disbandEventTeam(input: {
-    guildId: string;
-    eventId: string;
-    teamId: string;
-    captainUserId: string;
-  }): Promise<EventTeam> {
-    await this.requirePaidPlan(input.guildId);
-    await this.requireMutableEvent(input.guildId, input.eventId);
-    const team = await this.requireActiveTeam(input.guildId, input.eventId, input.teamId);
-    if (team.captainUserId !== input.captainUserId)
-      throw new EventConfigError("Only the Event Team captain can disband the team.");
-    const now = Date.now();
-    const updated = {
-      ...team,
-      status: "disbanded" as const,
-      openToRequests: false,
-      updatedAtMs: now,
-      disbandedAtMs: now,
-    };
-    const members = (
-      await this.store.listActiveEventTeamMemberships(input.guildId, input.eventId)
-    ).filter((item) => item.teamId === team.id);
-    await this.commitEventTeamDisband({
-      event: await this.requireEvent(input.guildId, input.eventId),
-      team: updated,
-      memberships: members,
-      actorUserId: input.captainUserId,
-      action: "team.disbanded",
-      targetType: "team",
-      targetId: team.id,
-      prior: team,
-      result: updated,
-    });
-    return updated;
   }
 
   async organizerOverrideEventTeam(input: {
@@ -1410,7 +740,6 @@ export class EventsService {
 
     if (input.action === "rename") {
       if (!input.name) throw new EventConfigError("Enter a new Event Team name.");
-      await this.enforceEventTeamRateLimit(event, input.actorUserId, "team_rename");
       const { name, normalizedName } = normalizeEventTeamName(input.name);
       const duplicate = (await this.store.listEventTeams(input.guildId, input.eventId)).some(
         (candidate) =>
@@ -1423,17 +752,10 @@ export class EventsService {
       await this.commitEventTeamMutation({
         mutation: { kind: "update_team", team: updated },
         event,
-        actorUserId: input.actorUserId,
-        action: "team.renamed",
-        targetType: "team",
-        targetId: team.id,
-        prior: team,
-        result: updated,
       });
       return { team: updated };
     }
 
-    await this.enforceEventTeamRateLimit(event, input.actorUserId, "membership_change");
     if (input.action === "transfer_captain") {
       if (
         !input.newCaptainUserId ||
@@ -1445,18 +767,6 @@ export class EventsService {
       await this.commitEventTeamMutation({
         mutation: { kind: "update_team", team: updated },
         event,
-        actorUserId: input.actorUserId,
-        action: "captain.transferred_by_admin",
-        targetType: "captain",
-        targetId: team.id,
-        prior: { captainUserId: team.captainUserId },
-        result: { captainUserId: updated.captainUserId },
-        notifications: [
-          {
-            dedupeKey: `captain.admin_transfer:${team.id}:${now}`,
-            payload: { recipientUserId: updated.captainUserId, teamId: team.id },
-          },
-        ],
       });
       return { team: updated };
     }
@@ -1478,35 +788,19 @@ export class EventsService {
             ? remaining[0].userId
             : team.captainUserId,
         status: remaining.length === 0 ? "disbanded" : "active",
-        openToRequests: remaining.length === 0 ? false : team.openToRequests,
         updatedAtMs: now,
         disbandedAtMs: remaining.length === 0 ? now : null,
       };
       const removed = { ...membership, leftAtMs: now };
-      const mutationInput = {
-        event,
-        actorUserId: input.actorUserId,
-        action: "member.removed_by_admin",
-        targetType: "member" as const,
-        targetId: input.userId,
-        prior: membership,
-        result: removed,
-        notifications: [
-          {
-            dedupeKey: `member.admin_removed:${membership.id}`,
-            payload: { recipientUserId: input.userId, teamId: team.id },
-          },
-        ],
-      };
       if (remaining.length === 0) {
         await this.commitEventTeamDisband({
-          ...mutationInput,
+          event,
           team: updated,
           memberships: [membership],
         });
       } else {
         await this.commitEventTeamMutation({
-          ...mutationInput,
+          event,
           mutation: {
             kind: "leave_membership",
             team: updated,
@@ -1521,7 +815,6 @@ export class EventsService {
     const updated: EventTeam = {
       ...team,
       status: "disbanded",
-      openToRequests: false,
       updatedAtMs: now,
       disbandedAtMs: now,
     };
@@ -1529,28 +822,8 @@ export class EventsService {
       event,
       team: updated,
       memberships,
-      actorUserId: input.actorUserId,
-      action: "team.disbanded_by_admin",
-      targetType: "team",
-      targetId: team.id,
-      prior: team,
-      result: updated,
-      notifications: memberships.map((membership) => ({
-        dedupeKey: `team.admin_disbanded:${team.id}:${membership.userId}`,
-        payload: { recipientUserId: membership.userId, teamId: team.id },
-      })),
     });
     return { team: updated };
-  }
-
-  async listEventTeamProposals(input: {
-    guildId: string;
-    eventId: string;
-    teamId?: string;
-    status?: EventTeamProposal["status"];
-    targetUserId?: string;
-  }): Promise<EventTeamProposal[]> {
-    return this.listProposals(input);
   }
 
   async leaveEventTeam(input: {
@@ -1570,7 +843,6 @@ export class EventsService {
       (candidate) => candidate.id === membership.teamId && candidate.status === "active",
     );
     if (!team) throw new EventConfigError("Event Team not found.");
-    await this.enforceEventTeamRateLimit(event, input.userId, "membership_change");
     const remaining = memberships
       .filter((candidate) => candidate.teamId === team.id && candidate.id !== membership.id)
       .sort((left, right) => left.joinedAtMs - right.joinedAtMs);
@@ -1582,28 +854,18 @@ export class EventsService {
           ? remaining[0]!.userId
           : team.captainUserId,
       status: remaining.length === 0 ? "disbanded" : team.status,
-      openToRequests: remaining.length === 0 ? false : team.openToRequests,
       updatedAtMs: now,
       disbandedAtMs: remaining.length === 0 ? now : team.disbandedAtMs,
     };
-    const mutationInput = {
-      event,
-      actorUserId: input.userId,
-      action: "member.left",
-      targetType: "member" as const,
-      targetId: input.userId,
-      prior: membership,
-      result: updated,
-    };
     if (remaining.length === 0) {
       await this.commitEventTeamDisband({
-        ...mutationInput,
+        event,
         team: updated,
         memberships: [membership],
       });
     } else {
       await this.commitEventTeamMutation({
-        ...mutationInput,
+        event,
         mutation: {
           kind: "leave_membership",
           team: updated,
@@ -1652,40 +914,32 @@ export class EventsService {
             ? remaining[0].userId
             : team.captainUserId,
         status: remaining.length === 0 ? "disbanded" : "active",
-        openToRequests: remaining.length === 0 ? false : team.openToRequests,
         updatedAtMs: now,
         disbandedAtMs: remaining.length === 0 ? now : null,
       };
-      const mutationInput = {
-        event,
-        actorUserId: "admin",
-        action: "member.signup_removed_by_admin",
-        targetType: "member" as const,
-        targetId: input.userId,
-        prior: { membership, signup },
-        result: { ...membership, leftAtMs: now },
-        deleteSignup: {
-          guildId: signup.guildId,
-          eventId: signup.eventId,
-          userId: signup.userId,
-          groupId: signup.groupId,
-        },
+      const deleteSignup = {
+        guildId: signup.guildId,
+        eventId: signup.eventId,
+        userId: signup.userId,
+        groupId: signup.groupId,
       };
       if (remaining.length === 0) {
         await this.commitEventTeamDisband({
-          ...mutationInput,
+          event,
           team: updated,
           memberships: [membership],
+          deleteSignup,
         });
       } else {
         await this.commitEventTeamMutation({
-          ...mutationInput,
+          event,
           mutation: {
             kind: "leave_membership",
             team: updated,
             membershipId: membership.id,
             leftAtMs: now,
           },
+          deleteSignup,
         });
       }
       if (signup.status === "confirmed") await this.removeConfirmedSideEffects(event, signup);
@@ -1767,79 +1021,6 @@ export class EventsService {
     return changed;
   }
 
-  async listRecurrences(guildId: string) {
-    return this.store.recurrence ? this.recurrenceService().list(guildId) : [];
-  }
-
-  async startRecurrence(input: {
-    guildId: string;
-    eventId: string;
-    frequency: EventRecurrenceFrequency;
-    untilAtMs: number | null;
-    actorUserId: string;
-  }) {
-    return this.recurrenceService().start(input);
-  }
-
-  async stopRecurrence(guildId: string, seriesId: string) {
-    return this.recurrenceService().stop(guildId, seriesId);
-  }
-
-  async processDueRecurrences(nowMs = Date.now()): Promise<number> {
-    return this.store.recurrence ? this.recurrenceService().processDue(nowMs) : 0;
-  }
-
-  private recurrenceService() {
-    if (!this.store.recurrence) throw new EventConfigError("Recurring Events are unavailable.");
-    return new EventRecurrenceService(this.store.recurrence, {
-      readEvent: (guildId, eventId) => this.store.readEvent(guildId, eventId),
-      cleanupPreviousAccess: async (event) => {
-        for (const signup of await this.store.listSignups(event.guildId, event.id)) {
-          if (signup.status === "confirmed") await this.removeConfirmedSideEffects(event, signup);
-          else if (event.threadId && event.waitlistedMembersJoinThread) {
-            await this.removeEventThreadAccess(
-              event,
-              signup.userId,
-              await this.readGuildResources(event.guildId),
-            );
-          }
-        }
-      },
-      createEvent: (input, id) => this.createEvent(input, id),
-      publishEvent: (input) => this.publishEvent(input),
-      cancelEvent: (input) => this.cancelEvent(input),
-      isPaidPlan: (guildId) => this.isPaidPlan(guildId),
-    });
-  }
-
-  private async enforceEventTeamRateLimit(
-    event: EventRecord,
-    actorUserId: string,
-    action: EventTeamRateLimitAction,
-  ): Promise<void> {
-    const policy = this.eventTeamRateLimits[action];
-    const nowMs = Date.now();
-    // Check the Event bucket first so a busy member cannot consume a token when the
-    // Event-wide budget is already exhausted.
-    for (const scope of [
-      { scopeType: "event" as const, scopeId: event.id },
-      { scopeType: "user" as const, scopeId: actorUserId },
-    ]) {
-      const result = await this.store.consumeEventTeamRateLimit({
-        guildId: event.guildId,
-        eventId: event.id,
-        action,
-        scopeType: scope.scopeType,
-        scopeId: scope.scopeId,
-        limit: policy.maxAttempts,
-        windowMs: policy.windowMs,
-        nowMs,
-      });
-      if (!result.allowed)
-        throw new EventTeamRateLimitError(action, result.retryAfterMs, scope.scopeType);
-    }
-  }
-
   private async readEntitlement(guildId: string) {
     return this.guildEntitlements?.readGuildEntitlement(guildId);
   }
@@ -1854,149 +1035,6 @@ export class EventsService {
     );
     if (!team) throw new EventConfigError("Event Team not found.");
     return team;
-  }
-
-  private async requireSignedUpForGroup(
-    event: EventRecord,
-    userId: string,
-    groupId: string,
-  ): Promise<EventSignup> {
-    const signup = (await this.store.listUserSignups(event.guildId, event.id, userId)).find(
-      (item) => item.groupId === groupId,
-    );
-    if (!signup)
-      throw new EventConfigError("Join this Signup Group before requesting an Event Team.");
-    return signup;
-  }
-
-  private buildProposal(input: {
-    event: EventRecord;
-    team: EventTeam;
-    kind: EventTeamProposal["kind"];
-    requesterUserId: string;
-    targetUserId: string;
-  }): EventTeamProposal {
-    const now = Date.now();
-    return {
-      guildId: input.event.guildId,
-      eventId: input.event.id,
-      id: `event-team-proposal-${now}-${Math.random().toString(36).slice(2, 8)}`,
-      teamId: input.team.id,
-      kind: input.kind,
-      requesterUserId: input.requesterUserId,
-      targetUserId: input.targetUserId,
-      status: "pending",
-      createdAtMs: now,
-      updatedAtMs: now,
-      resolvedAtMs: null,
-    };
-  }
-
-  private async persistProposal(proposal: EventTeamProposal): Promise<void> {
-    const event = await this.requireEvent(proposal.guildId, proposal.eventId);
-    await this.commitEventTeamMutation({
-      mutation: { kind: "create_proposal", proposal },
-      event,
-      actorUserId:
-        proposal.kind === "join_request" ? proposal.requesterUserId : proposal.requesterUserId,
-      action: proposal.kind === "join_request" ? "proposal.join_requested" : "proposal.invited",
-      targetType: "proposal",
-      targetId: proposal.id,
-      prior: null,
-      result: proposal,
-      notifications: [
-        {
-          dedupeKey: `proposal.created:${proposal.id}`,
-          payload: {
-            proposalId: proposal.id,
-            kind: proposal.kind,
-            targetUserId: proposal.targetUserId,
-          },
-        },
-      ],
-    });
-  }
-
-  private async listProposals(input: {
-    guildId: string;
-    eventId: string;
-    teamId?: string;
-    status?: EventTeamProposal["status"];
-    targetUserId?: string;
-  }): Promise<EventTeamProposal[]> {
-    const [event, stored] = await Promise.all([
-      this.requireEvent(input.guildId, input.eventId),
-      this.store.listEventTeamProposals({
-        guildId: input.guildId,
-        eventId: input.eventId,
-      }),
-    ]);
-    const proposals: EventTeamProposal[] = [];
-    for (const proposal of stored) {
-      proposals.push(
-        proposal.status === "pending" && Date.now() >= event.signupCutoffAtMs
-          ? await this.transitionProposal(proposal, "expired")
-          : proposal,
-      );
-    }
-    return proposals.filter(
-      (proposal) =>
-        (!input.teamId || proposal.teamId === input.teamId) &&
-        (!input.status || proposal.status === input.status) &&
-        (!input.targetUserId || proposal.targetUserId === input.targetUserId),
-    );
-  }
-
-  private async requireProposal(input: {
-    guildId: string;
-    eventId: string;
-    proposalId: string;
-  }): Promise<EventTeamProposal> {
-    const proposal = await this.store.readEventTeamProposal(
-      input.guildId,
-      input.eventId,
-      input.proposalId,
-    );
-    if (!proposal) throw new EventConfigError("Event Team proposal not found.");
-    const event = await this.requireEvent(input.guildId, input.eventId);
-    return proposal.status === "pending" && Date.now() >= event.signupCutoffAtMs
-      ? this.transitionProposal(proposal, "expired")
-      : proposal;
-  }
-
-  private async transitionProposal(
-    proposal: EventTeamProposal,
-    status: EventTeamProposal["status"],
-  ): Promise<EventTeamProposal> {
-    const now = Date.now();
-    const next = { ...proposal, status, updatedAtMs: now, resolvedAtMs: now };
-    const event = await this.requireEvent(proposal.guildId, proposal.eventId);
-    await this.commitEventTeamMutation({
-      mutation: { kind: "update_proposal", proposal: next },
-      event,
-      actorUserId: proposal.kind === "join_request" ? proposal.targetUserId : proposal.targetUserId,
-      action: `proposal.${status}`,
-      targetType: "proposal",
-      targetId: proposal.id,
-      prior: proposal,
-      result: next,
-      notifications: [...new Set([proposal.requesterUserId, proposal.targetUserId])].map(
-        (recipientUserId) => ({
-          dedupeKey: `proposal.${status}:${proposal.id}:${recipientUserId}`,
-          payload: { proposalId: proposal.id, recipientUserId },
-        }),
-      ),
-    });
-    return next;
-  }
-
-  private async hasInvitationBlock(
-    guildId: string,
-    eventId: string,
-    teamId: string,
-    userId: string,
-  ): Promise<boolean> {
-    return this.store.hasEventTeamInvitationBlock(guildId, eventId, teamId, userId);
   }
 
   private async isPaidPlan(guildId: string): Promise<boolean> {
@@ -2046,20 +1084,10 @@ export class EventsService {
       occurredAtMs: nowMs,
       retentionExpiresAtMs: nowMs + 365 * 24 * 60 * 60 * 1000,
     };
-    const expectedStateVersion = await this.store.readEventTeamStateVersion(
-      event.guildId,
-      event.id,
-    );
-    const snapshots =
-      event.status === "scheduled" && status === "live"
-        ? await this.buildEventTeamRosterSnapshots(nextEvent, nowMs)
-        : [];
     await this.store.commitEventLifecycleTransition({
       event: nextEvent,
       history,
-      snapshots,
       expectedStatus: event.status,
-      expectedStateVersion,
     });
     await this.refreshEventMessage(nextEvent);
     if (auditEventId) {
@@ -2137,8 +1165,6 @@ export class EventsService {
     try {
       await this.discord.removeThreadMember(event.threadId, userId);
     } catch (error) {
-      // Only explicit absence is reconciled; permission, ownership, and network
-      // failures still stop a recurring series before its next publication.
       if (!isAbsentDiscordResource(error, [10003, 10007, 10013])) throw error;
     }
   }
@@ -2164,10 +1190,14 @@ export class EventsService {
     const latest = (await this.store.readEvent(event.guildId, event.id)) ?? event;
     const signups = await this.store.listSignups(event.guildId, event.id);
     (await this.readGuildResources(latest.guildId))?.requireTextChannel(latest.channelId);
+    const teamAggregate =
+      latest.participationMode === "team"
+        ? await this.getEventTeamMessageAggregate({ guildId: latest.guildId, eventId: latest.id })
+        : undefined;
     await this.discord.editChannelMessage(
       latest.channelId,
       latest.messageId ?? event.messageId,
-      buildEventMessage(latest, signups),
+      buildEventMessage(latest, signups, teamAggregate),
     );
   }
 

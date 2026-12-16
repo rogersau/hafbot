@@ -67,7 +67,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     webhookProxyService,
     lfgService,
     eventsService,
-    eventTeamDeliveryService,
     playerCountService,
     banCaseService,
     managedMessageService,
@@ -426,10 +425,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       if (features.events) {
         await runTask("Event reminders", () => eventsService.processDueReminders());
         await runTask("Event lifecycle processing", () => eventsService.processDueLifecycle());
-        await runTask("Recurring Event publication", () => eventsService.processDueRecurrences());
-        if (eventTeamDeliveryService) {
-          await runTask("Event Team delivery outbox", () => eventTeamDeliveryService.processDue());
-        }
       }
       await runTask("Managed Message Scheduled Publish", () =>
         managedMessageService.processScheduledDrafts(),

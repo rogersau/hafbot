@@ -30,13 +30,7 @@ export type { BanCaseStore } from "./contracts/ban-case-store";
 export type { MemberVerificationStore } from "./contracts/member-verification-store";
 export type { BotDefenseStore } from "./contracts/bot-defense-store";
 export type { MentionProtectionStore } from "./contracts/mention-protection-store";
-export type {
-  EventReminderDue,
-  EventStore,
-  EventTeamRateLimitAction,
-  EventTeamRateLimitResult,
-  EventTeamRateLimitScope,
-} from "./contracts/event-store";
+export type { EventReminderDue, EventStore } from "./contracts/event-store";
 export type { ManagedMessageStore } from "./contracts/managed-message-store";
 export type { OperationalIncidentStore } from "../operations/incidents/store";
 export type { OneTimeTokenStore } from "./contracts/one-time-token-store";

@@ -981,26 +981,9 @@ export interface EventReminder {
   sentAtMs: number | null;
 }
 
-export interface EventTemplate {
-  guildId: string;
-  id: string;
-  name: string;
-  description: string;
-  signupMode: EventSignupMode;
-  participationMode: EventParticipationMode;
-  requiredTeamSize: number | null;
-  threadEnabled: boolean;
-  waitlistedMembersJoinThread: boolean;
-  groups: EventSignupGroup[];
-  reminders: EventReminder[];
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
 export interface EventRecord {
   guildId: string;
   id: string;
-  templateId: string | null;
   title: string;
   description: string;
   status: EventStatus;
@@ -1045,7 +1028,6 @@ export interface EventTeam {
   name: string;
   normalizedName: string;
   captainUserId: string;
-  openToRequests: boolean;
   status: EventTeamStatus;
   createdByUserId: string;
   createdAtMs: number;
@@ -1062,93 +1044,6 @@ export interface EventTeamMembership {
   userId: string;
   joinedAtMs: number;
   leftAtMs: number | null;
-}
-
-export type EventTeamProposalKind = "join_request" | "invitation";
-export type EventTeamProposalStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "rejected"
-  | "withdrawn"
-  | "cancelled"
-  | "expired";
-
-/** An append-only proposal between an Event Team and a participant. */
-export interface EventTeamProposal {
-  guildId: string;
-  eventId: string;
-  id: string;
-  teamId: string;
-  kind: EventTeamProposalKind;
-  requesterUserId: string;
-  targetUserId: string;
-  status: EventTeamProposalStatus;
-  createdAtMs: number;
-  updatedAtMs: number;
-  resolvedAtMs: number | null;
-}
-
-/** A permanent per-team decline barrier for invitations. */
-export interface EventTeamInvitationBlock {
-  guildId: string;
-  eventId: string;
-  teamId: string;
-  userId: string;
-  createdAtMs: number;
-}
-
-/** Immutable record of a Team-scoped mutation. Payloads are intentionally JSON-safe snapshots. */
-export interface EventTeamAuditRecord {
-  guildId: string;
-  eventId: string;
-  id: string;
-  actorUserId: string;
-  action: string;
-  targetType: "team" | "proposal" | "member" | "captain" | "admin" | "event";
-  targetId: string;
-  prior?: unknown;
-  result?: unknown;
-  occurredAtMs: number;
-}
-
-export interface EventTeamRosterSnapshotMember {
-  membershipId: string;
-  userId: string;
-  groupId: string;
-  signupStatus: EventSignupStatus | null;
-}
-
-/** Captured once when a team Event becomes live; subsequent roster changes never mutate it. */
-export interface EventTeamRosterSnapshot {
-  guildId: string;
-  eventId: string;
-  teamId: string;
-  requiredTeamSize: number;
-  members: EventTeamRosterSnapshotMember[];
-  capturedAtMs: number;
-}
-
-export type EventTeamDeliveryOutboxKind = "notification" | "canonical_refresh";
-export type EventTeamDeliveryOutboxStatus = "pending" | "processing" | "delivered" | "failed";
-
-/** Durable delivery intent. Payloads remain available for retries and terminal diagnostics. */
-export interface EventTeamDeliveryOutboxRecord {
-  guildId: string;
-  eventId: string;
-  id: string;
-  kind: EventTeamDeliveryOutboxKind;
-  dedupeKey: string;
-  payload?: unknown;
-  status: EventTeamDeliveryOutboxStatus;
-  attemptCount: number;
-  maxAttempts: number;
-  lastError: string | null;
-  terminalFailureReason: string | null;
-  nextAttemptAtMs: number;
-  createdAtMs: number;
-  updatedAtMs: number;
-  deliveredAtMs: number | null;
 }
 
 export interface EventLifecycleHistoryRecord {

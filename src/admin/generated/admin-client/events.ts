@@ -6,18 +6,6 @@ import { callAdminContract } from "./core";
 export const eventsClient = {
   get: (query: z.input<NonNullable<typeof eventsContracts.get.query>>, signal?: AbortSignal) =>
     callAdminContract(eventsContracts.get, { query, signal }),
-  startRecurrence: (
-    body: z.input<NonNullable<typeof eventsContracts.startRecurrence.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(eventsContracts.startRecurrence, { body, signal }),
-  stopRecurrence: (
-    body: z.input<NonNullable<typeof eventsContracts.stopRecurrence.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(eventsContracts.stopRecurrence, { body, signal }),
-  createTemplate: (
-    body: z.input<NonNullable<typeof eventsContracts.createTemplate.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(eventsContracts.createTemplate, { body, signal }),
   create: (body: z.input<NonNullable<typeof eventsContracts.create.body>>, signal?: AbortSignal) =>
     callAdminContract(eventsContracts.create, { body, signal }),
   update: (body: z.input<NonNullable<typeof eventsContracts.update.body>>, signal?: AbortSignal) =>
@@ -54,12 +42,4 @@ export const eventsClient = {
     query: z.input<NonNullable<typeof eventsContracts.exportRoster.query>>,
     signal?: AbortSignal,
   ) => callAdminContract(eventsContracts.exportRoster, { query, signal }),
-  previewBulkFormation: (
-    body: z.input<NonNullable<typeof eventsContracts.previewBulkFormation.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(eventsContracts.previewBulkFormation, { body, signal }),
-  commitBulkFormation: (
-    body: z.input<NonNullable<typeof eventsContracts.commitBulkFormation.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(eventsContracts.commitBulkFormation, { body, signal }),
 };

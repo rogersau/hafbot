@@ -587,7 +587,6 @@ test("Event create rejects a foreign channel with HTTP 400 before persistence", 
       discord.api,
       undefined,
       undefined,
-      undefined,
       validator,
     );
     const handler = createAdminApiHandler({
@@ -604,7 +603,6 @@ test("Event create rejects a foreign channel with HTTP 400 before persistence", 
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           guildId: "guild-1",
-          templateId: null,
           title: "Foreign event",
           description: "Must not persist",
           channelId: "foreign-text",
@@ -651,7 +649,6 @@ test("Event publish rejects a persisted foreign channel with HTTP 400 before Dis
     const event = {
       guildId: "guild-1",
       id: "event-foreign",
-      templateId: null,
       title: "Foreign event",
       description: "Must not publish",
       status: "draft" as const,
@@ -691,7 +688,6 @@ test("Event publish rejects a persisted foreign channel with HTTP 400 before Dis
     const service = new EventsService(
       fixture.stores.events,
       discord.api,
-      undefined,
       undefined,
       undefined,
       validator,

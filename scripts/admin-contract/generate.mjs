@@ -90,9 +90,6 @@ const clientDomains = {
     client: "eventsClient",
     methods: [
       ["get", "eventsContracts.get", "query"],
-      ["startRecurrence", "eventsContracts.startRecurrence", "body"],
-      ["stopRecurrence", "eventsContracts.stopRecurrence", "body"],
-      ["createTemplate", "eventsContracts.createTemplate", "body"],
       ["create", "eventsContracts.create", "body"],
       ["update", "eventsContracts.update", "body"],
       ["publish", "eventsContracts.publish", "body"],
@@ -104,8 +101,6 @@ const clientDomains = {
       ["assignTeamMember", "eventsContracts.assignTeamMember", "body"],
       ["overrideTeam", "eventsContracts.overrideTeam", "body"],
       ["exportRoster", "eventsContracts.exportRoster", "query"],
-      ["previewBulkFormation", "eventsContracts.previewBulkFormation", "body"],
-      ["commitBulkFormation", "eventsContracts.commitBulkFormation", "body"],
     ],
   },
   "player-count.ts": {
