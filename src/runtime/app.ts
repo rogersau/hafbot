@@ -46,6 +46,10 @@ import {
   GuildServicePolicy,
   findGuildIdInValue,
 } from "./guild-service-policy";
+import {
+  OPERATIONAL_INCIDENT_OBSERVED_EVENT_RETENTION_MS,
+  OPERATIONAL_INCIDENT_RESOLVED_RETENTION_MS,
+} from "../operations/incidents";
 
 export type { RuntimeAppOptions } from "./app-types";
 
@@ -535,9 +539,18 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       await runTask("Managed Message Scheduled Publish", () =>
         managedMessageService.processScheduledDrafts(),
       );
-      await runTask("Operational Incident retention", () =>
-        operationalIncidentService.purgeResolved(Date.now() - 30 * 24 * 60 * 60 * 1000, 100),
-      );
+      await runTask("Operational Incident retention", async () => {
+        await operationalIncidentService.purgeResolved(
+          Date.now() - OPERATIONAL_INCIDENT_RESOLVED_RETENTION_MS,
+          100,
+        );
+        // Legacy `observed` spam rows on long-lived open incidents are pruned
+        // even though the incident itself is not resolved yet.
+        await operationalIncidentService.purgeObservedEventsBefore(
+          Date.now() - OPERATIONAL_INCIDENT_OBSERVED_EVENT_RETENTION_MS,
+          1_000,
+        );
+      });
       if (options.stores.adminFeedback?.purgeExpired) {
         await runTask("Admin feedback retention", () =>
           options.stores.adminFeedback!.purgeExpired(Date.now() - 180 * 24 * 60 * 60 * 1000, 100),

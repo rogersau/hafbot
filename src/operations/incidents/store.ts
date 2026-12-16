@@ -45,4 +45,10 @@ export interface OperationalIncidentStore {
   ): Promise<OperationalIncidentEvent[]>;
   appendEvent(input: Omit<OperationalIncidentEvent, "id">): Promise<void>;
   purgeResolved(beforeMs: number, limit?: number): Promise<number>;
+  /**
+   * Deletes legacy `observed` events created before `beforeMs`, in one bounded
+   * batch. Genuine lifecycle events (`opened`, `severity_changed`, `resolved`,
+   * `reopened`, remediation) are never touched by this purge.
+   */
+  purgeObservedEventsBefore(beforeMs: number, limit?: number): Promise<number>;
 }

@@ -105,6 +105,10 @@ const DEFAULT_MAX_ATTEMPTS = 4;
 const DEFAULT_LEASE_MS = 30_000;
 const MAX_BATCH_SIZE = 100;
 const MAX_LEASE_MS = 15 * 60_000;
+const PURGE_BATCH_SIZE = 1_000;
+
+/** Finished jobs are retained for three days for inspection, then pruned in batches. */
+export const POSTGRES_JOB_RETENTION_MS = 3 * 24 * 60 * 60 * 1_000;
 
 export function createPostgresJobQueue(
   database: PostgresDatabaseCapability,
@@ -329,11 +333,24 @@ export function createPostgresJobQueue(
       );
     },
 
-    purgeFinishedBefore(cutoff) {
-      return database.execute(
-        "DELETE FROM jobs WHERE state IN ('completed', 'terminal') AND completed_at < $1",
-        [cutoff],
-      );
+    async purgeFinishedBefore(cutoff) {
+      // Delete in bounded batches so draining a large backlog of finished jobs
+      // never holds one long lock or a single huge DELETE against Postgres.
+      let deleted = 0;
+      for (;;) {
+        const count = await database.execute(
+          `DELETE FROM jobs
+            WHERE ctid IN (
+              SELECT ctid FROM jobs
+               WHERE state IN ('completed', 'terminal') AND completed_at < $1
+               ORDER BY completed_at
+               LIMIT $2
+            )`,
+          [cutoff, PURGE_BATCH_SIZE],
+        );
+        deleted += count;
+        if (count < PURGE_BATCH_SIZE) return deleted;
+      }
     },
   };
 }

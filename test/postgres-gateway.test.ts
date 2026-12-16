@@ -19,8 +19,11 @@ import {
 import {
   createPostgresGatewayStateStore,
   GatewayLeaseLostError,
+  MESSAGE_AUDIT_CONTEXT_MAX_ROWS,
+  MESSAGE_AUDIT_CONTEXT_RETENTION_MS,
   type PostgresGatewayStateStore,
 } from "../src/runtime/postgres/postgres-gateway-store";
+import { createPostgresGatewayEventOperationStore } from "../src/runtime/postgres/postgres-gateway-event-operation-store";
 import { createPostgresJobQueue } from "../src/runtime/postgres/postgres-job-queue";
 import {
   createPostgresLeaseStore,
@@ -32,6 +35,64 @@ import { resetPostgresTestDatabase } from "./support/postgres";
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const realSetTimeout = setTimeout;
 const realClearTimeout = clearTimeout;
+
+test("gateway message audit context is retained for 7 days and capped per identity", () => {
+  assert.equal(MESSAGE_AUDIT_CONTEXT_RETENTION_MS, 7 * 24 * 60 * 60_000);
+  assert.equal(MESSAGE_AUDIT_CONTEXT_MAX_ROWS, 10_000);
+});
+
+test(
+  "PostgreSQL Gateway retention cleanup drains batched expired rows",
+  { skip: postgresUrl ? false : "TEST_POSTGRES_URL is not configured" },
+  async () => {
+    assert.ok(postgresUrl);
+    assertSafeTestDatabase(postgresUrl);
+    const database = createTestDatabase(postgresUrl);
+    try {
+      await initializeFreshTestSchema(database);
+
+      // Gateway Event operation receipts: only completed rows past the cutoff go.
+      const operations = createPostgresGatewayEventOperationStore(database);
+      const oldClaim = await operations.claim("old-event", "audit", 100, 100);
+      const recentClaim = await operations.claim("recent-event", "audit", 900, 100);
+      if (oldClaim.status !== "acquired" || recentClaim.status !== "acquired") {
+        throw new Error("expected operation leases");
+      }
+      await operations.complete(oldClaim.leaseToken, "old-event", "audit", 200, "done");
+      await operations.complete(recentClaim.leaseToken, "recent-event", "audit", 950, "done");
+      assert.equal(await operations.cleanupCompletedBefore(500), 1);
+      assert.equal(await operations.read("old-event", "audit"), null);
+      assert.equal((await operations.read("recent-event", "audit"))?.state, "completed");
+
+      // Message audit context: a batch size of 2 must still drain all 5 expired
+      // rows in one cleanup call, while the recent row survives.
+      const jobs = createPostgresJobQueue(database);
+      const gatewayState = createPostgresGatewayStateStore(database, jobs);
+      const nowMs = Date.now();
+      for (let index = 0; index < 5; index += 1) {
+        await database.execute(
+          `INSERT INTO gateway_message_audit_context
+             (identity_id, message_id, guild_id, author_json, updated_at)
+           VALUES ($1, $2, 'guild-1', '{}'::jsonb, $3)`,
+          ["bulk-test", `expired-${index}`, new Date(nowMs - 8 * 24 * 60 * 60_000)],
+        );
+      }
+      await database.execute(
+        `INSERT INTO gateway_message_audit_context
+           (identity_id, message_id, guild_id, author_json, updated_at)
+         VALUES ('bulk-test', 'recent-1', 'guild-1', '{}'::jsonb, $1)`,
+        [new Date(nowMs - 24 * 60 * 60_000)],
+      );
+      assert.equal(await gatewayState.cleanupMessageAuditContext({ nowMs, batchSize: 2 }), 5);
+      const remaining = await database.query<{ count: number }>(
+        "SELECT COUNT(*)::INTEGER AS count FROM gateway_message_audit_context WHERE identity_id = 'bulk-test'",
+      );
+      assert.equal(remaining[0]?.count, 1);
+    } finally {
+      await database.close();
+    }
+  },
+);
 
 test("Gateway cursor regression: scheduled heartbeat cannot commit a failed pending dispatch", async (t) => {
   const entered = deferred();

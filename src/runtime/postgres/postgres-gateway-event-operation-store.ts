@@ -3,6 +3,8 @@ import type {
   GatewayEventOperationStore,
   GatewayEventOperationReceipt,
 } from "../gateway-event-idempotency";
+const CLEANUP_BATCH_SIZE = 1_000;
+
 type OperationRow = {
   event_key: string;
   handler_key: string;
@@ -99,27 +101,50 @@ export function createPostgresGatewayEventOperationStore(
     },
 
     async cleanupCompletedBefore(cutoffMs) {
-      const reactionResults = await database.queryResult(
-        `DELETE FROM gateway_reaction_limit_mutations
-           WHERE result_one IS NOT NULL AND created_at_ms < $1
-             AND EXISTS (
-               SELECT 1 FROM gateway_event_operations
-               WHERE gateway_event_operations.event_key = gateway_reaction_limit_mutations.event_key
-                 AND gateway_event_operations.handler_key = CASE gateway_reaction_limit_mutations.mutation_kind
-                   WHEN 'counters' THEN 'reaction-add:reaction-limit:counters'
-                   WHEN 'breach' THEN 'reaction-add:reaction-limit:breach-increment'
-                   WHEN 'timed-role-expiry' THEN 'reaction-add:reaction-limit:timed-role'
-                 END
-                 AND gateway_event_operations.state IN ('completed', 'terminal')
-             )`,
-        [cutoffMs],
-      );
-      const result = await database.queryResult(
-        `DELETE FROM gateway_event_operations
-           WHERE state IN ('completed', 'terminal') AND completed_at_ms < $1`,
-        [cutoffMs],
-      );
-      return (result.rowCount ?? 0) + (reactionResults.rowCount ?? 0);
+      // Reaction mutations must be removed while their completed owner receipt
+      // still exists, so they are pruned first. Both deletes run in bounded
+      // batches: cleanup runs after gateway-event deliveries, and one
+      // unbounded DELETE over a large backlog would lock Postgres.
+      let deleted = 0;
+      for (;;) {
+        const result = await database.queryResult(
+          `DELETE FROM gateway_reaction_limit_mutations
+            WHERE ctid IN (
+              SELECT ctid FROM gateway_reaction_limit_mutations
+               WHERE result_one IS NOT NULL AND created_at_ms < $1
+                 AND EXISTS (
+                   SELECT 1 FROM gateway_event_operations
+                   WHERE gateway_event_operations.event_key = gateway_reaction_limit_mutations.event_key
+                     AND gateway_event_operations.handler_key = CASE gateway_reaction_limit_mutations.mutation_kind
+                       WHEN 'counters' THEN 'reaction-add:reaction-limit:counters'
+                       WHEN 'breach' THEN 'reaction-add:reaction-limit:breach-increment'
+                       WHEN 'timed-role-expiry' THEN 'reaction-add:reaction-limit:timed-role'
+                     END
+                     AND gateway_event_operations.state IN ('completed', 'terminal')
+                 )
+               LIMIT $2
+            )`,
+          [cutoffMs, CLEANUP_BATCH_SIZE],
+        );
+        const count = result.rowCount ?? 0;
+        deleted += count;
+        if (count < CLEANUP_BATCH_SIZE) break;
+      }
+      for (;;) {
+        const result = await database.queryResult(
+          `DELETE FROM gateway_event_operations
+            WHERE ctid IN (
+              SELECT ctid FROM gateway_event_operations
+               WHERE state IN ('completed', 'terminal') AND completed_at_ms < $1
+               ORDER BY completed_at_ms
+               LIMIT $2
+            )`,
+          [cutoffMs, CLEANUP_BATCH_SIZE],
+        );
+        const count = result.rowCount ?? 0;
+        deleted += count;
+        if (count < CLEANUP_BATCH_SIZE) return deleted;
+      }
     },
   };
 }

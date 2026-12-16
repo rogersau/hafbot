@@ -28,6 +28,24 @@ test(
         observedAtMs: 100,
       });
 
+      // Repeated observations of the already-open incident at the same
+      // severity update the incident row without appending `observed` events.
+      const repeated = await service.observeFailure({
+        guildId: "guild-1",
+        key,
+        observationId: "permission-failure-2",
+        summaryCode: "platform_link_panel_publish_permission_denied",
+        safeArgs: { platform: "steam", panelChannelId: "panel-channel" },
+        remediationCode: "operator_intervention_required",
+        observedAtMs: 150,
+      });
+      assert.equal(repeated.occurrenceCount, 2);
+      assert.equal(repeated.lastSeenAtMs, 150);
+      assert.deepEqual(
+        (await service.listEvents("guild-1", incident.id)).map((event) => event.eventType),
+        ["opened"],
+      );
+
       const reconstructed = new OperationalIncidentService(
         createPostgresOperationalIncidentStore(database),
       );
@@ -46,6 +64,24 @@ test(
       });
       assert.equal(resolved?.status, "resolved");
       assert.deepEqual(await reconstructed.list({ guildId: "guild-1" }), []);
+      assert.deepEqual(
+        (await reconstructed.listEvents("guild-1", incident.id)).map((event) => event.eventType),
+        ["resolved", "opened"],
+      );
+
+      // Legacy `observed` spam rows can be pruned without touching lifecycle history.
+      await reconstructed.recordEvent({
+        incidentId: incident.id,
+        guildId: "guild-1",
+        eventType: "observed",
+        observationId: "legacy-observed-1",
+        reasonCode: "panel-publish-permission-denied",
+        safeArgs: { platform: "steam", panelChannelId: "panel-channel" },
+        correlationId: null,
+        actorUserId: null,
+        createdAtMs: 50,
+      });
+      assert.equal(await reconstructed.purgeObservedEventsBefore(100, 100), 1);
       assert.deepEqual(
         (await reconstructed.listEvents("guild-1", incident.id)).map((event) => event.eventType),
         ["resolved", "opened"],

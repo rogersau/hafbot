@@ -92,6 +92,7 @@ import { createPostgresGuildRbacStore } from "../runtime/postgres/postgres-guild
 import { createPostgresGuildServiceSuspensionStore } from "../runtime/postgres/postgres-guild-service-suspension-store";
 import {
   createPostgresJobQueue,
+  POSTGRES_JOB_RETENTION_MS,
   type PortableQueueName,
 } from "../runtime/postgres/postgres-job-queue";
 import {
@@ -307,7 +308,7 @@ export async function createPostgresNodeRuntime(
               intervalMs: 60 * 60_000,
               run: () =>
                 jobs
-                  .purgeFinishedBefore(new Date(Date.now() - 14 * 24 * 60 * 60_000))
+                  .purgeFinishedBefore(new Date(Date.now() - POSTGRES_JOB_RETENTION_MS))
                   .then(() => undefined),
             },
             ...(objects
