@@ -64,7 +64,6 @@ export function createPostgresReactionRoleStore(
             JSON.stringify(panel.requiredRoleIds ?? []),
             JSON.stringify(panel.blockedRoleIds ?? []),
             panel.guildId,
-            panel.guildId,
           ],
         )
         .then((rows) => rows[0] ?? null);
