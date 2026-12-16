@@ -1,5 +1,11 @@
 import type { ConfigurationFeatureKey } from "./index";
 import { isRecord } from "../unknown-parse";
+import {
+  decodeBase64Url,
+  encodeBase64Url,
+  hmacSha256,
+  timingSafeEqual,
+} from "../security/crypto-utils";
 
 export interface ConfigurationRestoreTokenPayload {
   version: 1;
@@ -20,8 +26,8 @@ export async function signConfigurationRestoreToken(
   secret: string,
 ): Promise<string> {
   assertSigningSecret(secret);
-  const encodedPayload = encodeBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
-  const signature = await hmac(encodedPayload, secret);
+  const encodedPayload = encodeBase64Url(Buffer.from(JSON.stringify(payload), "utf8"));
+  const signature = hmacSha256(secret, encodedPayload);
   return `${encodedPayload}.${encodeBase64Url(signature)}`;
 }
 
@@ -35,8 +41,13 @@ export async function verifyConfigurationRestoreToken(
   if (!encodedPayload || !encodedSignature || extra !== undefined) {
     throw new Error("restore_preview_invalid");
   }
-  const expected = await hmac(encodedPayload, secret);
-  const supplied = decodeBase64Url(encodedSignature);
+  const expected = hmacSha256(secret, encodedPayload);
+  let supplied: Uint8Array;
+  try {
+    supplied = decodeBase64Url(encodedSignature);
+  } catch {
+    throw new Error("restore_preview_invalid");
+  }
   if (!timingSafeEqual(expected, supplied)) throw new Error("restore_preview_invalid");
 
   let payload: unknown;
@@ -50,45 +61,9 @@ export async function verifyConfigurationRestoreToken(
   return payload;
 }
 
-async function hmac(value: string, secret: string): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
-}
-
 function assertSigningSecret(secret: string): void {
-  if (new TextEncoder().encode(secret).byteLength < 32) {
+  if (Buffer.byteLength(secret, "utf8") < 32) {
     throw new Error("Configuration revision restore signing secret must be at least 32 bytes.");
-  }
-}
-
-function timingSafeEqual(left: Uint8Array, right: Uint8Array): boolean {
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let index = 0; index < length; index += 1) {
-    difference |= (left[index % left.length] ?? 0) ^ (right[index % right.length] ?? 0);
-  }
-  return difference === 0;
-}
-
-function encodeBase64Url(value: Uint8Array): string {
-  let binary = "";
-  for (const byte of value) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-function decodeBase64Url(value: string): Uint8Array {
-  const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
-  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
-  try {
-    return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
-  } catch {
-    throw new Error("restore_preview_invalid");
   }
 }
 

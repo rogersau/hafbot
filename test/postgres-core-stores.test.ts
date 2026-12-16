@@ -111,8 +111,14 @@ test(
         [],
       );
       await database.execute("CREATE TABLE unrelated_private_state (id TEXT)");
-      await assert.rejects(initializePostgresSchema(database), /current public schema or be empty/);
+      // Extra/legacy tables are allowed; only missing required tables fail.
+      await initializePostgresSchema(database);
       await database.execute("DROP TABLE unrelated_private_state");
+      await database.execute("DROP TABLE app_config");
+      await assert.rejects(
+        initializePostgresSchema(database),
+        /missing required tables: .*app_config/,
+      );
     } finally {
       await database.close();
     }

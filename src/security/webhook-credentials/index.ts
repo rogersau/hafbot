@@ -1,3 +1,6 @@
+import { isRecord } from "../../unknown-parse";
+import { decodeBase64, decodeBase64Url, encodeBase64Url, encodeHex, sha256 } from "../crypto-utils";
+
 export type PlaintextWebhookUrl = string & { readonly __plaintextWebhookUrl: unique symbol };
 
 export type WebhookCredentialOwner =
@@ -74,10 +77,7 @@ export async function parseDiscordWebhookCredential(
     throw new Error("Invalid Discord webhook credential");
   const canonicalUrl =
     `https://discord.com/api/webhooks/${webhookId}/${token}` as PlaintextWebhookUrl;
-  const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalUrl)),
-  );
-  const fingerprint = hex(digest);
+  const fingerprint = encodeHex(sha256(canonicalUrl));
   return {
     canonicalUrl,
     webhookId,
@@ -134,8 +134,8 @@ async function encryptCredential(input: {
   return {
     version: 1,
     keyVersion,
-    nonce: base64url(nonce),
-    ciphertext: base64url(new Uint8Array(ciphertext)),
+    nonce: encodeBase64Url(nonce),
+    ciphertext: encodeBase64Url(new Uint8Array(ciphertext)),
   };
 }
 
@@ -160,11 +160,11 @@ async function decryptCredential(input: {
   const plaintext = await crypto.subtle.decrypt(
     {
       name: "AES-GCM",
-      iv: asArrayBuffer(fromBase64url(input.envelope.nonce)),
+      iv: asArrayBuffer(decodeBase64Url(input.envelope.nonce)),
       additionalData: asArrayBuffer(credentialAad(input.credentialId, input.owner)),
     },
     key,
-    asArrayBuffer(fromBase64url(input.envelope.ciphertext)),
+    asArrayBuffer(decodeBase64Url(input.envelope.ciphertext)),
   );
   return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(plaintext);
 }
@@ -226,35 +226,13 @@ function credentialAad(credentialId: string, owner: WebhookCredentialOwner): Uin
   );
 }
 async function importAesKey(value: string): Promise<CryptoKey> {
-  const bytes = fromBase64(value);
+  const bytes = decodeBase64(value);
   if (bytes.byteLength !== 32)
     throw new Error("Webhook credential keys must decode to exactly 32 bytes");
   return crypto.subtle.importKey("raw", asArrayBuffer(bytes), "AES-GCM", false, [
     "encrypt",
     "decrypt",
   ]);
-}
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-function base64url(bytes: Uint8Array): string {
-  return base64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-function base64(bytes: Uint8Array): string {
-  let result = "";
-  for (const byte of bytes) result += String.fromCharCode(byte);
-  return btoa(result);
-}
-function fromBase64(value: string): Uint8Array {
-  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
-}
-function fromBase64url(value: string): Uint8Array {
-  return fromBase64(
-    value
-      .replace(/-/g, "+")
-      .replace(/_/g, "/")
-      .padEnd(Math.ceil(value.length / 4) * 4, "="),
-  );
 }
 function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.slice().buffer;
@@ -265,4 +243,3 @@ function containsControlCharacter(value: string): boolean {
     return code <= 31 || code === 127;
   });
 }
-import { isRecord } from "../../unknown-parse";

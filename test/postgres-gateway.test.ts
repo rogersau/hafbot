@@ -15,6 +15,7 @@ import type { GatewaySnapshot } from "../src/runtime/contracts";
 import {
   createPostgresDatabaseCapabilityFromEnvironment,
   type PostgresDatabaseCapability,
+  type PostgresExecutor,
 } from "../src/runtime/postgres/postgres-capability";
 import {
   createPostgresGatewayStateStore,
@@ -30,6 +31,8 @@ import {
   type PostgresLease,
   type PostgresLeaseStore,
 } from "../src/runtime/postgres/postgres-lease-store";
+import { __testing as postgresRuntimeTesting } from "../src/node/postgres-runtime";
+import type { GatewayEventEnvelope } from "../src/runtime/gateway-events/contracts";
 import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
@@ -1116,6 +1119,159 @@ test(
     }
   },
 );
+
+test("PostgreSQL Gateway store delivers directly after commit and falls back to enqueue when unavailable", async () => {
+  const executed: string[] = [];
+  const executor = {
+    async query(statement: string) {
+      return statement.includes("scheduler_leases") ? [{ present: 1 }] : [];
+    },
+    async execute(statement: string) {
+      executed.push(statement);
+      return 1;
+    },
+    async queryResult() {
+      return { rows: [], fields: [] };
+    },
+  };
+  const database = {
+    transaction: async (operation: (executor: PostgresExecutor) => Promise<unknown>) =>
+      operation(executor as unknown as PostgresExecutor),
+  };
+  const enqueued: Array<{ queueName: string; dedupeKey?: string; payload: unknown }> = [];
+  const jobs = {
+    async enqueue(input: (typeof enqueued)[number]) {
+      enqueued.push(input);
+      return { id: "job-1", inserted: true };
+    },
+  };
+  const nowMs = Date.parse("2026-08-20T00:00:00.000Z");
+  const lease: PostgresLease = {
+    name: "gateway:standard",
+    ownerId: "direct-dispatch-test",
+    leaseToken: "direct-token",
+    fencingGeneration: 1,
+    leaseExpiresAt: new Date(nowMs + 60_000),
+  };
+  const dispatchInput = (sequence: number) =>
+    gatewayEnvelope({
+      identityId: "standard",
+      botUserId: "bot-1",
+      lease,
+      sessionId: "session-1",
+      sequence,
+      type: "MESSAGE_CREATE",
+      data: { id: `message-${sequence}` },
+      nowMs,
+    });
+
+  const direct: GatewayEventEnvelope[] = [];
+  const directStore = createPostgresGatewayStateStore(database as never, jobs as never, {
+    dispatchEnvelopeDirectly: async (envelope) => {
+      direct.push(envelope);
+    },
+  });
+  const accepted = await directStore.dispatch(dispatchInput(1));
+  assert.equal(accepted?.eventKey, direct[0]?.eventKey);
+  assert.equal(direct[0]?.type, "MESSAGE_CREATE");
+  assert.equal(enqueued.length, 0);
+  assert.ok(executed.some((statement) => statement.includes("UPDATE gateway_sessions")));
+
+  const fallbackStore = createPostgresGatewayStateStore(database as never, jobs as never, {
+    dispatchEnvelopeDirectly: async () => {
+      throw new Error("background tracker at capacity");
+    },
+  });
+  const fallback = await fallbackStore.dispatch(dispatchInput(2));
+  assert.equal(enqueued.length, 1);
+  assert.equal(enqueued[0]?.queueName, "gateway-events");
+  assert.equal(enqueued[0]?.dedupeKey, fallback?.eventKey);
+  assert.ok(enqueued[0]);
+  assert.equal((enqueued[0].payload as GatewayEventEnvelope).type, "MESSAGE_CREATE");
+});
+
+test("direct gateway dispatcher delivers via waitUntil and falls back on retry, errors, and capacity", async () => {
+  const envelope: GatewayEventEnvelope = {
+    version: 2,
+    eventKey: "v2:standard:MESSAGE_CREATE:session-1:1",
+    sessionId: "session-1",
+    sequence: 1,
+    type: "MESSAGE_CREATE",
+    data: { id: "message-1" },
+    botIdentityId: "standard",
+    botUserId: "bot-1",
+  };
+  const fallbacks: string[] = [];
+  const errors: unknown[] = [];
+  const tracked: Promise<unknown>[] = [];
+  let delivered = 0;
+  const dispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: (task) => {
+      tracked.push(task);
+    },
+    deliver: async () => {
+      delivered += 1;
+      return { status: "complete" };
+    },
+    enqueueFallback: async () => {
+      fallbacks.push("fallback");
+    },
+    onError: (error) => errors.push(error),
+  });
+  await dispatcher(envelope);
+  assert.equal(tracked.length, 1);
+  await tracked[0];
+  assert.equal(delivered, 1);
+  assert.equal(fallbacks.length, 0);
+  assert.equal(errors.length, 0);
+
+  const retryDispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: (task) => {
+      tracked.push(task);
+    },
+    deliver: async () => ({ status: "retry", reasonCode: "provider_unavailable" }),
+    enqueueFallback: async (_envelope, outcome) => {
+      fallbacks.push(outcome.status === "retry" ? outcome.reasonCode : outcome.status);
+    },
+  });
+  await retryDispatcher(envelope);
+  await tracked[1];
+  assert.deepEqual(fallbacks, ["provider_unavailable"]);
+
+  const failingDispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: (task) => {
+      tracked.push(task);
+    },
+    deliver: async () => {
+      throw new Error("delivery exploded");
+    },
+    enqueueFallback: async (_envelope, outcome) => {
+      fallbacks.push(outcome.status === "retry" ? outcome.reasonCode : outcome.status);
+    },
+    onError: (error) => errors.push(error),
+  });
+  await failingDispatcher(envelope);
+  await tracked[2];
+  assert.match(String(errors[0]), /delivery exploded/);
+  assert.deepEqual(fallbacks, ["provider_unavailable", "direct_dispatch_failed"]);
+
+  let capacityDelivered = 0;
+  const capacityDispatcher = postgresRuntimeTesting.createDirectGatewayEventDispatcher({
+    waitUntil: () => {
+      throw new Error("Background task capacity of 1 was reached.");
+    },
+    deliver: async () => {
+      capacityDelivered += 1;
+      return { status: "complete" };
+    },
+    enqueueFallback: async () => {
+      fallbacks.push("must-not-run");
+    },
+  });
+  await assert.rejects(() => capacityDispatcher(envelope), /capacity of 1/);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(capacityDelivered, 0);
+});
 
 class FakeGatewaySocket implements GatewaySocket {
   readyState = 1;

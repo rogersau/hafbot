@@ -65,9 +65,23 @@ export class GatewayLeaseLostError extends Error {
   }
 }
 
+export interface PostgresGatewayStateStoreOptions {
+  /**
+   * Called after the dispatch transaction commits when the caller can deliver
+   * the envelope in-process (single-process `HAF_ROLE=all` mode) instead of
+   * round-tripping through the `gateway-events` jobs queue. Resolving means
+   * the envelope was accepted for direct delivery (delivery may continue in
+   * the background); rejecting/throwing before acceptance makes the store
+   * fall back to `jobs.enqueue`. When omitted, every handled dispatch is
+   * enqueued inside the same transaction as before.
+   */
+  dispatchEnvelopeDirectly?: (envelope: GatewayEventEnvelope) => Promise<void>;
+}
+
 export function createPostgresGatewayStateStore(
   database: PostgresDatabaseCapability,
   jobs: PostgresJobQueue,
+  options: PostgresGatewayStateStoreOptions = {},
 ): PostgresGatewayStateStore {
   return {
     async read(identityId) {
@@ -152,7 +166,7 @@ export function createPostgresGatewayStateStore(
         assertIdentifier(ready.resumeGatewayUrl, "resumeGatewayUrl");
       }
       const now = new Date(input.nowMs ?? Date.now());
-      return database.transaction(async (transaction) => {
+      const envelope = await database.transaction(async (transaction) => {
         await requireLease(transaction, input.lease, now);
         const updated = ready
           ? await transaction.execute(
@@ -211,18 +225,40 @@ export function createPostgresGatewayStateStore(
         if (input.type === "VOICE_STATE_UPDATE") {
           envelope.emptiedVoiceChannelId = context.emptiedVoiceChannelId;
         }
-        await jobs.enqueue(
-          {
+        // Without a direct dispatcher the enqueue stays inside this
+        // transaction, so sequence/context commits and job acceptance remain
+        // atomic. With one, delivery happens after commit (below) and this
+        // transaction only owns the fenced progress/context writes.
+        if (!options.dispatchEnvelopeDirectly) {
+          await jobs.enqueue(
+            {
+              queueName: "gateway-events",
+              dedupeKey: envelope.eventKey,
+              payload: envelope,
+              maxAttempts: 4,
+              availableAt: now,
+            },
+            transaction,
+          );
+        }
+        return envelope;
+      });
+      if (envelope && options.dispatchEnvelopeDirectly) {
+        try {
+          await options.dispatchEnvelopeDirectly(envelope);
+        } catch {
+          // Direct dispatch was unavailable before accepting the envelope;
+          // fall back to the durable queue for this event.
+          await jobs.enqueue({
             queueName: "gateway-events",
             dedupeKey: envelope.eventKey,
             payload: envelope,
             maxAttempts: 4,
             availableAt: now,
-          },
-          transaction,
-        );
-        return envelope;
-      });
+          });
+        }
+      }
+      return envelope;
     },
 
     async cleanupMessageAuditContext(input = {}) {

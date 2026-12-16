@@ -51,7 +51,8 @@ import { createNodeApplicationContext, type NodeSelectedRuntimes } from "./appli
 import type { RuntimeAppContext } from "../runtime/app-context";
 import type { ApplicationServices } from "../runtime/app-types";
 import type { GuildR2QuotaStore } from "../runtime/contracts";
-import type { GatewayEventStores } from "../runtime/gateway-events/contracts";
+import type { GatewayEventEnvelope, GatewayEventStores } from "../runtime/gateway-events/contracts";
+import type { QueueDeliveryOutcome } from "../runtime/queue-delivery";
 import type { GatewayEventDependencies } from "../runtime/gateway-events/capabilities";
 import { deliverGatewayEvent } from "../runtime/gateway-event-queue-consumer";
 import {
@@ -118,6 +119,7 @@ import { createLayeredWebhookIngressGuard } from "./layered-webhook-ingress-guar
 import { createMemoryJsonCache } from "./memory-json-cache";
 import { reconcilePortableObjectsPage } from "./portable-object-reconciliation";
 import { createPostgresGatewaySupervisor } from "./postgres-gateway-supervisor";
+import { parseHafRole } from "./runtime-role";
 import { createS3ObjectStoreFromEnvironment } from "./s3-object-store";
 import { readSelfHostedSite } from "../runtime/self-hosted-site";
 
@@ -134,7 +136,6 @@ export async function createPostgresNodeRuntime(
   const environment = options.environment;
   readSelfHostedSite(environment);
   const database = createPostgresDatabaseCapabilityFromEnvironment(environment);
-  let httpDatabase: PostgresDatabaseCapability | undefined;
   try {
     await initializePostgresSchema(database);
 
@@ -154,24 +155,83 @@ export async function createPostgresNodeRuntime(
       database,
       objects: objectStore,
     });
-    httpDatabase = maintenanceMode
-      ? createPostgresDatabaseCapabilityFromEnvironment(environment, { readOnly: true })
-      : database;
-    if (httpDatabase !== database && !(await httpDatabase.isReady())) {
-      throw new Error("The read-only PostgreSQL HTTP pool is unavailable.");
-    }
-    // Maintenance HTTP keeps a separately composed read-only graph over the
-    // read-only pool; it never receives writable services. Jobs and scheduled
-    // maintenance share the single writable composition below.
-    const httpContext = maintenanceMode
-      ? createHttpMaintenanceContext({ environment, database: httpDatabase, objects: objectStore })
-      : context;
+    // One application graph serves HTTP, jobs, and scheduled maintenance in
+    // every mode. In maintenance mode the Node host's read-only guard fences
+    // mutations (see src/node/host.ts, driven by HAF_MAINTENANCE_MODE in
+    // start.ts), so no second read-only RuntimeApp/ServiceFactory graph is
+    // composed here. App-level product analytics is still omitted for the
+    // HTTP app below, matching the previous maintenance HTTP behavior.
     const objects = context.objects;
     const gatewayEnabled = readBoolean(environment, "HAF_GATEWAY_ENABLED", false);
     const jobsEnabled = readBoolean(environment, "HAF_JOBS_ENABLED", false);
     const schedulerEnabled = readBoolean(environment, "HAF_SCHEDULER_ENABLED", false);
     const leases = createPostgresLeaseStore(database);
-    const gatewayState = createPostgresGatewayStateStore(database, jobs);
+    const gatewayDependencies = createGatewayDependencies({
+      context: context.app,
+      database,
+      paidRoles: context.selected.paidRoles,
+    });
+    // In single-process (HAF_ROLE=all) mode the gateway and job worker share
+    // this process, so handled events are delivered directly instead of
+    // round-tripping through the jobs table. Split-role deployments keep the
+    // durable queue path, as does an explicit HAF_GATEWAY_DIRECT_DISPATCH=false.
+    // The gateway-events job handler below stays registered either way so any
+    // queued (legacy or fallback) jobs still drain.
+    const directGatewayDispatch =
+      parseHafRole(environment.HAF_ROLE) === "all" &&
+      readBoolean(environment, "HAF_GATEWAY_DIRECT_DISPATCH", true);
+    const gatewayServicePolicy = new GuildServicePolicy(context.app.stores.guildServiceSuspensions);
+    const deliverDirectGatewayEvent = async (
+      envelope: GatewayEventEnvelope,
+    ): Promise<QueueDeliveryOutcome> => {
+      if (
+        (await gatewayServicePolicy.isGuildSuspended(findGuildIdInValue(envelope))) &&
+        !isGatewayGuildLifecycleEvent(envelope)
+      ) {
+        return { status: "terminal", reasonCode: "guild_suspended" };
+      }
+      return deliverGatewayEvent(
+        envelope,
+        {
+          jobId: envelope.eventKey,
+          queueName: "gateway-events",
+          attempts: 1,
+          maxAttempts: 4,
+        },
+        env,
+        console,
+        gatewayDependencies,
+      );
+    };
+    const gatewayState = createPostgresGatewayStateStore(
+      database,
+      jobs,
+      directGatewayDispatch
+        ? {
+            dispatchEnvelopeDirectly: createDirectGatewayEventDispatcher({
+              waitUntil,
+              deliver: deliverDirectGatewayEvent,
+              enqueueFallback: async (envelope, outcome) => {
+                await jobs.enqueue({
+                  queueName: "gateway-events",
+                  dedupeKey: envelope.eventKey,
+                  payload: envelope,
+                  maxAttempts: 4,
+                  availableAt: new Date(
+                    Date.now() +
+                      (outcome.status === "retry" ? (outcome.delaySeconds ?? 0) * 1_000 : 0),
+                  ),
+                });
+              },
+              onError: (error, envelope) =>
+                reportComponentError("gateway-direct-dispatch")(error, {
+                  eventKey: envelope.eventKey,
+                  type: envelope.type,
+                }),
+            }),
+          }
+        : {},
+    );
     const gateway = gatewayEnabled
       ? createPostgresGatewaySupervisor({
           store: gatewayState,
@@ -202,41 +262,18 @@ export async function createPostgresNodeRuntime(
       waitUntil,
       productAnalytics,
     });
-    const httpServices = maintenanceMode
-      ? composeApplicationServices({
-          ...httpContext.app,
-          gateway: gatewayController,
-          waitUntil,
-        })
-      : writableServices;
     const sweepServerLevels = () =>
       maintainServerLevels(env, context.app, {
         processor: writableServices.serverLevelProcessor!,
       });
     const runtimeApp = createRuntimeApp({
-      ...httpContext.app,
-      services: httpServices,
+      ...context.app,
+      services: writableServices,
       gateway: gatewayController,
       environment: env.STAGING_MODE === "true" ? "staging" : "production",
       ...(maintenanceMode ? {} : { productAnalytics }),
       waitUntil,
       sweepServerLevels,
-    });
-    const schedulerRuntimeApp = maintenanceMode
-      ? createRuntimeApp({
-          ...context.app,
-          services: writableServices,
-          gateway: gatewayController,
-          environment: env.STAGING_MODE === "true" ? "staging" : "production",
-          productAnalytics,
-          waitUntil,
-          sweepServerLevels,
-        })
-      : runtimeApp;
-    const gatewayDependencies = createGatewayDependencies({
-      context: context.app,
-      database,
-      paidRoles: context.selected.paidRoles,
     });
     const jobWorker = jobsEnabled
       ? createPostgresJobWorker({
@@ -291,7 +328,7 @@ export async function createPostgresNodeRuntime(
                 "HAF_MAINTENANCE_INTERVAL_MS",
                 5 * 60_000,
               ),
-              run: () => schedulerRuntimeApp.refreshPlayerCount(),
+              run: () => runtimeApp.refreshPlayerCount(),
             },
             {
               name: "webhook-guard-maintenance",
@@ -336,10 +373,7 @@ export async function createPostgresNodeRuntime(
       fetch: runtimeApp.fetch,
       components: { gateway, jobs: jobWorker, scheduler },
       async isReady() {
-        return (
-          (await database.isReady()) &&
-          (httpDatabase === database || Boolean(await httpDatabase?.isReady()))
-        );
+        return database.isReady();
       },
       async status() {
         return {
@@ -358,28 +392,13 @@ export async function createPostgresNodeRuntime(
         };
       },
       async close() {
-        try {
-          if (httpDatabase !== database) await httpDatabase?.close();
-        } finally {
-          await database.close();
-        }
+        await database.close();
       },
     };
   } catch (error) {
-    if (httpDatabase !== database) await httpDatabase?.close().catch(() => undefined);
     await database.close().catch(() => undefined);
     throw error;
   }
-}
-
-function createHttpMaintenanceContext(input: {
-  environment: Record<string, string | undefined>;
-  database: PostgresDatabaseCapability;
-  objects: ObjectStore | null;
-}) {
-  const jobs = createPostgresJobQueue(input.database);
-  const env = createNodeEnvironment(input.environment, createQueueBindings(input.database, jobs));
-  return createNodeContext({ ...input, env });
 }
 
 function createQueueBindings(
@@ -818,7 +837,57 @@ export const __testing = {
   createQueueBindings,
   createGatewayDependencies,
   createJobHandlers,
+  createDirectGatewayEventDispatcher,
 };
+
+/**
+ * Accepts a gateway envelope for in-process delivery via the host's bounded
+ * background-task tracker (`waitUntil`). The returned dispatcher resolves
+ * once the tracker accepts the task; delivery continues in the background
+ * so gateway message handling (heartbeats, sequencing) is not blocked on
+ * handlers. If the tracker throws (capacity reached or draining), the
+ * dispatcher rejects *before* delivery starts and the gateway store falls
+ * back to enqueueing the event. A retry outcome or an unexpected delivery
+ * error is likewise handed to the durable queue by `enqueueFallback`, so
+ * transient failures keep the previous at-least-once behaviour without
+ * queueing every successful event.
+ */
+function createDirectGatewayEventDispatcher(input: {
+  waitUntil(task: Promise<unknown>): void;
+  deliver(envelope: GatewayEventEnvelope): Promise<QueueDeliveryOutcome>;
+  enqueueFallback(envelope: GatewayEventEnvelope, outcome: QueueDeliveryOutcome): Promise<void>;
+  onError?: (error: unknown, envelope: GatewayEventEnvelope) => void;
+}): (envelope: GatewayEventEnvelope) => Promise<void> {
+  async function runDirectDelivery(envelope: GatewayEventEnvelope): Promise<void> {
+    let outcome: QueueDeliveryOutcome;
+    try {
+      outcome = await input.deliver(envelope);
+    } catch (error) {
+      input.onError?.(error, envelope);
+      await input.enqueueFallback(envelope, {
+        status: "retry",
+        reasonCode: "direct_dispatch_failed",
+      });
+      return;
+    }
+    if (outcome.status === "retry") {
+      await input.enqueueFallback(envelope, outcome);
+    }
+  }
+
+  return async (envelope) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const delivery = gate.then(() => runDirectDelivery(envelope));
+    // Throws when the tracker is at capacity or draining. The gate is not
+    // released then, so delivery never starts untracked; the gateway store
+    // catches this rejection and enqueues the envelope durably instead.
+    input.waitUntil(delivery);
+    release();
+  };
+}
 
 function createGatewayDependencies(input: {
   context: RuntimeAppContext;
