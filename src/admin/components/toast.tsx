@@ -1,18 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { StatusDot, type StatusDotVariant } from "./ui/badge";
-import {
-  AdminSessionProvider,
-  useAdminSession,
-  useAdminSessionState,
-  useOptionalAdminSession,
-} from "../lib/admin-session";
-
-const noToast = {
-  success: (_message: string) => undefined,
-  error: (_message: string) => undefined,
-  info: (_message: string) => undefined,
-};
+import { useAdminSession, useAdminSessionState } from "../lib/admin-session";
 
 const TOAST_DOT_VARIANTS: Record<"success" | "error" | "info", StatusDotVariant> = {
   success: "success",
@@ -21,11 +10,7 @@ const TOAST_DOT_VARIANTS: Record<"success" | "error" | "info", StatusDotVariant>
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  return (
-    <AdminSessionProvider>
-      <ToastViewport>{children}</ToastViewport>
-    </AdminSessionProvider>
-  );
+  return <ToastViewport>{children}</ToastViewport>;
 }
 
 function ToastViewport({ children }: { children: ReactNode }) {
@@ -71,5 +56,5 @@ function ToastViewport({ children }: { children: ReactNode }) {
 }
 
 export function useToast() {
-  return useOptionalAdminSession()?.toast ?? noToast;
+  return useAdminSession().toast;
 }

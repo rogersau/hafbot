@@ -23,7 +23,6 @@ import { buildEphemeralMessage } from "../discord-interactions";
 import {
   buildTicketHistoryPageCustomId,
   buildTicketHistoryPromptCustomId,
-  buildTicketTemplateReplyCustomId,
   buildTicketModalResponse,
   extractTicketAnswersFromModal,
   parseTicketCustomId,
@@ -43,14 +42,10 @@ import {
   type TicketLifecycle,
 } from "../services/tickets/ticket-lifecycle";
 import { buildAnonymousSupportHelperMessage } from "../services/tickets/anonymous-staff-thread";
-import { toDiscordManagedMessageEmbed } from "../services/managed-message-service";
 import { resolveAuditChannelId } from "../services/guild-audit-log-service";
 import { hasInteractionAdminAccess } from "./interaction-admin-access";
 import type { ComponentIdSigner } from "../security/component-id-signer";
-import {
-  signSensitiveComponentId,
-  signSensitiveMessageComponentIds,
-} from "../security/sensitive-component-ids";
+import { signSensitiveMessageComponentIds } from "../security/sensitive-component-ids";
 import {
   getInteractionCustomId,
   getInteractionUserDisplayName,
@@ -62,7 +57,6 @@ import {
   DISCORD_EPHEMERAL_FLAG,
   DISCORD_MESSAGE_COMPONENT_ROW,
   DISCORD_UPDATE_MESSAGE_RESPONSE,
-  DISCORD_AUTOCOMPLETE_RESPONSE,
 } from "../discord/constants";
 
 export interface TicketComponentInteractionOptions {
@@ -203,17 +197,6 @@ export async function handleMessageComponentInteraction(
   }
 
   switch (parsedCustomId.action) {
-    case "template-reply":
-      return handleTicketTemplateReplyConfirmation(
-        interaction,
-        guildId,
-        parsedCustomId.ticketChannelId,
-        parsedCustomId.templateId,
-        parsedCustomId.templateUpdatedAtMs,
-        stores,
-        discordBotToken,
-        ticketLifecycle,
-      );
     case "close-request":
       return handleTicketCloseRequestInteraction(
         interaction,
@@ -278,13 +261,11 @@ type TicketSlashCommandName =
   | "request-close"
   | "claim"
   | "history"
-  | "reply"
   | "add-user"
   | "remove-user";
 
 export interface TicketSlashCommandInteractionOptions extends TicketComponentInteractionOptions {
   subcommandName: TicketSlashCommandName;
-  templateId?: string;
   participantUserId?: string;
 }
 
@@ -301,7 +282,6 @@ export async function handleTicketSlashCommandInteraction(
     waitUntil,
     aiTranscriptSummarizerEnv,
     subcommandName,
-    templateId,
     participantUserId,
     ticketTranscriptCapabilities,
     componentIdSigner,
@@ -321,18 +301,6 @@ export async function handleTicketSlashCommandInteraction(
 
   if (subcommandName === "history") {
     return handleTicketHistoryCommand(interaction, guildId, channelId, stores);
-  }
-
-  if (subcommandName === "reply") {
-    return handleTicketTemplateReplyPreview(
-      interaction,
-      guildId,
-      channelId,
-      templateId ?? "",
-      stores,
-      ticketLifecycle,
-      componentIdSigner,
-    );
   }
 
   switch (subcommandName) {
@@ -384,43 +352,6 @@ export async function handleTicketSlashCommandInteraction(
     default:
       return Response.json(buildEphemeralMessage("Unsupported command."));
   }
-}
-
-export interface TicketReplyAutocompleteInteractionOptions {
-  stores: RuntimeStores;
-  ticketLifecycle: TicketLifecycle;
-}
-
-export async function handleTicketReplyAutocompleteInteraction(
-  interaction: DiscordInteraction,
-  options: TicketReplyAutocompleteInteractionOptions,
-): Promise<Response> {
-  const { stores, ticketLifecycle } = options;
-  if (!isRecord(interaction.data) || interaction.data.name !== "ticket") {
-    return Response.json({ type: DISCORD_AUTOCOMPLETE_RESPONSE, data: { choices: [] } });
-  }
-  const guildId = interaction.guild_id;
-  const channelId = interaction.channel_id;
-  if (!guildId || !channelId || !stores.messageTemplates) {
-    return Response.json({ type: DISCORD_AUTOCOMPLETE_RESPONSE, data: { choices: [] } });
-  }
-  const authorization = await authorizeTicketTemplateReply(
-    interaction,
-    stores,
-    ticketLifecycle,
-    guildId,
-    channelId,
-  );
-  if (!authorization.ok) {
-    return Response.json({ type: DISCORD_AUTOCOMPLETE_RESPONSE, data: { choices: [] } });
-  }
-  const query = getTicketReplyTemplateOption(interaction, true).toLowerCase();
-  const templates = await stores.messageTemplates.listTicketReplyTemplates(guildId);
-  const choices = templates
-    .filter((template) => !query || template.internalName.toLowerCase().includes(query))
-    .slice(0, 25)
-    .map((template) => ({ name: template.internalName.slice(0, 100), value: template.id }));
-  return Response.json({ type: DISCORD_AUTOCOMPLETE_RESPONSE, data: { choices } });
 }
 
 async function handleTicketParticipantCommand(
@@ -485,154 +416,6 @@ async function handleTicketParticipantCommand(
           : "Participant removed.",
     ),
   );
-}
-
-async function handleTicketTemplateReplyPreview(
-  interaction: DiscordInteraction,
-  guildId: string,
-  channelId: string,
-  templateId: string,
-  stores: RuntimeStores,
-  lifecycle: TicketLifecycle,
-  componentIdSigner?: ComponentIdSigner,
-): Promise<Response> {
-  const authorization = await authorizeTicketTemplateReply(
-    interaction,
-    stores,
-    lifecycle,
-    guildId,
-    channelId,
-  );
-  if (!authorization.ok) return Response.json(buildEphemeralMessage(authorization.message));
-  const templateResult = await lifecycle.readTemplateReply({ guildId, templateId });
-  if (!templateResult.ok) return Response.json(buildEphemeralMessage(templateResult.message));
-  const { ticket } = authorization;
-  const { template } = templateResult;
-  const actorUserId = getInteractionUserId(interaction);
-  if (componentIdSigner && !actorUserId) {
-    return Response.json(buildEphemeralMessage("Could not identify this ticket reply."));
-  }
-  const customId = await signSensitiveComponentId(
-    buildTicketTemplateReplyCustomId(ticket.channelId, template.id, template.updatedAtMs),
-    componentIdSigner,
-    {
-      guildId,
-      actorUserId: actorUserId ?? undefined,
-      expiresAtMs: Date.now() + 24 * 60 * 60 * 1000,
-    },
-  );
-  return Response.json({
-    type: 4,
-    data: {
-      content: `Previewing **${template.internalName}**. Nothing has been sent yet.`,
-      embeds: template.embeds.map(toDiscordManagedMessageEmbed),
-      components: [
-        {
-          type: DISCORD_MESSAGE_COMPONENT_ROW,
-          components: [
-            {
-              type: DISCORD_BUTTON_COMPONENT,
-              custom_id: customId,
-              label: "Send",
-              style: 1,
-            },
-          ],
-        },
-      ],
-      flags: DISCORD_EPHEMERAL_FLAG,
-      allowed_mentions: { parse: [] },
-    },
-  });
-}
-
-async function handleTicketTemplateReplyConfirmation(
-  interaction: DiscordInteraction,
-  guildId: string,
-  ticketChannelId: string,
-  templateId: string,
-  templateUpdatedAtMs: number,
-  stores: RuntimeStores,
-  discordBotToken: string,
-  lifecycle: TicketLifecycle,
-): Promise<Response> {
-  const authorization = await authorizeTicketTemplateReply(
-    interaction,
-    stores,
-    lifecycle,
-    guildId,
-    ticketChannelId,
-  );
-  if (!authorization.ok) return Response.json(buildEphemeralMessage(authorization.message));
-  const staffUserId = getInteractionUserId(interaction);
-  const interactionId = interaction.id;
-  if (!staffUserId || !interactionId) {
-    return Response.json(buildEphemeralMessage("Could not identify this confirmed reply."));
-  }
-  let result = await lifecycle.deliverTemplateReply(
-    {
-      async deliver(channelId, template) {
-        const message = await createChannelMessage(
-          channelId,
-          {
-            embeds: template.embeds.map(toDiscordManagedMessageEmbed),
-            allowed_mentions: { parse: [] },
-          },
-          discordBotToken,
-        );
-        return message.id;
-      },
-    },
-    {
-      guildId,
-      channelId: ticketChannelId,
-      actorRoleIds: getInteractionMemberRoles(interaction),
-      isAdmin: !(
-        authorization.ticket.supportRoleId &&
-        getInteractionMemberRoles(interaction).includes(authorization.ticket.supportRoleId)
-      ),
-      templateId,
-      templateUpdatedAtMs,
-      interactionId,
-      staffUserId,
-      nowMs: Date.now(),
-    },
-  );
-  if (!result.ok && result.code === "partial-success" && result.recovery) {
-    result = await lifecycle.resumeTemplateReplyCompletion(result.recovery);
-    if (!result.ok && result.code === "partial-success" && result.recovery) {
-      await deferTicketRecovery(lifecycle, {
-        kind: "template-reply-completion",
-        recovery: result.recovery,
-      });
-    }
-  }
-  if (!result.ok) return Response.json(buildEphemeralMessage(result.message));
-  if (result.duplicate) {
-    return Response.json({
-      type: DISCORD_UPDATE_MESSAGE_RESPONSE,
-      data: { content: "This Ticket Template Reply was already sent.", embeds: [], components: [] },
-    });
-  }
-  return Response.json({
-    type: DISCORD_UPDATE_MESSAGE_RESPONSE,
-    data: { content: `Sent **${result.template.internalName}**.`, embeds: [], components: [] },
-  });
-}
-
-function getTicketReplyTemplateOption(
-  interaction: DiscordInteraction,
-  focusedOnly = false,
-): string {
-  if (!isRecord(interaction.data) || !Array.isArray(interaction.data.options)) return "";
-  const reply = interaction.data.options.find(
-    (option) => isRecord(option) && option.name === "reply",
-  );
-  if (!isRecord(reply) || !Array.isArray(reply.options)) return "";
-  const template = reply.options.find(
-    (option) =>
-      isRecord(option) && option.name === "template" && (!focusedOnly || option.focused === true),
-  );
-  return isRecord(template) && typeof template.value === "string" ? template.value : "";
 }
 
 async function handleTicketHistoryCommand(
@@ -1041,27 +824,6 @@ async function readInteractionTicketPanel(
     return store.readTicketPanelConfigById(guildId, panelId);
   }
   return store.readTicketPanelConfig(guildId);
-}
-
-async function authorizeTicketTemplateReply(
-  interaction: DiscordInteraction,
-  stores: RuntimeStores,
-  lifecycle: TicketLifecycle,
-  guildId: string,
-  channelId: string,
-) {
-  const command = {
-    guildId,
-    channelId,
-    actorRoleIds: getInteractionMemberRoles(interaction),
-    isAdmin: false,
-  };
-  const roleAuthorization = await lifecycle.authorizeTemplateReply(command);
-  if (roleAuthorization.ok || roleAuthorization.code !== "permission") return roleAuthorization;
-  return lifecycle.authorizeTemplateReply({
-    ...command,
-    isAdmin: await hasInteractionAdminAccess(interaction, stores),
-  });
 }
 
 function deferTicketInteraction(
@@ -1731,10 +1493,9 @@ async function deferTicketRecovery(
 }
 
 async function readTicketLinkPlatformConfigs(stores: RuntimeStores, guildId: string) {
-  const [steam, xbox, playstation] = await Promise.all([
+  const [steam, xbox] = await Promise.all([
     stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
     stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
-    stores.platformLink.readPlatformLinkConfig(guildId, "playstation"),
   ]);
 
   return {
@@ -1750,13 +1511,6 @@ async function readTicketLinkPlatformConfigs(stores: RuntimeStores, guildId: str
           linkedRoleId: xbox.linkedRoleId,
           panelButtonLabel: xbox.panelButtonLabel,
           panelButtonStyle: xbox.panelButtonStyle,
-        }
-      : null,
-    playstation: playstation
-      ? {
-          linkedRoleId: playstation.linkedRoleId,
-          panelButtonLabel: playstation.panelButtonLabel,
-          panelButtonStyle: playstation.panelButtonStyle,
         }
       : null,
   };

@@ -4,7 +4,7 @@ import type {
   PlatformLinkStore,
 } from "../runtime/contracts/platform-link-store";
 
-export type PlatformIdentityAssurance = "authenticated" | "self_reported" | "administrative";
+export type PlatformIdentityAssurance = "authenticated" | "administrative";
 
 export interface LinkedPlatformIdentity {
   guildId: string;
@@ -54,11 +54,6 @@ export function getPlatformIdentityAssurance(link: PlatformLink): PlatformIdenti
     case "steam":
     case "xbox":
       return "authenticated";
-    case "playstation":
-      return "self_reported";
-    case "discord":
-    case "cftools":
-      throw new Error(`${link.platform} is not a supported Platform Link provider`);
     default:
       return assertNeverPlatform(link.platform);
   }

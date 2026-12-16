@@ -40,11 +40,9 @@ A Managed Message can include up to five buttons that open external links. Each 
 
 Discord displays these buttons in one row below the message embeds. Link buttons open their URL directly and do not trigger a HAF bot action.
 
-## Drafts and Templates
+## Drafts
 
 A draft is stored in HAF without posting to Discord.
-
-A Message Template can preload reusable content. Applying a template copies it into the draft. Later template edits do not change drafts or published messages that already used it.
 
 ## Scheduling
 

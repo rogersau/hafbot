@@ -60,7 +60,7 @@ export const ONBOARDING_GOALS: readonly OnboardingGoal[] = [
   {
     key: "help_members_participate",
     label: "Help members participate",
-    prompt: "Help members form groups, trade, attend events, verify, or join Clans.",
+    prompt: "Help members form groups, trade, attend events, or verify.",
     firstSuccess: "A member-facing panel or board is published.",
     recommendations: [
       {

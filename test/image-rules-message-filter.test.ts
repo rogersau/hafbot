@@ -505,7 +505,7 @@ test("moderateImageRulesMessageCreate deletes and DMs for a single off-topic ima
   assert.match(dependencies.dmMessages[0]?.content ?? "", /DayZ screenshots/);
 });
 
-test("moderateImageRulesMessageCreate uses White-Label Bot display name for off-topic DM", async () => {
+test("moderateImageRulesMessageCreate uses resolved Bot display name for off-topic DM", async () => {
   const dependencies = createDependencies({
     classifyImage: async () =>
       createClassification({ off_topic_confidence: 0.9, on_topic_confidence: 0.1 }),
@@ -574,7 +574,7 @@ test("moderateImageRulesMessageCreate queues uncertain images for review without
   assert.deepEqual(dependencies.auditEvents, []);
 });
 
-test("moderateImageRulesMessageCreate uses White-Label Bot display name for uncertain DM", async () => {
+test("moderateImageRulesMessageCreate uses resolved Bot display name for uncertain DM", async () => {
   const dependencies = createDependencies({
     readConfig: async () => createConfig({ modQueueChannelId: "queue-channel-1" }),
     classifyImage: async () =>

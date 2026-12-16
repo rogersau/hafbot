@@ -9,7 +9,6 @@ import type {
   MarketplaceStore,
   EventStore,
   LfgStore,
-  ClanStore,
   WebhookProxyStore,
   PlayerCountStore,
   PlatformLinkStore,
@@ -23,21 +22,16 @@ import type {
   MentionProtectionStore,
   UserPreferencesStore,
   GuildAuditLogStore,
-  WhiteLabelBotStore,
   BanCaseStore,
   MemberVerificationStore,
   ManagedMessageStore,
-  MessageTemplateStore,
   GatewayController,
   TicketTranscriptBlobStore,
   GuildServiceSuspensionStore,
   FeatureSetupStore,
-  SuggestionStore,
   OperationalIncidentStore,
-  AdminFeedbackStore,
   OneTimeTokenStore,
   ProductAnalyticsPreferenceStore,
-  ServerLevelStore,
 } from "./contracts";
 import type { FeatureFlags } from "./features";
 import type { ServiceFactory } from "./service-factory";
@@ -46,7 +40,6 @@ import type { CustomerAuth } from "./auth/customer-auth";
 import type { CustomerSession } from "./auth/customer-session";
 import type { DiscordAccountStore } from "./contracts/discord-account-store";
 import type { GuildDiscoveryService } from "./discord-guild-discovery";
-import type { WorkspaceStore } from "./workspace-store";
 import type { PlayerCountStreakReportedStore } from "../services/player-count-service";
 import type { AiTranscriptSummarizerEnv } from "../services/tickets/ai-transcript-summarizer-env";
 import type { WebhookProxyConfigCache } from "../services/webhook-proxy-service";
@@ -69,7 +62,6 @@ import type { CommerceBrandingStore } from "../commerce/branding";
 import type { GuildResourceValidator } from "../discord/guild-resource-validator";
 import type { ComponentIdSigner } from "../security/component-id-signer";
 import type { ProductAnalyticsReporter } from "../product-analytics";
-import type { ServerLevelCredentialService } from "../server-levels/credentials";
 
 export interface DiscordInteraction {
   id?: string;
@@ -113,7 +105,6 @@ export interface RuntimeStores {
   marketplace: MarketplaceStore;
   events: EventStore;
   lfg: LfgStore;
-  clans?: ClanStore;
   webhookProxy: WebhookProxyStore;
   playerCount: PlayerCountStore;
   platformLink: PlatformLinkStore;
@@ -127,19 +118,14 @@ export interface RuntimeStores {
   mentionProtection: MentionProtectionStore;
   userPreferences: UserPreferencesStore;
   guildAuditLog: GuildAuditLogStore;
-  whiteLabelBots: WhiteLabelBotStore;
   banCases: BanCaseStore;
   memberVerification: MemberVerificationStore;
   managedMessages: ManagedMessageStore;
-  messageTemplates?: MessageTemplateStore;
   guildServiceSuspensions?: GuildServiceSuspensionStore;
   featureSetup?: FeatureSetupStore;
-  suggestions: SuggestionStore;
   operationalIncidents: OperationalIncidentStore;
-  adminFeedback?: AdminFeedbackStore;
   oneTimeTokens: OneTimeTokenStore;
   productAnalyticsPreferences?: ProductAnalyticsPreferenceStore;
-  serverLevels?: ServerLevelStore;
 }
 
 /**
@@ -155,13 +141,7 @@ export type ApplicationServices = ServiceFactory & {
 };
 
 export interface RuntimeAppOptions {
-  banAppealServiceForGuild?: import("../moderation-appeals/routes").BanAppealServiceFactory;
   communityTools?: import("../community-tools/service").CommunityToolsService;
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../reputation/service").ReputationService>;
-  sweepReputationRewards?: () => Promise<unknown>;
-  resolveGuildBotIdentity?: (guildId: string) => Promise<{ token: string; userId: string }>;
   reportOperationalEvent?: typeof reportOperationalEvent;
   productAnalytics?: ProductAnalyticsReporter;
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;
@@ -182,7 +162,6 @@ export interface RuntimeAppOptions {
   reconcileCommerceRoles?: () => Promise<unknown>;
   reconcileBillingOwners?: () => Promise<unknown>;
   sweepBillingDeliveryOutbox?: () => Promise<unknown>;
-  sweepServerLevels?: () => Promise<unknown>;
   billingCheckoutService?: BillingCheckoutService;
   billingAssignmentStore?: BillingAssignmentStore;
   billingManagementService?: ReturnTypeBillingManagement;
@@ -194,7 +173,6 @@ export interface RuntimeAppOptions {
   landingPriceCatalog?: LandingPriceCatalog;
   discordPublicKey: string;
   discordBotToken: string;
-  opsFeedbackChannelId?: string;
   workerVersion?: string;
   environment?: string;
   discordBotUserId?: string;
@@ -210,7 +188,6 @@ export interface RuntimeAppOptions {
   >;
   customerAuth?: CustomerAuth;
   discordAccounts?: Pick<DiscordAccountStore, "readDiscordAccessToken">;
-  workspaceStore?: WorkspaceStore;
   xboxOAuthClientId?: string;
   xboxOAuthClientSecret?: string;
   guildDiscoveryService?: GuildDiscoveryService;
@@ -225,13 +202,6 @@ export interface RuntimeAppOptions {
   evidenceMediaCapability?: EvidenceMediaCapability;
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
-  serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
-  wardogsCommunity?: {
-    data: import("../wardogs/community-data").WardogsCommunityData;
-    connect?: import("../wardogs/tracker-connect").WardogsTrackerConnect;
-  };
-  serverLevelCredentialService?: ServerLevelCredentialService;
-  serverLevelProcessingAvailable?: boolean;
   publicWebhookSourceCaches?: {
     webhookProxy: WebhookProxyConfigCache;
     banCase: BanCaseSourceCache;

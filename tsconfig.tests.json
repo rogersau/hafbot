@@ -14,6 +14,6 @@
     // Tests need both for Cloudflare worker tests and Node runtime tests.
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "test/**/*.test.ts", "test/**/*.test.tsx"],
+  "include": ["src/**/*.ts", "test/**/*.test.ts"],
   "exclude": ["dist-tests", "src/admin/**", "src/web/**", "src/landing/**"]
 }

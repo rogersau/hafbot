@@ -26,25 +26,19 @@ export function createMemberVerificationDraftKey(guildId: string): string {
 export function persistMemberVerificationDraft(
   key: string,
   guildId: string,
-  workspaceId: string,
   draft: MemberVerificationConfigSnapshot,
 ): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(storageKey(key), JSON.stringify({ guildId, workspaceId, draft }));
+    window.sessionStorage.setItem(storageKey(key), JSON.stringify({ guildId, draft }));
   } catch {
     // Storage can be disabled by privacy settings; the setup page still works,
     // but cannot restore the draft after a full navigation.
   }
 }
 
-export function buildMemberVerificationReturnTo(
-  guildId: string,
-  workspaceId: string,
-  draftKey: string,
-): string {
+export function buildMemberVerificationReturnTo(guildId: string, draftKey: string): string {
   const params = new URLSearchParams();
-  if (workspaceId.trim()) params.set("workspaceId", workspaceId.trim());
   params.set("mvDraftKey", draftKey);
   return `/admin/${encodeURIComponent(guildId)}${RETURN_PATH_MARKER}?${params.toString()}`;
 }
@@ -57,7 +51,6 @@ export function buildMemberVerificationReturnTo(
 export function parseSafeMemberVerificationReturnTo(
   value: string | null | undefined,
   guildId: string,
-  workspaceId?: string,
 ): { href: string; draftKey: string } | null {
   if (!value) return null;
   let url: URL;
@@ -77,16 +70,13 @@ export function parseSafeMemberVerificationReturnTo(
     return null;
   }
   const draftKey = url.searchParams.get("mvDraftKey")?.trim() ?? "";
-  const returnWorkspaceId = url.searchParams.get("workspaceId")?.trim() ?? "";
   if (!draftKey) return null;
-  if (workspaceId !== undefined && returnWorkspaceId !== workspaceId.trim()) return null;
   return { href: `${url.pathname}${url.search}`, draftKey };
 }
 
 export function consumeMemberVerificationPrerequisiteReturn(
   guildId: string,
   search: string,
-  workspaceId?: string,
 ): MemberVerificationPrerequisiteReturn | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(search);
@@ -100,15 +90,9 @@ export function consumeMemberVerificationPrerequisiteReturn(
     if (!raw) return null;
     const saved = JSON.parse(raw) as {
       guildId?: string;
-      workspaceId?: string;
       draft?: MemberVerificationConfigSnapshot;
     };
-    if (
-      saved.guildId !== guildId ||
-      (workspaceId !== undefined && saved.workspaceId !== workspaceId.trim()) ||
-      !saved.draft
-    )
-      return null;
+    if (saved.guildId !== guildId || !saved.draft) return null;
     return { outcome, draft: saved.draft };
   } catch {
     return null;

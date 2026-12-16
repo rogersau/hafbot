@@ -84,7 +84,6 @@ export default defineConfig({
           { text: "Getting Started", link: "/getting-started" },
           { text: "Self-host with Docker", link: "/self-hosting" },
           { text: "Deploy with Cloudflare", link: "/deploy-cloudflare" },
-          { text: "WARDOGS Community", link: "/guides/wardogs-discord-community" },
           { text: "Admin Dashboard", link: "/admin-dashboard" },
           { text: "Features", link: "/features/player-link" },
           { text: "Commands", link: "/commands" },
@@ -110,7 +109,6 @@ export default defineConfig({
       {
         text: "Community Guides",
         items: [
-          { text: "WARDOGS Community", link: "/guides/wardogs-discord-community" },
           { text: "Discord Ticket Bot", link: "/guides/discord-ticket-bot" },
           { text: "DayZ Community", link: "/guides/dayz-discord-bot" },
         ],
@@ -120,14 +118,8 @@ export default defineConfig({
         items: [
           { text: "Player Link", link: "/features/player-link" },
           { text: "Member Verification", link: "/features/member-verification" },
-          { text: "Clan Management", link: "/features/clan-management" },
-          { text: "Suggestions", link: "/features/suggestions" },
           { text: "Events", link: "/features/events" },
-          { text: "Reputation", link: "/features/reputation" },
           { text: "Custom Replies and Schedules", link: "/features/automation" },
-          { text: "Content Feeds", link: "/features/content-feeds" },
-          { text: "Chat Moderation", link: "/features/chat-moderation" },
-          { text: "Ban Appeals", link: "/features/ban-appeals" },
           { text: "LFG", link: "/features/lfg" },
           { text: "Commerce", link: "/features/commerce" },
           { text: "Marketplace", link: "/features/marketplace" },
@@ -156,7 +148,6 @@ export default defineConfig({
           { text: "Timed Roles", link: "/features/timed-roles" },
           { text: "Managed Messages", link: "/features/managed-messages" },
           { text: "Player Count", link: "/features/player-count" },
-          { text: "Server Levels (Beta)", link: "/features/server-levels" },
           { text: "Webhooks", link: "/features/webhook-proxy" },
         ],
       },

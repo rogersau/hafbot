@@ -210,7 +210,7 @@ export class PostgresCommerceSafeguardStore implements CommerceSafeguardStore {
                        'seller', $6, $7, 1, $8, $9, NULL, $10, $11)
                ON CONFLICT(guild_id, incident_key) DO UPDATE SET
                  status = 'open', safe_args_json = excluded.safe_args_json,
-                 occurrence_count = occurrence_count + 1,
+                 occurrence_count = commerce_incidents.occurrence_count + 1,
                  last_seen_at_ms = excluded.last_seen_at_ms,
                  resolved_at_ms = NULL, updated_at_ms = excluded.updated_at_ms`,
           values: [

@@ -1201,7 +1201,7 @@ export class PostgresCommerceReconciliationStore implements CommerceReconciliati
            VALUES ($1, $2, $3, $4, 'warning', 'open', 'commerce_webhook_quarantined',
                    'seller', $5, '{}', 1, $6, $7, NULL, $8, $9)
            ON CONFLICT(guild_id, incident_key) DO UPDATE SET
-             occurrence_count = occurrence_count + 1, last_seen_at_ms = excluded.last_seen_at_ms,
+             occurrence_count = commerce_incidents.occurrence_count + 1, last_seen_at_ms = excluded.last_seen_at_ms,
              updated_at_ms = excluded.updated_at_ms, status = 'open'`,
         values: [
           incidentId,

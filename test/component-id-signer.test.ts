@@ -162,8 +162,8 @@ test("component ID signer rejects malformed envelopes and overlong IDs", async (
   await assert.rejects(
     () =>
       signer.issue({
-        purpose: "ticket-template-reply",
-        customId: `ticket:template-reply:${"a".repeat(100)}`,
+        purpose: "ticket-claim",
+        customId: `ticket:claim:${"a".repeat(100)}`,
         guildId: "guild",
       }),
     /100-character limit/,
@@ -267,29 +267,6 @@ test("ticket close confirmation rejects old guild-only envelopes", async () => {
       { kind: "invalid" },
     );
   }
-});
-
-test("ticket template reply IDs remain within Discord's limit", async () => {
-  const signer = createComponentIdSigner({ currentSecret: CURRENT_SECRET });
-  const raw =
-    "ticket:template-reply:123456789012345678:12345678-1234-1234-1234-123456789012:1760000000000";
-  const signed = await signSensitiveComponentId(raw, signer, {
-    guildId: "guild",
-    actorUserId: "staff",
-    expiresAtMs: Date.now() + 60_000,
-  });
-  assert.equal(signed.length <= 100, true);
-  assert.deepEqual(
-    await verifySensitiveComponentId(signed, signer, {
-      interactionGuildId: "guild",
-      actorUserId: "staff",
-    }),
-    {
-      kind: "valid",
-      purpose: "ticket-template-reply",
-      customId: raw,
-    },
-  );
 });
 
 test("LFG application review IDs remain within Discord's limit", async () => {

@@ -7,11 +7,6 @@ import {
   uploadManagedMessageMedia,
 } from "./managed-messages";
 import {
-  deleteMessageTemplate,
-  listMessageTemplates,
-  saveMessageTemplate,
-} from "./message-templates";
-import {
   createTicketPanel,
   deleteTicketPanel,
   getTicketPanel,
@@ -43,16 +38,11 @@ import {
   archiveEvent,
   assignEventTeamMember,
   cancelEvent,
-  commitEventTeamBulkFormation,
   createEvent,
   createEventTeam,
-  createEventTemplate,
   exportEventRoster,
   getEvents,
-  startEventRecurrence,
-  stopEventRecurrence,
   publishEvent,
-  previewEventTeamBulkFormation,
   overrideEventTeam,
   removeEventSignup,
   updateEvent,
@@ -81,12 +71,10 @@ import {
 } from "./operations-incidents";
 import { configurationRevisionContracts } from "./configuration-revisions";
 import { validateAdminOperationContracts } from "./core";
-import { createAdminFeedback } from "./feedback";
 
 export * from "./core";
 export * from "./errors";
 export * from "./managed-messages";
-export * from "./message-templates";
 export * from "./tickets";
 export * from "./webhook-proxy";
 export * from "./events";
@@ -96,7 +84,6 @@ export * from "./billing";
 export * from "./cross-cutting";
 export * from "./operations-incidents";
 export * from "./configuration-revisions";
-export * from "./feedback";
 
 export const adminOperationContracts = [
   crossCuttingContracts.adminOverview,
@@ -125,18 +112,12 @@ export const adminOperationContracts = [
   archiveEvent,
   cancelEvent,
   publishEvent,
-  startEventRecurrence,
-  stopEventRecurrence,
   removeEventSignup,
   exportEventRoster,
   addEventSignup,
   createEventTeam,
-  commitEventTeamBulkFormation,
-  previewEventTeamBulkFormation,
   assignEventTeamMember,
   overrideEventTeam,
-  createEventTemplate,
-  createAdminFeedback,
   crossCuttingContracts.guildDirectory,
   crossCuttingContracts.guildOverview,
   crossCuttingContracts.guildRbacGet,
@@ -147,9 +128,6 @@ export const adminOperationContracts = [
   saveManagedMessage,
   getManagedMessageCapabilities,
   getManagedMessageResources,
-  deleteMessageTemplate,
-  listMessageTemplates,
-  saveMessageTemplate,
   getOperationalIncidentCapabilities,
   listOperationalIncidents,
   getOperationalIncident,
@@ -192,10 +170,6 @@ export const adminOperationContracts = [
   deleteWebhookProxy,
   getWebhookProxyIngressHealth,
   listWebhookProxyLogs,
-  crossCuttingContracts.workspaceGuildsGet,
-  crossCuttingContracts.workspaceGuildsPost,
-  crossCuttingContracts.workspaceGuildsDelete,
-  crossCuttingContracts.workspaces,
 ] as const;
 
 validateAdminOperationContracts(adminOperationContracts);

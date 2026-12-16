@@ -8,7 +8,6 @@ export interface AdminRequestContext {
   sentryTrace?: string;
   parentCorrelationId?: string;
   guildId?: string;
-  workspaceId?: string;
   environment?: string;
 }
 

@@ -44,14 +44,10 @@ test("managed message contract serializes query and body and validates a round t
     return Response.json({ canWrite: true, serverOnly: "accepted but stripped by the client" });
   };
 
-  assert.deepEqual(
-    await managedMessagesClient.capabilities({ guildId: "guild 1", workspaceId: "workspace" }),
-    { canWrite: true },
-  );
-  assert.equal(
-    requests[0]?.input,
-    "/admin/api/managed-messages/capabilities?guildId=guild+1&workspaceId=workspace",
-  );
+  assert.deepEqual(await managedMessagesClient.capabilities({ guildId: "guild 1" }), {
+    canWrite: true,
+  });
+  assert.equal(requests[0]?.input, "/admin/api/managed-messages/capabilities?guildId=guild+1");
   await managedMessagesClient.save({
     guildId: "guild 1",
     internalName: "Rules",
@@ -177,7 +173,6 @@ test("generated Tickets client serializes pagination and validates responses", a
   assert.deepEqual(
     await ticketsClient.closed({
       guildId: "guild 1",
-      workspaceId: "workspace",
       panelId: "main",
       limit: "20",
       beforeOpenedAtMs: "1700000000000",
@@ -186,7 +181,7 @@ test("generated Tickets client serializes pagination and validates responses", a
   );
   assert.equal(
     requested,
-    "/admin/api/tickets/closed?guildId=guild+1&workspaceId=workspace&panelId=main&limit=20&beforeOpenedAtMs=1700000000000",
+    "/admin/api/tickets/closed?guildId=guild+1&panelId=main&limit=20&beforeOpenedAtMs=1700000000000",
   );
 });
 
@@ -250,7 +245,6 @@ test("generated Webhook Proxy client serializes configuration and validates the 
 
   const result = await webhookProxyClient.save({
     guildId: "guild",
-    workspaceId: "workspace",
     name: "Alerts",
     enabled: true,
     banLookupEnabled: false,
@@ -270,7 +264,7 @@ test("generated Webhook Proxy client serializes configuration and validates the 
 
   assert.deepEqual(result, { ok: true, publicId: "public-webhook-id" });
   assert.equal(request?.input, "/admin/api/webhook-proxy/config");
-  assert.equal(JSON.parse(String(request?.init?.body)).workspaceId, "workspace");
+  assert.equal(JSON.parse(String(request?.init?.body)).guildId, "guild");
 });
 
 test("generated clients reject an undeclared Webhook Proxy error code and emit safe telemetry", async (t) => {
@@ -304,7 +298,7 @@ test("generated clients reject an undeclared Webhook Proxy error code and emit s
   });
 });
 
-test("generated Events client serializes template requests and validates the response", async (t) => {
+test("generated Events client serializes team requests and validates the response", async (t) => {
   const originalFetch = globalThis.fetch;
   t.after(() => {
     globalThis.fetch = originalFetch;
@@ -313,45 +307,34 @@ test("generated Events client serializes template requests and validates the res
   globalThis.fetch = async (input, init) => {
     request = { input: String(input), init };
     return Response.json({
-      template: {
+      team: {
         guildId: "guild",
-        id: "template-1",
-        name: "Weekly raid",
-        description: "Raid roster",
-        signupMode: "single_choice",
-        participationMode: "individual",
-        requiredTeamSize: null,
-        threadEnabled: false,
-        waitlistedMembersJoinThread: false,
-        groups: [
-          {
-            id: "main",
-            label: "Main group",
-            emoji: null,
-            capacity: 10,
-            waitlistEnabled: true,
-            allowedRoleIds: [],
-            blockedRoleIds: [],
-            grantRoleId: null,
-          },
-        ],
-        reminders: [],
+        eventId: "event-1",
+        id: "team-1",
+        groupId: "main",
+        name: "Night Owls",
+        normalizedName: "night owls",
+        captainUserId: "user-1",
+        status: "active",
+        createdByUserId: "user-1",
         createdAtMs: 1,
         updatedAtMs: 1,
+        disbandedAtMs: null,
       },
     });
   };
 
-  const result = await eventsClient.createTemplate({
+  const result = await eventsClient.createTeam({
     guildId: "guild",
-    workspaceId: "workspace",
-    name: "Weekly raid",
-    groups: [{ id: "main", label: "Main group", capacity: 10 }],
+    eventId: "event-1",
+    userId: "user-1",
+    groupId: "main",
+    name: "Night Owls",
   });
 
-  assert.equal(result.template.id, "template-1");
-  assert.equal(request?.input, "/admin/api/events/templates");
-  assert.equal(JSON.parse(String(request?.init?.body)).workspaceId, "workspace");
+  assert.equal(result.team.id, "team-1");
+  assert.equal(request?.input, "/admin/api/events/teams");
+  assert.equal(JSON.parse(String(request?.init?.body)).guildId, "guild");
 });
 
 test("generated Events client serializes a guild-scoped roster export", async (t) => {
@@ -367,15 +350,11 @@ test("generated Events client serializes a guild-scoped roster export", async (t
 
   const result = await eventsClient.exportRoster({
     guildId: "guild 1",
-    workspaceId: "workspace",
     eventId: "event 1",
   });
 
   assert.equal(result.filename, "raid-roster.csv");
-  assert.equal(
-    request,
-    "/admin/api/events/roster-export?guildId=guild+1&workspaceId=workspace&eventId=event+1",
-  );
+  assert.equal(request, "/admin/api/events/roster-export?guildId=guild+1&eventId=event+1");
 });
 
 test("generated Player Count client serializes a server test request", async (t) => {
@@ -391,7 +370,6 @@ test("generated Player Count client serializes a server test request", async (t)
 
   const result = await playerCountClient.test({
     guildId: "guild",
-    workspaceId: "workspace",
     serverId: "server-1",
   });
   assert.deepEqual(result, { ok: true, snapshot: { count: 3, maxSlots: 20, queue: 0 } });
@@ -435,10 +413,6 @@ test("generated cross-cutting client serializes Guild entitlement queries", asyn
         ticketsMaxTypesPerPanel: 1,
         platformLinkMaxLinks: 100,
         managedMessagesMax: 3,
-        clansMax: 5,
-        clanMembersMax: 25,
-        clanOfficersMax: 5,
-        messageTemplatesMax: 3,
         evidenceVaultMaxRecords: 30,
         r2MaxBytes: 100,
         paidFeatures: false,
@@ -450,10 +424,9 @@ test("generated cross-cutting client serializes Guild entitlement queries", asyn
 
   const result = await crossCuttingClient.entitlement({
     guildId: "guild 1",
-    workspaceId: "workspace",
   });
   assert.equal(result.tier, "free");
-  assert.equal(requested, "/admin/api/entitlement?guildId=guild+1&workspaceId=workspace");
+  assert.equal(requested, "/admin/api/entitlement?guildId=guild+1");
 });
 
 test("generated Player Link client serializes platform configuration", async (t) => {
@@ -469,7 +442,6 @@ test("generated Player Link client serializes platform configuration", async (t)
 
   await playerLinkClient.save({
     guildId: "guild",
-    workspaceId: "workspace",
     platform: "xbox",
     panelTitle: "Link Xbox",
     panelDescription: "Link account",

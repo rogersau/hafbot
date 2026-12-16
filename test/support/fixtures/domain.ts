@@ -1,6 +1,5 @@
 import type { DiscordInteraction } from "../../../src/runtime/app-types";
 import type { CustomerSession } from "../../../src/runtime/auth/customer-session";
-import type { WorkspaceSummary } from "../../../src/runtime/workspace-types";
 import type { GuildEntitlement, TicketInstance, WebhookProxyConfig } from "../../../src/types";
 import { IdSequence } from "../id-sequence";
 import { TestClock } from "../test-clock";
@@ -48,14 +47,6 @@ export function customerSessionFixture(
     },
     ...overrides,
   };
-}
-
-export function workspaceFixture(
-  overrides: Partial<WorkspaceSummary> = {},
-  input?: FixtureContext,
-): WorkspaceSummary {
-  const { ids } = context(input);
-  return { id: ids.next("workspace"), name: "Test Workspace", role: "owner", ...overrides };
 }
 
 export function entitlementFixture(

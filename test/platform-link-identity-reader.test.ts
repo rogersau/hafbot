@@ -18,21 +18,14 @@ import { afterStoreSeed, createProductionRuntimeStores } from "./support/product
 
 test("Platform Link classifies every supported identity flow and the manual override", () => {
   const expectedByPlatform = {
-    discord: "unsupported",
     steam: "authenticated",
     xbox: "authenticated",
-    playstation: "self_reported",
-    cftools: "unsupported",
-  } as const satisfies Record<PlatformLinkPlatform, PlatformIdentityAssurance | "unsupported">;
+  } as const satisfies Record<PlatformLinkPlatform, PlatformIdentityAssurance>;
 
   for (const platform of Object.keys(expectedByPlatform) as PlatformLinkPlatform[]) {
     const assurance = expectedByPlatform[platform];
     const link = createLink({ platform });
-    if (assurance === "unsupported") {
-      assert.throws(() => getPlatformIdentityAssurance(link), /not a supported Platform Link/);
-    } else {
-      assert.equal(getPlatformIdentityAssurance(link), assurance);
-    }
+    assert.equal(getPlatformIdentityAssurance(link), assurance);
     assert.equal(getPlatformIdentityAssurance({ ...link, manual: true }), "administrative");
   }
 });
@@ -42,14 +35,14 @@ test("Platform Link identity reader lists active identities for exactly one Guil
     platformId: "steam-1",
     metadataJson: '{"profile":"private"}',
   });
-  const requestedPlayStation = createLink({
-    platform: "playstation",
-    platformId: "psn-1",
+  const requestedXbox = createLink({
+    platform: "xbox",
+    platformId: "xbox-1",
     linkedAtMs: 2,
   });
   const fixture = createReaderFixture([
     requestedSteam,
-    requestedPlayStation,
+    requestedXbox,
     createLink({ platformId: "inactive", active: false }),
     createLink({ guildId: "guild-2", platformId: "other-guild" }),
     createLink({ userId: "user-2", platformId: "other-user" }),
@@ -64,20 +57,20 @@ test("Platform Link identity reader lists active identities for exactly one Guil
       {
         guildId: "guild-1",
         userId: "user-1",
-        platform: "playstation",
-        platformId: "psn-1",
-        active: true,
-        assurance: "self_reported",
-        linkedAtMs: 2,
-      },
-      {
-        guildId: "guild-1",
-        userId: "user-1",
         platform: "steam",
         platformId: "steam-1",
         active: true,
         assurance: "authenticated",
         linkedAtMs: 1,
+      },
+      {
+        guildId: "guild-1",
+        userId: "user-1",
+        platform: "xbox",
+        platformId: "xbox-1",
+        active: true,
+        assurance: "authenticated",
+        linkedAtMs: 2,
       },
     ],
   );

@@ -244,9 +244,9 @@ readiness alone do not prove the Discord connection, provider integrations or ba
 With `HAF_DEPLOYMENT_MODE=self-hosted`, all core feature capabilities are available without a
 hosted HAF subscription. The runtime uses the existing Premium Plus per-Guild capabilities without
 creating a subscription, Guild Assignment or billing record. Existing resource and abuse limits
-remain, including a 1 GB per-Guild managed-object allowance, 25 Clans per Guild and five officers
-per Clan. Discord limits and feature-specific validation still apply. This mode does not grant a
-hosted white-label subscription or provider services. Keep all processes using the same mode;
+remain, including a 1 GB per-Guild managed-object allowance.
+Discord limits and feature-specific validation still apply. This mode does not grant a
+hosted subscription or provider services. Keep all processes using the same mode;
 leaving the setting absent retains the hosted Free/paid rules. Do not edit entitlement rows as an
 installation step.
 
@@ -255,24 +255,6 @@ The core deployment does not require HAF's Stripe account. Leave Stripe settings
 a restricted pilot. AI image classification and transcript summaries require a compatible provider;
 Steam, Xbox, Turnstile and game-server integrations require their own credentials and configuration.
 The source license does not grant access to any hosted API, provider account or subscription.
-
-### WARDOGS community commands
-
-The public progression lookup uses the keyless [WARDOGS Tracker Stats API](https://wardogstracker.gg/developers/stats).
-Member lookups use verified Steam Player Links. Direct SteamID64 lookups also work.
-
-- Set `WARDOGS_SERVER_LIST_API_KEY` to a server key from [WARDOGS Server List](https://wardogserverlist.com/api)
-  for `/wardogs gold` and daily gold posts. Run the scheduler with `HAF_SCHEDULER_ENABLED=true`,
-  then select a Discord text channel under **Integrations → WARDOGS community** or use
-  `/wardogs gold-daily channel:#gold`. HAF Bot needs View Channel and Send Messages there. The
-  scheduler waits for the current UTC day's rate. The Docker image includes DejaVu Sans for
-  chart labels. Install it on direct Node deployments to enable chart images.
-- For the built-in `/wardogs sync` flow, register `https://your-host/auth/wardogs/callback` with
-  [Tracker Connect](https://wardogstracker.gg/developers/connect). Use the HTTPS origin from
-  `BETTER_AUTH_URL` and set `WARDOGS_TRACKER_CONNECT_CLIENT_ID` and `WARDOGS_TRACKER_CONNECT_KEY`.
-  The command links to the Tracker website when Connect is unavailable.
-- Enable and save **Steam Player Link** for the server before publishing its **WARDOGS link panel**.
-- Set `DISABLE_WARDOGS_COMMUNITY=true` to disable these commands.
 
 Sentry and product analytics are optional. Leave `SENTRY_DSN`, `POSTHOG_HOST`,
 `POSTHOG_PROJECT_TOKEN` and `PRODUCT_ANALYTICS_PSEUDONYM_KEY` unset unless you choose to use them.

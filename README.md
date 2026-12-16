@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Open-source, self-hostable Discord bot &amp; web admin dashboard for gaming communities.</strong><br />
-  Tickets, Steam/Xbox/PlayStation player links, LFG, clans, events, moderation, and game-server integrations. Built with Node.js, TypeScript, and PostgreSQL.
+  Tickets, Steam/Xbox player links, LFG, events, moderation, and game-server integrations. Built with Node.js, TypeScript, and PostgreSQL.
 </p>
 
 <p align="center">
@@ -21,10 +21,10 @@
 ## Features
 
 - **Tickets &amp; Moderation:** Multi-panel support tickets with intake forms, staff claiming, transcripts, private Evidence Vault, and Ban Cases for appeals and game-server ban feeds.
-- **Player Identity &amp; Verification:** Link Discord members to Steam, Xbox, or PlayStation accounts, and gate servers with Discord-button, Turnstile, or Steam-link verification.
-- **Community Workflows:** LFG (Looking for Group) posts, persistent Clans, Marketplace listings, scheduled Events, Suggestions, and Reaction Roles.
+- **Player Identity &amp; Verification:** Link Discord members to Steam or Xbox accounts, and gate servers with Discord-button, Turnstile, or Steam-link verification.
+- **Community Workflows:** LFG (Looking for Group) posts, Marketplace listings, scheduled Events, and Reaction Roles.
 - **Anti-Spam &amp; Automation:** Bot Defense (honeypot &amp; rate detection), reaction limits &amp; emoji blocklists, mention protection, image rules, timed roles, managed bot panels, and private guild audit logs.
-- **Game Server Integrations:** Live player counts, DayZ / CFTools server levels, and external webhook routing into Discord.
+- **Game Server Integrations:** Live player counts and external webhook routing into Discord.
 - **Web Admin Dashboard:** Configure everything from a browser with save/publish workflows, setup checks, and built-in troubleshooting.
 
 <p align="center">
@@ -71,7 +71,6 @@ Uses the Node and pnpm versions pinned in [`.node-version`](.node-version) and [
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
 
 pnpm build
 pnpm typecheck

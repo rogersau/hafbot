@@ -5,7 +5,7 @@ import type {
   PlatformLinkConfig,
 } from "../src/runtime/contracts/platform-link-store";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresPlatformLinkStore } from "../src/runtime/postgres/postgres-platform-link-store";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
@@ -26,8 +26,7 @@ test(
       NODE_ENV: "test",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const store = createPostgresPlatformLinkStore(database);
       const config: PlatformLinkConfig = {
         guildId: "guild-1",

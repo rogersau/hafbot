@@ -22,7 +22,6 @@ function config(guildId = GUILD, overrides: Partial<LfgConfig> = {}): LfgConfig 
     counterDisplayFormat: "LFG ({count})",
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close",
     expiryDurationHours: 24,
     serverOptions: [
@@ -55,10 +54,6 @@ function post(id: string, overrides: Partial<LfgPost> = {}): LfgPost {
     renewalsCount: 0,
     closedAtMs: null,
     closedByUserId: null,
-    scope: "public",
-    clanId: null,
-    clanTag: null,
-    persistentVoiceChannelId: null,
     ...overrides,
   };
 }
@@ -102,7 +97,6 @@ test(
         counterDisplayFormat: "Looking for Group ({count})",
         approvalFlowEnabled: true,
         approvalAuditChannelId: "lfg-audit",
-        approvalVoiceCategoryId: "lfg-category",
         expiryAction: "delete",
         expiryDurationHours: 12,
         serverOptions: [{ id: "both", label: "Both", emoji: null }],
@@ -362,122 +356,68 @@ test(
   },
 );
 
-test(
-  "native LFG applications enforce unique membership and voice-channel mappings",
-  postgresOnly,
-  async () => {
-    await withFreshPostgres(async (database) => {
-      const store = createPostgresLfgStore(database);
-      await store.createLfgPost(post("application-post"));
-      await store.createLfgApplication(application("application-post", "applicant-1"));
-      await store.createLfgApplication(
-        application("application-post", "applicant-2", { createdAtMs: 200 }),
-      );
-      assert.deepEqual(
-        await store.readLfgApplication(GUILD, "application-post", "applicant-1"),
-        application("application-post", "applicant-1"),
-      );
-      assert.deepEqual(
-        (await store.listLfgApplicationsForPost(GUILD, "application-post")).map(
-          (entry) => entry.applicantId,
-        ),
-        ["applicant-2", "applicant-1"],
-      );
-      assert.deepEqual(
-        (await store.listLfgApplicationsForPost(GUILD, "application-post", { status: "pending" }))
-          .length,
-        2,
-      );
+test("native LFG applications enforce unique membership", postgresOnly, async () => {
+  await withFreshPostgres(async (database) => {
+    const store = createPostgresLfgStore(database);
+    await store.createLfgPost(post("application-post"));
+    await store.createLfgApplication(application("application-post", "applicant-1"));
+    await store.createLfgApplication(
+      application("application-post", "applicant-2", { createdAtMs: 200 }),
+    );
+    assert.deepEqual(
+      await store.readLfgApplication(GUILD, "application-post", "applicant-1"),
+      application("application-post", "applicant-1"),
+    );
+    assert.deepEqual(
+      (await store.listLfgApplicationsForPost(GUILD, "application-post")).map(
+        (entry) => entry.applicantId,
+      ),
+      ["applicant-2", "applicant-1"],
+    );
+    assert.deepEqual(
+      (await store.listLfgApplicationsForPost(GUILD, "application-post", { status: "pending" }))
+        .length,
+      2,
+    );
 
-      const duplicates = await Promise.allSettled([
-        store.createLfgApplication(application("application-post", "racer")),
-        store.createLfgApplication(application("application-post", "racer")),
-      ]);
-      assert.equal(duplicates.filter((result) => result.status === "fulfilled").length, 1);
-      assert.equal(
-        (
-          await database.query<{ count: number }>(
-            "SELECT COUNT(*)::int AS count FROM lfg_applications WHERE guild_id = $1 AND post_id = $2 AND applicant_id = 'racer'",
-            [GUILD, "application-post"],
-          )
-        )[0]?.count,
-        1,
-      );
+    const duplicates = await Promise.allSettled([
+      store.createLfgApplication(application("application-post", "racer")),
+      store.createLfgApplication(application("application-post", "racer")),
+    ]);
+    assert.equal(duplicates.filter((result) => result.status === "fulfilled").length, 1);
+    assert.equal(
+      (
+        await database.query<{ count: number }>(
+          "SELECT COUNT(*)::int AS count FROM lfg_applications WHERE guild_id = $1 AND post_id = $2 AND applicant_id = 'racer'",
+          [GUILD, "application-post"],
+        )
+      )[0]?.count,
+      1,
+    );
 
-      const accepted = {
-        ...application("application-post", "applicant-1"),
-        status: "accepted" as const,
-        updatedAtMs: 300,
-        reviewedByUserId: "owner-application-post",
-        reviewedAtMs: 300,
-      };
-      await store.updateLfgApplication(accepted);
-      assert.deepEqual(
-        await store.readLfgApplication(GUILD, "application-post", "applicant-1"),
-        accepted,
-      );
-      assert.deepEqual(
-        (
-          await store.listLfgApplicationsForPost(GUILD, "application-post", {
-            status: "accepted",
-          })
-        ).map((entry) => entry.applicantId),
-        ["applicant-1"],
-      );
-      assert.deepEqual((await store.listLfgApplicationsForPost(GUILD, "other-post")).length, 0);
-
-      await store.upsertLfgVoiceChannel({
-        guildId: GUILD,
-        postId: "application-post",
-        channelId: "voice-1",
-        createdAtMs: 100,
-        updatedAtMs: 100,
-      });
-      assert.deepEqual(await store.readLfgVoiceChannel(GUILD, "application-post"), {
-        guildId: GUILD,
-        postId: "application-post",
-        channelId: "voice-1",
-        createdAtMs: 100,
-        updatedAtMs: 100,
-      });
-      assert.deepEqual(
-        await store.readLfgVoiceChannelByChannelId("voice-1"),
-        await store.readLfgVoiceChannel(GUILD, "application-post"),
-      );
-      const raced = await Promise.allSettled([
-        store.upsertLfgVoiceChannel({
-          guildId: GUILD,
-          postId: "application-post",
-          channelId: "voice-2",
-          createdAtMs: 100,
-          updatedAtMs: 200,
-        }),
-        store.upsertLfgVoiceChannel({
-          guildId: GUILD,
-          postId: "application-post",
-          channelId: "voice-3",
-          createdAtMs: 100,
-          updatedAtMs: 200,
-        }),
-      ]);
-      assert.equal(raced.filter((result) => result.status === "fulfilled").length, 2);
-      const mapping = await store.readLfgVoiceChannel(GUILD, "application-post");
-      assert.ok(["voice-2", "voice-3"].includes(mapping?.channelId ?? ""));
-      assert.equal(
-        (
-          await database.query<{ count: number }>(
-            "SELECT COUNT(*)::int AS count FROM lfg_voice_channels WHERE guild_id = $1 AND post_id = $2",
-            [GUILD, "application-post"],
-          )
-        )[0]?.count,
-        1,
-      );
-      await store.deleteLfgVoiceChannel(GUILD, "application-post");
-      assert.equal(await store.readLfgVoiceChannel(GUILD, "application-post"), null);
-      assert.equal(await store.readLfgVoiceChannelByChannelId("voice-2"), null);
-    });
-  },
-);
+    const accepted = {
+      ...application("application-post", "applicant-1"),
+      status: "accepted" as const,
+      updatedAtMs: 300,
+      reviewedByUserId: "owner-application-post",
+      reviewedAtMs: 300,
+    };
+    await store.updateLfgApplication(accepted);
+    assert.deepEqual(
+      await store.readLfgApplication(GUILD, "application-post", "applicant-1"),
+      accepted,
+    );
+    assert.deepEqual(
+      (
+        await store.listLfgApplicationsForPost(GUILD, "application-post", {
+          status: "accepted",
+        })
+      ).map((entry) => entry.applicantId),
+      ["applicant-1"],
+    );
+    assert.deepEqual((await store.listLfgApplicationsForPost(GUILD, "other-post")).length, 0);
+  });
+});
 
 test(
   "native LFG post creation rolls back publication failures and blocks a second active post per owner",

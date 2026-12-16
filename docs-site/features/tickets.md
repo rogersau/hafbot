@@ -68,15 +68,14 @@ When a member reaches the limit, HAF rejects the new Ticket and shows the config
 
 ## Staff Commands
 
-| Command                 | Result                                      |
-| ----------------------- | ------------------------------------------- |
-| `/ticket close`         | Closes the current Ticket                   |
-| `/ticket request-close` | Asks the opener to confirm closure          |
-| `/ticket claim`         | Assigns responsibility to a staff member    |
-| `/ticket history`       | Shows a member's previous Tickets           |
-| `/ticket reply`         | Previews and sends a saved Message Template |
-| `/ticket add-user`      | Adds a Guild member as a participant        |
-| `/ticket remove-user`   | Removes an added participant                |
+| Command                 | Result                                   |
+| ----------------------- | ---------------------------------------- |
+| `/ticket close`         | Closes the current Ticket                |
+| `/ticket request-close` | Asks the opener to confirm closure       |
+| `/ticket claim`         | Assigns responsibility to a staff member |
+| `/ticket history`       | Shows a member's previous Tickets        |
+| `/ticket add-user`      | Adds a Guild member as a participant     |
+| `/ticket remove-user`   | Removes an added participant             |
 
 These commands run inside an active Ticket channel. See [Discord Commands](/commands#tickets) for parameters.
 

@@ -8,10 +8,8 @@ import {
 import { buildTicketOpenCustomId } from "../../tickets";
 import { adminOperationErrors, defineAdminOperation } from "./core";
 
-const optionalWorkspaceIdSchema = z.string().min(1).optional();
 export const ticketQuerySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceIdSchema,
 });
 export const closedTicketsQuerySchema = ticketQuerySchema.extend({
   panelId: z.string().optional(),
@@ -23,7 +21,6 @@ export const ticketSetupCheckQuerySchema = ticketQuerySchema.extend({
 });
 export const ticketPanelActionSchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceIdSchema,
   panelId: z.string().min(1),
 });
 export const ticketTestActionSchema = ticketPanelActionSchema.extend({
@@ -31,12 +28,10 @@ export const ticketTestActionSchema = ticketPanelActionSchema.extend({
 });
 export const ticketTranscriptActionSchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceIdSchema,
   channelId: z.string().min(1),
 });
 export const createTicketPanelSchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceIdSchema,
   mode: z.enum(["blank", "clone"]),
   sourcePanelId: z.string().min(1).optional(),
 });
@@ -46,7 +41,7 @@ const ticketResponseConditionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("lacks-role"), roleId: z.string().min(1) }),
   z.object({
     kind: z.literal("lacks-platform-linked-role"),
-    platform: z.enum(["steam", "xbox", "playstation"]).optional(),
+    platform: z.enum(["steam", "xbox"]).optional(),
   }),
 ]);
 const ticketResponseRuleSchema = z.object({
@@ -75,7 +70,7 @@ const ticketTypeShape = {
   allowedCreatorRoleIds: z.array(z.string().min(1)).optional(),
   channelNamePrefix: z.string().min(1),
   questions: z.array(ticketQuestionSchema).max(5),
-  defaultTicketLinkPlatform: z.enum(["steam", "xbox", "playstation"]).nullable().optional(),
+  defaultTicketLinkPlatform: z.enum(["steam", "xbox"]).nullable().optional(),
   responseRules: z.array(ticketResponseRuleSchema).max(10).optional(),
   anonymousSupportEnabled: z.boolean().optional(),
   staffDiscussionThreadEnabled: z.boolean().optional(),
@@ -90,7 +85,6 @@ const ticketTypeSchema = z.object({
 });
 const ticketPanelShapeSchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceIdSchema,
   panelId: z.string().min(1).optional(),
   panelName: z.string().min(1).optional(),
   panelChannelId: z.string(),
@@ -138,18 +132,16 @@ const ticketTypeResponseSchema = z.object({
   responseRules: z.array(ticketResponseRuleSchema),
   limitExclusion: z.boolean(),
 });
-const ticketPanelResponseSchema = ticketPanelShapeSchema
-  .extend({
-    panelEmoji: z.string().nullable(),
-    panelTitle: z.string().nullable(),
-    panelDescription: z.string().nullable(),
-    panelFooter: z.string().nullable(),
-    ticketCreationLimit: z.number().int().min(1).max(50).nullable(),
-    ticketLimitRejectionMessage: z.string().nullable(),
-    enableTicketClaiming: z.boolean(),
-    ticketTypes: z.array(ticketTypeResponseSchema),
-  })
-  .omit({ workspaceId: true });
+const ticketPanelResponseSchema = ticketPanelShapeSchema.extend({
+  panelEmoji: z.string().nullable(),
+  panelTitle: z.string().nullable(),
+  panelDescription: z.string().nullable(),
+  panelFooter: z.string().nullable(),
+  ticketCreationLimit: z.number().int().min(1).max(50).nullable(),
+  ticketLimitRejectionMessage: z.string().nullable(),
+  enableTicketClaiming: z.boolean(),
+  ticketTypes: z.array(ticketTypeResponseSchema),
+});
 const ticketInstanceSchema = z.object({
   guildId: z.string(),
   channelId: z.string(),
@@ -204,7 +196,6 @@ const ticketRevisionDetailQuerySchema = ticketQuerySchema.extend({
 });
 const ticketRevisionRestorePreviewSchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: optionalWorkspaceIdSchema,
   revisionId: z.string().min(1),
 });
 const ticketRevisionRestoreSchema = ticketRevisionRestorePreviewSchema.extend({
@@ -488,7 +479,7 @@ export const getTicketResources = defineAdminOperation({
           available: z.boolean(),
         }),
       ),
-      configuredTicketLinkPlatforms: z.array(z.enum(["steam", "xbox", "playstation"])),
+      configuredTicketLinkPlatforms: z.array(z.enum(["steam", "xbox"])),
     }),
     description: "Discord resources available to Tickets",
   },

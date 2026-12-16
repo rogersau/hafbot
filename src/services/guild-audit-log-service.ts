@@ -16,9 +16,6 @@ import { createChannelMessage } from "../discord/messages";
 import { getChannelParent } from "../discord/channels";
 import { fetchGuildMember } from "../discord/members";
 import type { GuildAuditLogStore } from "../runtime/contracts";
-import type { ClanHistoryEvent } from "../clans";
-import type { SuggestionAuditEvent } from "./suggestion-service";
-import { isRecord } from "../unknown-parse";
 import type { GuildResourceValidator } from "../discord/guild-resource-validator";
 
 export interface MemberAuditEventData {
@@ -106,113 +103,8 @@ export interface ManagedMessageAuditEventData {
 
 export interface PlatformLinkPanelPublishFailedAuditEventData {
   guildId: string;
-  platform: "steam" | "xbox" | "playstation";
+  platform: "steam" | "xbox";
   panelChannelId: string;
-}
-
-const SUGGESTION_AUDIT_EVENT_IDS: Record<string, AuditEventId> = {
-  "config.updated": "suggestion.config-change",
-  "panel.published": "suggestion.panel-publish",
-  "suggestion.created": "suggestion.create",
-  "suggestion.revised": "suggestion.revision",
-  "suggestion.status-changed": "suggestion.status-change",
-  "reply.collapsed": "suggestion.reply-collapse",
-  "reply.kept_collapsed": "suggestion.mod-decision",
-  "reply.restored": "suggestion.mod-decision",
-  "reply.deleted": "suggestion.mod-decision",
-  "projection.repaired": "suggestion.repair",
-};
-
-export async function postSuggestionAuditEvent(
-  event: SuggestionAuditEvent,
-  store: GuildAuditLogStore,
-  botToken: string,
-): Promise<void> {
-  try {
-    const eventId = SUGGESTION_AUDIT_EVENT_IDS[event.event];
-    if (!eventId) return;
-    const config = await store.readConfig(event.guildId);
-    if (!config) return;
-    const channelId = resolveAuditChannelIdFromConfig(config, eventId);
-    if (!channelId) return;
-    const detail = isRecord(event.detail) ? event.detail : {};
-    const fields: DiscordEmbedField[] = [
-      { name: "Actor", value: formatStaffUserReference(event.actorUserId), inline: true },
-    ];
-    if (event.suggestionId) {
-      fields.push({ name: "Suggestion ID", value: event.suggestionId, inline: true });
-    }
-    if (event.consideredReplyId) {
-      fields.push({ name: "Considered Reply ID", value: event.consideredReplyId, inline: true });
-    }
-    if (typeof detail.from === "string" && typeof detail.to === "string") {
-      fields.push({ name: "Status", value: `${detail.from} → ${detail.to}`.slice(0, 1024) });
-    }
-    if (typeof detail.reason === "string" && detail.reason.trim()) {
-      fields.push({ name: "Reason", value: detail.reason.slice(0, 1024) });
-    }
-    await createChannelMessage(
-      channelId,
-      {
-        embeds: [
-          buildAuditEmbed({
-            title: AUDIT_EVENT_LABELS[eventId],
-            color: EMBED_COLORS[eventId] ?? 0x5865f2,
-            fields,
-          }),
-        ],
-        allowed_mentions: suppressMentions(),
-        nonce: `suggestion-audit:${event.event}:${event.suggestionId ?? event.consideredReplyId ?? event.createdAtMs}`,
-        enforce_nonce: true,
-      },
-      botToken,
-    );
-    if (event.event === "suggestion.status-changed" && detail.outcome) {
-      const outcomeId: AuditEventId = "suggestion.outcome";
-      const outcomeChannelId = resolveAuditChannelIdFromConfig(config, outcomeId);
-      if (outcomeChannelId) {
-        const outcome = detail.outcome as { summary?: unknown; nextStepOrLink?: unknown };
-        await createChannelMessage(
-          outcomeChannelId,
-          {
-            embeds: [
-              buildAuditEmbed({
-                title: AUDIT_EVENT_LABELS[outcomeId],
-                color: EMBED_COLORS[outcomeId] ?? 0x57f287,
-                fields: [
-                  ...fields.slice(0, 2),
-                  {
-                    name: "Outcome",
-                    value: String(outcome.summary ?? "Recorded").slice(0, 1024),
-                  },
-                  ...(outcome.nextStepOrLink
-                    ? [
-                        {
-                          name: "Next step or link",
-                          value: String(outcome.nextStepOrLink).slice(0, 1024),
-                        },
-                      ]
-                    : []),
-                ],
-              }),
-            ],
-            allowed_mentions: suppressMentions(),
-            nonce: `suggestion-outcome:${event.suggestionId ?? event.createdAtMs}`,
-            enforce_nonce: true,
-          },
-          botToken,
-        );
-      }
-    }
-  } catch (error) {
-    console.error("Failed to post Suggestion audit event", error);
-  }
-}
-
-export interface MessageTemplateAuditEventData {
-  guildId: string;
-  internalName: string;
-  actorUserId?: string;
 }
 
 export interface FeatureResourceSetupAuditEventData {
@@ -241,60 +133,6 @@ export interface ChannelPermissionsCopiedAuditEventData {
   memberOverwritesAffected: boolean;
   timestampMs: number;
   correlationId: string;
-}
-
-export async function postClanAuditEvent(
-  event: ClanHistoryEvent,
-  store: GuildAuditLogStore,
-  botToken: string,
-): Promise<void> {
-  try {
-    const config = await store.readConfig(event.guildId);
-    if (!config) return;
-    const eventId = clanAuditEventId(event.event);
-    const channelId = resolveAuditChannelIdFromConfig(config, eventId);
-    if (!channelId) return;
-    const fields: DiscordEmbedField[] = [
-      { name: "Action", value: event.event.slice(0, 1024) },
-      { name: "Actor", value: formatStaffUserReference(event.actorUserId) },
-    ];
-    if (event.clanId) fields.push({ name: "Clan ID", value: event.clanId });
-    if (event.requestId) fields.push({ name: "Request ID", value: event.requestId });
-    if (event.reason) fields.push({ name: "Reason", value: event.reason.slice(0, 1024) });
-    await createChannelMessage(
-      channelId,
-      {
-        embeds: [
-          buildAuditEmbed({
-            title: AUDIT_EVENT_LABELS[eventId],
-            color: EMBED_COLORS[eventId] ?? 0x5865f2,
-            fields,
-          }),
-        ],
-        allowed_mentions: suppressMentions(),
-        nonce: `clan:${event.id}`,
-        enforce_nonce: true,
-      },
-      botToken,
-    );
-  } catch (error) {
-    console.error("Failed to post Clan Management audit event", error);
-  }
-}
-
-function clanAuditEventId(event: string): AuditEventId {
-  if (event.startsWith("request.")) return "clan-management.request";
-  if (event.startsWith("provisioning.")) return "clan-management.provisioning";
-  if (event.startsWith("application.")) return "clan-management.application";
-  if (event.startsWith("invitation.")) return "clan-management.invitation";
-  if (event.startsWith("membership.")) return "clan-management.membership";
-  if (event.startsWith("leadership.")) return "clan-management.leadership";
-  if (event.startsWith("board.")) return "clan-management.board";
-  if (event.startsWith("dormancy.")) return "clan-management.dormancy";
-  if (event.startsWith("deletion.")) return "clan-management.deletion";
-  if (event.startsWith("resource.") || event.startsWith("reconciliation."))
-    return "clan-management.degradation";
-  return "clan-management.lifecycle";
 }
 
 export interface AuditExclusionPolicyChangeEventData {
@@ -371,9 +209,6 @@ const EMBED_COLORS: Record<string, number> = {
   "managed-message.publish": 0x57f287,
   "managed-message.publish-failed": 0xed4245,
   "managed-message.draft-delete": 0xed4245,
-  "message-template.create": 0x57f287,
-  "message-template.update": 0xfee75c,
-  "message-template.delete": 0xed4245,
   "guild-audit-log.exclusion-policy-change": 0x5865f2,
   "guild-audit-log.webhook-credential-reveal": 0xfee75c,
 };
@@ -1188,51 +1023,6 @@ export function buildManagedMessageAuditEmbed(
     color: EMBED_COLORS[eventId] ?? 0x5865f2,
     fields,
   });
-}
-
-export function buildMessageTemplateAuditEmbed(
-  eventId: "message-template.create" | "message-template.update" | "message-template.delete",
-  data: MessageTemplateAuditEventData,
-): DiscordEmbed {
-  const fields: DiscordEmbedField[] = [{ name: "Internal Name", value: data.internalName }];
-  if (data.actorUserId) {
-    fields.unshift({
-      name: "Actor",
-      value:
-        data.actorUserId === "admin-ui"
-          ? "Admin dashboard"
-          : formatStaffUserReference(data.actorUserId),
-    });
-  }
-  return buildAuditEmbed({
-    title: AUDIT_EVENT_LABELS[eventId] ?? eventId,
-    color: EMBED_COLORS[eventId] ?? 0x5865f2,
-    fields,
-  });
-}
-
-export async function postMessageTemplateAuditEvent(
-  eventId: "message-template.create" | "message-template.update" | "message-template.delete",
-  data: MessageTemplateAuditEventData,
-  store: GuildAuditLogStore,
-  botToken: string,
-): Promise<void> {
-  try {
-    const config = await store.readConfig(data.guildId);
-    if (!config) return;
-    const channelId = resolveAuditChannelIdFromConfig(config, eventId);
-    if (!channelId) return;
-    await createChannelMessage(
-      channelId,
-      {
-        embeds: [buildMessageTemplateAuditEmbed(eventId, data)],
-        allowed_mentions: suppressMentions(),
-      },
-      botToken,
-    );
-  } catch (error) {
-    console.error("Failed to post Message Template audit event", error);
-  }
 }
 
 export async function postManagedMessageAuditEvent(

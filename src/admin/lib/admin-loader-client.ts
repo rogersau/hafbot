@@ -2,9 +2,18 @@ import type { EntitlementInfo } from "../hooks/use-entitlement";
 import { parseAdminApiError, readJsonOrThrow } from "./api";
 
 export interface AdminLoaderQuery {
-  workspaceId?: string;
   guildId?: string;
   search?: Record<string, string | number | boolean | null | undefined>;
+}
+
+/**
+ * Data loaded by the guild shell route (`$guildId`), the parent of every
+ * guild child route. Child loaders reuse its entitlement instead of fetching
+ * it again, so the parent match is typed as this shape rather than sniffed.
+ */
+export interface AdminGuildShellParentData {
+  guildId: string;
+  entitlement: EntitlementInfo | null;
 }
 
 export interface AdminLoaderContext {
@@ -12,7 +21,9 @@ export interface AdminLoaderContext {
   params?: Record<string, string>;
   location?: { searchStr?: string };
   deps?: Record<string, unknown>;
-  parentMatchPromise?: Promise<{ loaderData?: unknown }>;
+  parentMatchPromise?: Promise<{
+    loaderData?: LoadedAdminRouteData<AdminGuildShellParentData>;
+  }>;
   cause?: "preload" | "enter" | "stay";
 }
 
@@ -22,7 +33,6 @@ export interface LoadedAdminRouteData<T> {
 }
 
 export interface AdminPostOptions {
-  workspaceId?: string;
   guildId?: string;
   signal?: AbortSignal;
 }
@@ -72,7 +82,6 @@ export function createAdminLoaderClient(signal?: AbortSignal): AdminLoaderClient
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...body,
-          ...(options.workspaceId ? { workspaceId: options.workspaceId } : {}),
           ...(options.guildId ? { guildId: options.guildId } : {}),
         }),
         signal: options.signal ?? signal,
@@ -106,7 +115,7 @@ export function createAdminLoaderClient(signal?: AbortSignal): AdminLoaderClient
         }
       }
 
-      const query = row.query ? row.query(ctx) : { workspaceId: getWorkspaceId(ctx), guildId };
+      const query = row.query ? row.query(ctx) : { guildId };
       const client = createAdminLoaderClient(ctx.abortController?.signal);
       const response = await client.getJson<TResponse>(row.path, query);
 
@@ -121,10 +130,8 @@ export function createAdminLoaderClient(signal?: AbortSignal): AdminLoaderClient
 export function buildAdminLoaderPath(path: string, query: AdminLoaderQuery = {}): string {
   const [pathname, search = ""] = path.split("?");
   const params = new URLSearchParams(search);
-  const workspaceId = query.workspaceId?.trim();
   const guildId = query.guildId?.trim();
 
-  if (workspaceId) params.set("workspaceId", workspaceId);
   if (guildId) params.set("guildId", guildId);
   for (const [key, value] of Object.entries(query.search ?? {})) {
     if (value === null || value === undefined || value === "") continue;
@@ -141,8 +148,4 @@ export function wrapLoaded<T>(data: T): LoadedAdminRouteData<T> {
 
 export function getGuildId(ctx: AdminLoaderContext): string {
   return (ctx.params?.guildId ?? "").trim();
-}
-
-export function getWorkspaceId(ctx: AdminLoaderContext): string {
-  return new URLSearchParams(ctx.location?.searchStr ?? "").get("workspaceId")?.trim() ?? "";
 }

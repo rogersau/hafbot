@@ -4,9 +4,7 @@ export interface AdminAccessRequirement {
   mode: "read" | "write" | "owner";
   guildCapability?: "manage-delegation" | "manage-server-policy";
   guildId?: string | null;
-  workspaceId?: string | null;
   allowGuildAdminDirectory?: boolean;
-  workspaceOnly?: boolean;
   customerSessionOnly?: boolean;
 }
 
@@ -24,10 +22,6 @@ export interface AdminAccess {
 
 export interface RuntimeAdminAccessOptions {
   readCustomerSession: (request: Request) => Promise<CustomerSession | null>;
-  authorizeWorkspaceAccess?: (
-    request: Request,
-    requirement: AdminAccessRequirement,
-  ) => Promise<AdminAccessResult>;
   authorizeGuildAccess?: (
     request: Request,
     requirement: AdminAccessRequirement,
@@ -60,12 +54,6 @@ export function createRuntimeAdminAccess(options: RuntimeAdminAccessOptions): Ad
         return { ok: true };
       }
 
-      let workspaceDenied: AdminAccessDenied | null = null;
-      if (options.authorizeWorkspaceAccess) {
-        const result = await options.authorizeWorkspaceAccess(request, requirement);
-        if (result.ok) return result;
-        workspaceDenied = result.error;
-      }
       if (
         options.authorizeGuildAccess &&
         (await options.authorizeGuildAccess(request, requirement))
@@ -74,10 +62,7 @@ export function createRuntimeAdminAccess(options: RuntimeAdminAccessOptions): Ad
       }
       return {
         ok: false,
-        error:
-          workspaceDenied && workspaceDenied._tag !== "BadRequest"
-            ? workspaceDenied
-            : { _tag: "Forbidden", message: "Forbidden" },
+        error: { _tag: "Forbidden", message: "Forbidden" },
       };
     },
   };

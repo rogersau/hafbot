@@ -11,7 +11,6 @@ export const routeTree = loadRouteTree();
 export const authenticatedAdmin: AdminDocumentData = {
   authenticated: true,
   userProfile: null,
-  playstationLinkEnabled: true,
   workerVersion: "",
 };
 
@@ -59,7 +58,6 @@ export default function AdminApp({
   initialUserName,
   initialUserEmail,
   initialUserImage,
-  initialPlayStationLinkEnabled = true,
   initialWorkerVersion = "",
 }: {
   initialAuthenticated?: boolean;
@@ -68,7 +66,6 @@ export default function AdminApp({
   initialUserName?: string;
   initialUserEmail?: string;
   initialUserImage?: string;
-  initialPlayStationLinkEnabled?: boolean;
   initialWorkerVersion?: string;
 }) {
   const path = initialAuthenticated ? initialPath : "/admin/login";
@@ -84,7 +81,6 @@ export default function AdminApp({
               email: initialUserEmail ?? "",
               image: initialUserImage ?? null,
             },
-            playstationLinkEnabled: initialPlayStationLinkEnabled,
             workerVersion: initialWorkerVersion,
           }
         : undefined,

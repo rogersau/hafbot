@@ -7,14 +7,14 @@ export const Route = createFileRoute("/admin")({
   beforeLoad: ({ serverContext }) => {
     const session = serverContext?.admin;
     if (!session?.authenticated) return;
-    const { authenticated, playstationLinkEnabled, workerVersion } = session;
+    const { authenticated, workerVersion } = session;
     const profile = session.userProfile;
     const userProfile = profile && {
       name: profile.name,
       email: profile.email,
       image: profile.image,
     };
-    return { admin: { authenticated, userProfile, playstationLinkEnabled, workerVersion } };
+    return { admin: { authenticated, userProfile, workerVersion } };
   },
   head: () => ({
     meta: [{ title: "Admin" }],

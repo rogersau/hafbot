@@ -23,7 +23,6 @@ function roleName(roleId: RoleId, roles: Array<{ id: string; name: string }>): s
 }
 
 export function GuildAdminRoleCard({
-  selectedWorkspaceId,
   selectedGuildId,
   initialAdminRoleId = null,
   initialManageServerAdminEnabled = true,
@@ -31,7 +30,6 @@ export function GuildAdminRoleCard({
   canManageServerPolicy = false,
   onSaved,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialAdminRoleId?: string | null;
   initialManageServerAdminEnabled?: boolean;
@@ -70,7 +68,7 @@ export function GuildAdminRoleCard({
   const toast = useToast();
   const savingRef = useRef(false);
   const actionPendingRef = useRef(false);
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
   const roles = resources?.roles ?? [];
   const hasUnsavedChanges = draftRoleId !== savedRoleId;
   const savedRoleMissing = Boolean(
@@ -111,7 +109,6 @@ export function GuildAdminRoleCard({
     try {
       const { crossCuttingClient } = await import("../generated/admin-client/cross-cutting");
       const body = await crossCuttingClient.saveGuildAdminRole({
-        workspaceId: selectedWorkspaceId.trim() || undefined,
         guildId: trimmedGuildId,
         adminRoleId: nextRoleId || null,
       });
@@ -267,7 +264,6 @@ export function GuildAdminRoleCard({
                   canManageDelegation
                     ? {
                         guildId: trimmedGuildId,
-                        workspaceId: selectedWorkspaceId,
                         surfaceKey: "guild_access",
                         dependencyKey: "admin_role",
                         label: "HAF administrator role",
@@ -336,10 +332,7 @@ export function GuildAdminRoleCard({
   );
 }
 
-export function buildGuildAdminRoleApiPath(guildId: string, workspaceId?: string): string {
+export function buildGuildAdminRoleApiPath(guildId: string): string {
   const params = new URLSearchParams({ guildId });
-  if (workspaceId?.trim()) {
-    params.set("workspaceId", workspaceId.trim());
-  }
   return `/admin/api/guild-rbac/admin-role?${params.toString()}`;
 }

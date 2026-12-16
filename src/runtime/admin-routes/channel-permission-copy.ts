@@ -35,7 +35,7 @@ import type { RuntimeStores } from "../app-types";
 import { AdminRouteError } from "../admin-errors/admin-route-error";
 
 const snowflake = z.string().regex(/^[1-9][0-9]{0,19}$/);
-const querySchema = z.object({ workspaceId: z.string().min(1).max(128).optional() }).strict();
+const querySchema = z.object({}).strict();
 const previewSchema = z
   .object({
     sourceChannelId: snowflake,
@@ -228,12 +228,11 @@ export function createChannelPermissionCopyAdminRoutes(
   ];
 }
 
-const pathGuildWriteAccess: RouteAccess = ({ params, query }) => {
+const pathGuildWriteAccess: RouteAccess = ({ params }) => {
   const guildId = params.guildId;
   if (!snowflake.safeParse(guildId).success)
     return problem(400, "invalid_guild", "A valid Guild ID is required.");
-  const workspaceId = (query as { workspaceId?: string } | undefined)?.workspaceId;
-  return workspaceId ? { mode: "write", guildId, workspaceId } : { mode: "write", guildId };
+  return { mode: "write", guildId };
 };
 
 async function loadAuthoritative(

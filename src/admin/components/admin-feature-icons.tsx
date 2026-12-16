@@ -15,7 +15,6 @@ import {
   ListFilterIcon,
   LockIcon,
   MessagesSquareIcon,
-  RadioIcon,
   SettingsIcon,
   ShieldIcon,
   StoreIcon,
@@ -46,8 +45,6 @@ export const ADMIN_FEATURE_ICONS: Record<string, FeatureIcon> = {
   "/admin/commerce": (props) => <BadgeDollarSignIcon {...props} />,
   "/admin/marketplace": (props) => <StoreIcon {...props} />,
   "/admin/lfg": (props) => <UsersIcon {...props} />,
-  "/admin/clans": (props) => <UsersRoundIcon {...props} />,
-  "/admin/suggestions": (props) => <MessagesSquareIcon {...props} />,
   "/admin/events": (props) => <CalendarClockIcon {...props} />,
   "/admin/playercount": (props) => <UsersRoundIcon {...props} />,
   "/admin/player-link": (props) => <Link2Icon {...props} />,
@@ -61,11 +58,6 @@ export const ADMIN_FEATURE_ICONS: Record<string, FeatureIcon> = {
   "/admin/mention-protection": (props) => <AtSignIcon {...props} />,
   "/admin/member-verification": (props) => <UserLockIcon {...props} />,
   "/admin/automation": (props) => <ActivityIcon {...props} />,
-  "/admin/content-feeds": (props) => <ActivityIcon {...props} />,
-  "/admin/reputation": (props) => <ActivityIcon {...props} />,
-  "/admin/chat-moderation": (props) => <MessagesSquareIcon {...props} />,
-  "/admin/wardogs-community": (props) => <RadioIcon {...props} />,
-  "/admin/server-levels": (props) => <ActivityIcon {...props} />,
 };
 
 export function AdminFeatureIcon({ path, className }: { path: string; className?: string }) {

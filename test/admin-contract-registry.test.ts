@@ -7,7 +7,6 @@ import {
   adminOperationContracts,
   getAdminOperationContract,
   managedMessageContracts,
-  messageTemplateContracts,
   ticketContracts,
   webhookProxyContracts,
   eventsContracts,
@@ -19,7 +18,6 @@ import {
   type AdminOperationContract,
 } from "../src/contracts/admin";
 import { createManagedMessageAdminRoutes } from "../src/runtime/admin-routes/managed-messages";
-import { createMessageTemplateAdminRoutes } from "../src/runtime/admin-routes/message-templates";
 import { createTicketAdminRoutes } from "../src/runtime/admin-routes/tickets";
 import { createIntegrationsAdminRoutes } from "../src/runtime/admin-routes/integrations";
 import { createEventsAdminRoutes } from "../src/runtime/admin-routes/events";
@@ -123,14 +121,11 @@ test("Managed Messages runtime routes bind every static contract and its respons
   }
 });
 
-test("Message Templates and Tickets runtime routes bind every static contract", () => {
-  const routes = [
-    ...createMessageTemplateAdminRoutes({ service: {} as never }),
-    ...createTicketAdminRoutes({} as never),
-  ];
+test("Tickets runtime routes bind every static contract", () => {
+  const routes = createTicketAdminRoutes({} as never);
   assert.deepEqual(
     routes.map(({ operationId }) => operationId).sort(),
-    [...Object.values(messageTemplateContracts), ...Object.values(ticketContracts)]
+    Object.values(ticketContracts)
       .map(({ operationId }) => operationId)
       .sort(),
   );

@@ -143,7 +143,7 @@
 
 /* ─── Base ──────────────────────────────────────────────────────────────── */
 body {
-  /* Admin workspace grid + landing gradient, with the shared radial glow. */
+  /* Admin dashboard grid + landing gradient, with the shared radial glow. */
   background-image:
     linear-gradient(rgb(var(--haf-glow) / 0.022) 1px, transparent 1px),
     linear-gradient(90deg, rgb(var(--haf-glow) / 0.022) 1px, transparent 1px),
@@ -483,7 +483,7 @@ body {
   font-family: var(--haf-font-display);
 }
 
-/* Admin workspace page header */
+/* Admin dashboard page header */
 .vp-doc h1 {
   font: italic 800 clamp(2rem, 3vw, 2.65rem) / 0.98 var(--haf-font-display);
   letter-spacing: 0.01em;

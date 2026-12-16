@@ -204,7 +204,6 @@ function emitAdminError(
     cause,
     correlationId: context.correlationId,
     guildId: context.guildId,
-    workspaceId: context.workspaceId,
     operation: context.operationId,
     environment: context.environment,
     rayId: context.cfRay,

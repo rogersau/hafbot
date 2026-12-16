@@ -12,13 +12,8 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import {
-  lfgApplications,
-  lfgConfigs,
-  lfgPosts,
-  lfgVoiceChannels,
-} from "../../db/postgres/app-schema";
-import type { LfgApplication, LfgConfig, LfgPost, LfgVoiceChannel } from "../../types";
+import { lfgApplications, lfgConfigs, lfgPosts } from "../../db/postgres/app-schema";
+import type { LfgApplication, LfgConfig, LfgPost } from "../../types";
 import type { LfgStore } from "../contracts";
 import type { PostgresDatabaseCapability } from "./postgres-capability";
 
@@ -45,10 +40,6 @@ const postSelect = {
   renewalsCount: lfgPosts.renewalsCount,
   closedAtMs: lfgPosts.closedAtMs,
   closedByUserId: lfgPosts.closedByUserId,
-  scope: lfgPosts.scope,
-  clanId: lfgPosts.clanId,
-  clanTag: lfgPosts.clanTag,
-  persistentVoiceChannelId: lfgPosts.persistentVoiceChannelId,
 } satisfies Record<keyof LfgPostRow, unknown>;
 
 export function createPostgresLfgStore(database: PostgresDatabaseCapability): LfgStore {
@@ -263,47 +254,6 @@ export function createPostgresLfgStore(database: PostgresDatabaseCapability): Lf
         .execute();
     },
 
-    async readLfgVoiceChannel(guildId, postId) {
-      const row = await drizzleDb
-        .select()
-        .from(lfgVoiceChannels)
-        .where(and(eq(lfgVoiceChannels.guildId, guildId), eq(lfgVoiceChannels.postId, postId)))
-        .limit(1)
-        .then((rows) => rows[0]);
-      return row ? drizzleVoiceChannelToVoiceChannel(row) : null;
-    },
-
-    async readLfgVoiceChannelByChannelId(channelId) {
-      const row = await drizzleDb
-        .select()
-        .from(lfgVoiceChannels)
-        .where(eq(lfgVoiceChannels.channelId, channelId))
-        .limit(1)
-        .then((rows) => rows[0]);
-      return row ? drizzleVoiceChannelToVoiceChannel(row) : null;
-    },
-
-    async upsertLfgVoiceChannel(channel) {
-      await drizzleDb
-        .insert(lfgVoiceChannels)
-        .values(channel)
-        .onConflictDoUpdate({
-          target: [lfgVoiceChannels.guildId, lfgVoiceChannels.postId],
-          set: {
-            channelId: channel.channelId,
-            updatedAtMs: channel.updatedAtMs,
-          },
-        })
-        .execute();
-    },
-
-    async deleteLfgVoiceChannel(guildId, postId) {
-      await drizzleDb
-        .delete(lfgVoiceChannels)
-        .where(and(eq(lfgVoiceChannels.guildId, guildId), eq(lfgVoiceChannels.postId, postId)))
-        .execute();
-    },
-
     async listDueLfgPostExpiries(nowMs, limit, excludedGuildIds = []) {
       const rows = await drizzleDb
         .select(postSelect)
@@ -365,7 +315,6 @@ function drizzleConfigToConfig(row: typeof lfgConfigs.$inferSelect): LfgConfig {
     counterDisplayFormat: row.counterDisplayFormat ?? "LFG ({count})",
     approvalFlowEnabled: row.approvalFlowEnabled === 1,
     approvalAuditChannelId: row.approvalAuditChannelId,
-    approvalVoiceCategoryId: row.approvalVoiceCategoryId,
     expiryAction: row.expiryAction as LfgConfig["expiryAction"],
     expiryDurationHours: row.expiryDurationHours,
     serverOptions: JSON.parse(row.serverOptionsJson) as LfgConfig["serverOptions"],
@@ -385,7 +334,6 @@ function configToDrizzleConfig(config: LfgConfig): typeof lfgConfigs.$inferInser
     counterDisplayFormat: config.counterDisplayFormat,
     approvalFlowEnabled: config.approvalFlowEnabled ? 1 : 0,
     approvalAuditChannelId: config.approvalAuditChannelId,
-    approvalVoiceCategoryId: config.approvalVoiceCategoryId,
     expiryAction: config.expiryAction,
     expiryDurationHours: config.expiryDurationHours,
     serverOptionsJson: JSON.stringify(config.serverOptions),
@@ -404,12 +352,6 @@ function drizzleApplicationToApplication(row: typeof lfgApplications.$inferSelec
     ...row,
     status: row.status as LfgApplication["status"],
   };
-}
-
-function drizzleVoiceChannelToVoiceChannel(
-  row: typeof lfgVoiceChannels.$inferSelect,
-): LfgVoiceChannel {
-  return row;
 }
 
 function postToDrizzlePost(post: LfgPost): LfgPostInsert {
@@ -433,10 +375,6 @@ function postToDrizzlePost(post: LfgPost): LfgPostInsert {
     renewalsCount: post.renewalsCount,
     closedAtMs: post.closedAtMs,
     closedByUserId: post.closedByUserId,
-    scope: post.scope ?? "public",
-    clanId: post.clanId ?? null,
-    clanTag: post.clanTag ?? null,
-    persistentVoiceChannelId: post.persistentVoiceChannelId ?? null,
   };
 }
 
@@ -461,9 +399,5 @@ function drizzlePostToPost(row: LfgPostRow): LfgPost {
     renewalsCount: row.renewalsCount,
     closedAtMs: row.closedAtMs,
     closedByUserId: row.closedByUserId,
-    scope: row.scope as "public" | "clan",
-    clanId: row.clanId,
-    clanTag: row.clanTag,
-    persistentVoiceChannelId: row.persistentVoiceChannelId,
   };
 }

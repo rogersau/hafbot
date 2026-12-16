@@ -22,10 +22,7 @@ import type {
 } from "../runtime/contracts";
 import type { OperationalIncidentReporter } from "../operations/incidents";
 import { isAtLimit, QuantityLimitError } from "../runtime/entitlement-checks";
-import {
-  postManagedMessageAuditEvent,
-  postManagedMessageAuditEventOrThrow,
-} from "./guild-audit-log-service";
+import { postManagedMessageAuditEvent } from "./guild-audit-log-service";
 import { parseManagedMediaPath, type PublicManagedMediaStore } from "../managed-media";
 
 export interface ManagedMessageSaveInput {
@@ -763,7 +760,8 @@ export async function handleManagedMessageCanonicalDelete(
     input.channelId,
     input.messageId,
   );
-  if (result) {
+  if (!result) return false;
+  if (result.changed) {
     await options.operationalIncidents?.observeFailure({
       guildId: input.guildId,
       key: {
@@ -777,41 +775,19 @@ export async function handleManagedMessageCanonicalDelete(
       safeArgs: { managedMessageId: result.message.id },
       remediationCode: "republish_managed_message",
     });
-  }
-  const claim = await options.store.claimCanonicalMessageDeleteAudit(
-    input.guildId,
-    input.channelId,
-    input.messageId,
-  );
-  if (claim.status === "missing") return result !== null;
-  if (claim.status === "busy") {
-    throw new Error("Managed Message deletion audit delivery is already in progress.");
-  }
-  if (claim.status === "delivered") return true;
-
-  try {
-    await postManagedMessageAuditEventOrThrow(
+    // Best-effort direct audit post: the published -> missing transition above
+    // is the single detection point, so no outbox delivery is needed.
+    await postManagedMessageAuditEvent(
       "managed-message.deleted-out-of-band",
       {
-        guildId: claim.event.guildId,
-        channelId: claim.event.channelId,
-        messageId: claim.event.messageId,
-        internalName: claim.event.internalName,
+        guildId: result.message.guildId,
+        channelId: result.message.channelId,
+        messageId: result.message.messageId,
+        internalName: result.message.internalName,
       },
       options.guildAuditLog,
       options.discordBotToken,
-      claim.event.messageId,
     );
-    await options.store.markCanonicalMessageDeleteAuditDelivered(
-      claim.event.eventKey,
-      claim.claimedAtMs,
-    );
-  } catch (error) {
-    await options.store.releaseCanonicalMessageDeleteAuditClaim(
-      claim.event.eventKey,
-      claim.claimedAtMs,
-    );
-    throw error;
   }
   return true;
 }

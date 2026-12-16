@@ -22,7 +22,6 @@ import type {
   MemberVerificationConfig,
   BanCaseConfig,
   BanCaseSource,
-  WhiteLabelBot,
 } from "../../types";
 import type { PlayerCountServer } from "../../types/player-count";
 import type { PlatformLinkConfig, PlatformLinkPlatform } from "../contracts/platform-link-store";
@@ -33,32 +32,20 @@ import type {
   RecommendedNextStep,
 } from "../admin-types";
 import type { RuntimeStores } from "../app-types";
-import type { ClanManagementConfig } from "../../clans";
-import type { FeatureReadiness, SetupRun } from "../../feature-setup";
-import type { SuggestionsConfig } from "../../suggestions";
+import type { FeatureReadiness } from "../../feature-setup";
 import { bindAdminContract } from "../admin-contract-route";
 import { getGuildOverview } from "../../contracts/admin/cross-cutting";
 import { toIncidentView, type OperationalIncident } from "../../operations/incidents";
 import type { CommerceAdminServices } from "./commerce";
-import type { ConfiguredGameServer, ServerLevelConfig } from "../../server-levels/model";
 
 export interface GuildOverviewAdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
-  wardogsCommunity?: import("../app-types").RuntimeAppOptions["wardogsCommunity"];
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../../reputation/service").ReputationService>;
   stores: RuntimeStores;
   commerce?: CommerceAdminServices;
 }
 
 export interface GuildOverviewSummaryInput {
-  communityTools?: Partial<
-    Record<
-      "automation" | "chat-moderation" | "content-feeds" | "reputation" | "wardogs-community",
-      { enabled: boolean; configured: boolean }
-    >
-  >;
+  communityTools?: Partial<Record<"automation", { enabled: boolean; configured: boolean }>>;
   reactionRoles?: import("../../reaction-roles").ReactionRolePanel | null;
   guildId: string;
   tier: GuildEntitlementTier;
@@ -71,17 +58,12 @@ export interface GuildOverviewSummaryInput {
   };
   tickets: TicketPanelConfig[];
   lfg: LfgConfig | null;
-  clans?: ClanManagementConfig | null;
-  suggestions?: SuggestionsConfig | null;
-  clanSetupReadiness?: FeatureReadiness;
   marketplace: MarketplaceConfig | null;
   platformLinks: Partial<Record<PlatformLinkPlatform, PlatformLinkConfig | null>>;
   evidenceVault: EvidenceVaultConfig | null;
   imageRules: ImageRulesConfig | null;
   playerCount: PlayerCountServer[];
-  serverLevels?: { config: ServerLevelConfig | null; servers: ConfiguredGameServer[] };
   webhooks: WebhookProxyConfig[];
-  whiteLabelBot: WhiteLabelBot | null;
   guildAuditLog: GuildAuditLogConfig | null;
   mentionProtection?: MentionProtectionConfig | null;
   managedMessages?: { messages: ManagedMessage[]; drafts: ManagedMessageDraft[] };
@@ -107,9 +89,6 @@ interface GuildOverviewCardDefinition {
 
 const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "automation",
-  "chat-moderation",
-  "content-feeds",
-  "reputation",
   "reaction-roles",
   "reaction-rules",
   "mention-protection",
@@ -118,21 +97,16 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "managed-messages",
   "commerce",
   "lfg",
-  "clans",
-  "suggestions",
   "marketplace",
   "events",
   "evidence-vault",
   "player-link",
-  "server-levels",
   "image-rules",
   "bot-defense",
   "member-verification",
   "player-count",
-  "wardogs-community",
   "webhooks",
   "ban-cases",
-  "white-label-bot",
   "guild-audit-log",
 ];
 
@@ -190,26 +164,20 @@ function configuredNoticeDetail(label: string): string {
 }
 
 const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
-  ...(
-    [
-      ["automation", "Custom Replies and Schedules"],
-      ["chat-moderation", "Chat Moderation"],
-      ["content-feeds", "Content Feeds"],
-      ["reputation", "Reputation"],
-      ["wardogs-community", "WARDOGS community"],
-    ] as const
-  ).map(([id, label]): GuildOverviewCardDefinition => ({
-    id,
-    label,
-    path: `/admin/${id}`,
-    premiumGated: false,
-    summarize: (input) => {
-      const settings = input.communityTools?.[id];
-      return settings?.configured
-        ? { status: "configured", detail: settings.enabled ? "Enabled" : "Paused / draft" }
-        : { status: "not-set-up", detail: null };
-    },
-  })),
+  ...([["automation", "Custom Replies and Schedules"]] as const).map(
+    ([id, label]): GuildOverviewCardDefinition => ({
+      id,
+      label,
+      path: `/admin/${id}`,
+      premiumGated: false,
+      summarize: (input) => {
+        const settings = input.communityTools?.[id];
+        return settings?.configured
+          ? { status: "configured", detail: settings.enabled ? "Enabled" : "Paused / draft" }
+          : { status: "not-set-up", detail: null };
+      },
+    }),
+  ),
   {
     id: "reaction-roles",
     label: "Reaction Roles",
@@ -344,47 +312,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
     },
   },
   {
-    id: "clans",
-    label: "Clan Management",
-    path: "/admin/clans",
-    premiumGated: false,
-    summarize: (input) => {
-      const readiness = input.clanSetupReadiness;
-      if (!readiness || readiness === "not_setup") {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      return {
-        status: "configured",
-        detail: clanReadinessDetail(readiness),
-        readiness,
-      };
-    },
-  },
-  {
-    id: "suggestions",
-    label: "Suggestions",
-    path: "/admin/suggestions",
-    premiumGated: false,
-    summarize: (input) => {
-      const config = input.suggestions;
-      if (!config?.forumChannelId || !config.panelChannelId) {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      if (!config.panelMessageId) {
-        return {
-          status: "configured",
-          detail: "Panel needs publishing",
-          readiness: "needs_attention",
-        };
-      }
-      return {
-        status: "configured",
-        detail: config.enabled ? "Panel published" : "Ready but disabled",
-        readiness: config.enabled ? "enabled" : "ready_disabled",
-      };
-    },
-  },
-  {
     id: "marketplace",
     label: "Marketplace",
     path: "/admin/marketplace",
@@ -465,34 +392,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
         status: "configured",
         detail: hasPublishedLink(input) ? "Link panel published" : "Link panel configured",
         readiness: hasPublishedLink(input) ? "enabled" : "ready_disabled",
-      };
-    },
-  },
-  {
-    id: "server-levels",
-    label: "Server Levels (Beta)",
-    path: "/admin/server-levels",
-    premiumGated: true,
-    summarize: (input) => {
-      const serverLevels = input.serverLevels;
-      if (!serverLevels || (!serverLevels.config && serverLevels.servers.length === 0)) {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      const steamLinkConfigured = Boolean(input.platformLinks.steam);
-      const allVerified =
-        Boolean(serverLevels?.servers.length) &&
-        serverLevels!.servers.every((server) => server.webhookVerifiedAtMs !== null);
-      if (!steamLinkConfigured || !serverLevels?.servers.length || !allVerified) {
-        return {
-          status: "configured",
-          detail: "Setup needs attention",
-          readiness: "needs_attention",
-        };
-      }
-      return {
-        status: "configured",
-        detail: pluralize(serverLevels.servers.length, "server", "servers"),
-        readiness: serverLevels.config?.enabled ? "enabled" : "ready_disabled",
       };
     },
   },
@@ -647,21 +546,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
     },
   },
   {
-    id: "white-label-bot",
-    label: "White-Label Bot",
-    path: "",
-    premiumGated: false,
-    summarize: (input) => {
-      if (!input.whiteLabelBot) {
-        return { status: "not-set-up", detail: "No White-Label Bot" };
-      }
-      return {
-        status: "configured",
-        detail: formatWhiteLabelBotStatus(input.whiteLabelBot.status),
-      };
-    },
-  },
-  {
     id: "guild-audit-log",
     label: "Guild Audit Log",
     path: "/admin/audit-log",
@@ -679,21 +563,6 @@ export const GUILD_OVERVIEW_DEPLOYED_FEATURES = GUILD_OVERVIEW_CARD_DEFINITIONS.
   (definition) => definition.path,
 ).map(({ id, label, path }) => ({ id, label, path }));
 
-function formatWhiteLabelBotStatus(status: WhiteLabelBot["status"]): string {
-  switch (status) {
-    case "pending_install":
-      return "Pending install";
-    case "active":
-      return "Active";
-    case "suspended":
-      return "Suspended";
-    case "decommissioning":
-      return "Decommissioning";
-    case "decommissioned":
-      return "Decommissioned";
-  }
-}
-
 const CARD_DEFINITION_BY_ID = new Map(GUILD_OVERVIEW_CARD_DEFINITIONS.map((def) => [def.id, def]));
 
 const RECOMMENDED_NEXT_STEP_DESCRIPTIONS: Record<string, string> = {
@@ -703,22 +572,18 @@ const RECOMMENDED_NEXT_STEP_DESCRIPTIONS: Record<string, string> = {
   tickets: "Publish a support panel so members can reach the right staff team.",
   "timed-roles": "Assign roles automatically for a fixed duration when members join or on demand.",
   lfg: "Set up a noticeboard channel so members can post looking-for-group requests.",
-  clans: "Create the HAF-managed Clan category and configure the request review workflow.",
-  suggestions: "Publish a structured community Suggestions Panel and Forum workflow.",
   marketplace: "Set up a marketplace noticeboard so members can post and browse listings.",
   "managed-messages": "Draft and publish reusable Discord announcements.",
   events: "Create a scheduled community event with Discord-native signups.",
   commerce: "Connect an approved Stripe seller and publish a paid Discord role offering.",
   "evidence-vault": "Configure an audit channel for evidence vault submissions.",
   "player-link": "Set up a platform link panel so members can link their gaming accounts.",
-  "server-levels": "Award Server XP from verified DayZ attendance.",
   "image-rules": "Enable automated image classification for off-topic moderation.",
   "player-count": "Track and display live player counts from your game servers.",
   "bot-defense": "Enable the Honeypot Detector and staff review workflow.",
   "member-verification": "Welcome new members with a Verify button and Verified Role.",
   "ban-cases": "Connect ban feeds to staff-worked Ban Case threads.",
   webhooks: "Set up webhook proxies to forward messages to external services.",
-  "white-label-bot": "Configure a white-label Discord bot for this guild.",
   "guild-audit-log": "Configure a channel to receive the guild audit log.",
 };
 
@@ -732,14 +597,11 @@ const RECOMMENDED_NEXT_STEP_PRIORITY = [
   "evidence-vault",
   "timed-roles",
   "lfg",
-  "clans",
-  "suggestions",
   "marketplace",
   "managed-messages",
   "commerce",
   "events",
   "player-link",
-  "server-levels",
   "player-count",
   "webhooks",
   "ban-cases",
@@ -870,19 +732,13 @@ export function createGuildOverviewAdminRoutes(
           manualAssignmentTimedRoleConfig,
           ticketPanels,
           lfgConfig,
-          clansConfig,
-          suggestionsConfig,
           marketplaceConfig,
           steamLinkConfig,
           xboxLinkConfig,
-          playstationLinkConfig,
           evidenceVaultConfig,
           imageRulesConfig,
           playerCountServers,
-          serverLevelConfig,
-          serverLevelServers,
           webhookProxyConfigs,
-          whiteLabelBot,
           guildAuditLogConfig,
           mentionProtectionConfig,
           managedMessages,
@@ -904,19 +760,13 @@ export function createGuildOverviewAdminRoutes(
             .then((roles) => ({ guildId, roles })),
           options.stores.tickets.listTicketPanelConfigs(guildId),
           options.stores.lfg.readLfgConfig(guildId),
-          options.stores.clans?.readConfig(guildId) ?? Promise.resolve(null),
-          options.stores.suggestions?.readConfig(guildId) ?? Promise.resolve(null),
           options.stores.marketplace.readMarketplaceConfig(guildId),
           options.stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
           options.stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
-          options.stores.platformLink.readPlatformLinkConfig(guildId, "playstation"),
           options.stores.evidenceVault.readConfig(guildId),
           options.stores.imageRules.readConfig(guildId),
           options.stores.playerCount.listPlayerCountServers(guildId),
-          options.stores.serverLevels?.readConfig(guildId) ?? Promise.resolve(null),
-          options.stores.serverLevels?.listConfiguredGameServers(guildId) ?? Promise.resolve([]),
           options.stores.webhookProxy.listWebhookProxyConfigs(guildId),
-          options.stores.whiteLabelBots.readWhiteLabelBot(guildId),
           options.stores.guildAuditLog.readConfig(guildId),
           options.stores.mentionProtection.readConfig(guildId),
           options.stores.managedMessages?.listByGuild(guildId) ?? Promise.resolve([]),
@@ -927,13 +777,6 @@ export function createGuildOverviewAdminRoutes(
           options.stores.banCases?.readConfig(guildId) ?? Promise.resolve(null),
           options.stores.banCases?.listBanCaseSources(guildId) ?? Promise.resolve([]),
         ]);
-
-        const [activeClanSetupRun, latestClanSetupRun] = options.stores.featureSetup
-          ? await Promise.all([
-              options.stores.featureSetup.readActiveRun(guildId, "clan_management"),
-              options.stores.featureSetup.readLatestRun(guildId, "clan_management"),
-            ])
-          : [null, null];
 
         const openIncidents = options.stores.operationalIncidents
           ? await options.stores.operationalIncidents.listByGuild({
@@ -950,39 +793,11 @@ export function createGuildOverviewAdminRoutes(
 
         const communityTools: NonNullable<GuildOverviewSummaryInput["communityTools"]> = {};
         if (options.communityTools) {
-          const [automation, moderation, feeds] = await Promise.all([
-            options.communityTools.read(guildId, "automation"),
-            options.communityTools.read(guildId, "moderation"),
-            options.communityTools.read(guildId, "feeds"),
-          ]);
+          const automation = await options.communityTools.read(guildId, "automation");
           communityTools.automation = {
             enabled: automation.config.enabled,
             configured: automation.revision > 0,
           };
-          if ("schedules" in automation.config) {
-            communityTools["wardogs-community"] = {
-              enabled: Boolean(options.wardogsCommunity),
-              configured: Boolean(
-                automation.config.wardogsGoldChannelId ||
-                automation.config.wardogsGoldVoiceChannelId ||
-                automation.config.wardogsLinkPanel,
-              ),
-            };
-          }
-          communityTools["chat-moderation"] = {
-            enabled: moderation.config.enabled,
-            configured: moderation.revision > 0,
-          };
-          communityTools["content-feeds"] = {
-            enabled: feeds.config.enabled,
-            configured: feeds.revision > 0,
-          };
-        }
-        if (options.reputationServiceForGuild) {
-          const config = await (
-            await options.reputationServiceForGuild(guildId)
-          ).getConfig(guildId);
-          communityTools.reputation = { enabled: config.enabled, configured: config.revision > 0 };
         }
         const cards = buildGuildOverviewCards({
           communityTools,
@@ -998,25 +813,15 @@ export function createGuildOverviewAdminRoutes(
           },
           tickets: ticketPanels,
           lfg: lfgConfig,
-          clans: clansConfig,
-          suggestions: suggestionsConfig,
-          clanSetupReadiness: resolveClanSetupReadiness(
-            clansConfig,
-            activeClanSetupRun,
-            latestClanSetupRun,
-          ),
           marketplace: marketplaceConfig,
           platformLinks: {
             steam: steamLinkConfig,
             xbox: xboxLinkConfig,
-            playstation: playstationLinkConfig,
           },
           evidenceVault: evidenceVaultConfig,
           imageRules: imageRulesConfig,
           playerCount: playerCountServers,
-          serverLevels: { config: serverLevelConfig, servers: serverLevelServers },
           webhooks: webhookProxyConfigs,
-          whiteLabelBot,
           guildAuditLog: guildAuditLogConfig,
           mentionProtection: mentionProtectionConfig,
           managedMessages: { messages: managedMessages, drafts: managedMessageDrafts },
@@ -1044,37 +849,4 @@ export function createGuildOverviewAdminRoutes(
       },
     }),
   ];
-}
-
-export function resolveClanSetupReadiness(
-  config: ClanManagementConfig | null,
-  activeRun: SetupRun | null,
-  latestRun: SetupRun | null,
-): FeatureReadiness {
-  if (activeRun) return "setup_incomplete";
-  const ready = Boolean(
-    config?.categoryId &&
-    config.requestPanelChannelId &&
-    config.requestReviewCategoryId &&
-    config.reviewerRoleIds.length > 0,
-  );
-  if (ready) return config?.enabled ? "enabled" : "ready_disabled";
-  return latestRun?.status === "completed" ? "needs_attention" : "not_setup";
-}
-
-function clanReadinessDetail(readiness: FeatureReadiness): string {
-  switch (readiness) {
-    case "setup_incomplete":
-      return "Setup incomplete";
-    case "ready_disabled":
-      return "Ready but disabled";
-    case "enabled":
-      return "Enabled";
-    case "needs_attention":
-      return "Setup needs attention";
-    case "dormant":
-      return "Dormant";
-    default:
-      return "Not set up";
-  }
 }

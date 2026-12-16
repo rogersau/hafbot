@@ -422,7 +422,7 @@ for (const [key, query] of [
   ["guildId", "guildId=private-B&guildId=private-A"],
   ["guildId", "guildId=private-A&guildId=private-A"],
   ["guildId", "guildId=private-A&%67uildId=private-B"],
-  ["workspaceId", "workspaceId=private-A&workspaceId=private-B"],
+  ["traceId", "traceId=private-A&traceId=private-B"],
   ["feature", "feature=private-A&feature=private-B"],
   ["refresh", "refresh=private-A&refresh=private-B"],
   ["unknown", "unknown=private-A&unknown=private-B"],
@@ -450,13 +450,13 @@ for (const [key, query] of [
 test("plan001: parseAdminQuery accepts single scalar values including inherited property names", () => {
   const result = parseAdminQuery(
     new URL(
-      "https://example.com/x?guildId=guild-1&workspaceId=ws-1&feature=blocklist&refresh=1&constructor=value",
+      "https://example.com/x?guildId=guild-1&traceId=ws-1&feature=blocklist&refresh=1&constructor=value",
     ),
-    z.object({ guildId: z.string(), workspaceId: z.string(), feature: z.string() }),
+    z.object({ guildId: z.string(), traceId: z.string(), feature: z.string() }),
   );
   assert.deepEqual(result, {
     ok: true,
-    value: { guildId: "guild-1", workspaceId: "ws-1", feature: "blocklist" },
+    value: { guildId: "guild-1", traceId: "ws-1", feature: "blocklist" },
   });
 });
 

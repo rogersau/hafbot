@@ -13,6 +13,6 @@ export const Route = createFileRoute("/admin/_dashboard/$guildId/troubleshooting
     useInvalidation: false,
     initialData: (loaderData) => loaderData ?? null,
     key: (context, loaderData) =>
-      `${context.selectedWorkspaceId}:${context.pathGuildId || "no-guild"}:${loaderData?.loadedAt ?? 0}`,
+      `${context.pathGuildId || "no-guild"}:${loaderData?.loadedAt ?? 0}`,
   }),
 );

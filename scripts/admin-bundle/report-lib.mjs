@@ -6,7 +6,7 @@ export function compressedSizes(source) {
     rawBytes: bytes.length,
     gzipBytes: gzipSync(bytes, { level: 9, mtime: 0 }).length,
     brotliBytes: brotliCompressSync(bytes, {
-      params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+      params: { [constants.BROTLI_PARAM_QUALITY]: 4 },
     }).length,
   };
 }

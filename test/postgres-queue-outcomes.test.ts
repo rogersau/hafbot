@@ -10,7 +10,7 @@ import {
   createPostgresJobWorker,
   type PostgresJobHandler,
 } from "../src/runtime/postgres/postgres-job-worker";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { deliverBillingSync } from "../src/runtime/billing/postgres-runtime";
 import type { BillingSyncQueueMessage } from "../src/runtime/billing/webhook";
 
@@ -397,8 +397,7 @@ function createTestDatabase(url: string): PostgresDatabaseCapability {
 }
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 async function waitFor(

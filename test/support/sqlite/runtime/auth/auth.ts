@@ -6,15 +6,8 @@ import {
 export * from "../../../../../src/runtime/auth/discord-auth";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { organization } from "better-auth/plugins";
 import * as schema from "../../db/auth-schema";
 import { createD1DrizzleDatabase } from "../drizzle-db";
-import {
-  adminRole,
-  ownerRole,
-  viewerRole,
-  workspaceAccessControl,
-} from "../../../../../src/runtime/auth/permissions";
 import { getCustomerAuthCookieSettings } from "../../../../../src/contracts/auth-session-cookie";
 
 export interface CustomerAuthConfig {
@@ -55,15 +48,5 @@ export function createCustomerAuth(config: CustomerAuthConfig) {
     socialProviders: {
       discord: createDiscordSocialProviderConfig(config),
     },
-    plugins: [
-      organization({
-        ac: workspaceAccessControl,
-        roles: {
-          owner: ownerRole,
-          admin: adminRole,
-          member: viewerRole,
-        },
-      }),
-    ],
   });
 }

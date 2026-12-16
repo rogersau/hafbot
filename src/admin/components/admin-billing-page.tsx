@@ -221,7 +221,6 @@ function BillingPlan({
     try {
       void reportDashboardMilestone({
         guildId: typeof search.guildId === "string" ? search.guildId : "",
-        workspaceId: typeof search.workspaceId === "string" ? search.workspaceId : undefined,
         action: "upgrade_started",
       }).catch(() => undefined);
       const result = await billingClient.checkout({ priceId, intentId: crypto.randomUUID() });

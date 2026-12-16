@@ -8,24 +8,19 @@ components retain their own copyright notices and licenses.
 | `sentry-to-github-issues` derivative | [MIT, copyright caezium](LICENSES/sentry-to-github-issues-MIT.txt)                               | Sentry issue-monitor tooling                              |
 | Oxanium font                         | [SIL Open Font License 1.1, copyright the Oxanium Project Authors](LICENSES/Oxanium-OFL-1.1.txt) | Dashboard font supplied by `@fontsource-variable/oxanium` |
 
-## Data attribution
-
-The Gold Exchange price feed uses the public WARDOGS Server List API. Its
-[API terms](https://wardogserverlist.com/terms) require visible attribution for the collected
-statistics. The dashboard links to WARDOGS Server List and the Discord price chart credits the
-source under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
 JavaScript packages carry their notices in their installed package directories. Inspect the locked
-dependency trees separately: the root manifest includes frontend and development tooling, while
-`packages/node-runtime` defines the smaller production container dependency tree.
-
-The production Gold Exchange chart renderer includes `@resvg/resvg-js` 2.6.2 under MPL-2.0.
-Its [source and license](https://github.com/thx/resvg-js/tree/v2.6.2) are available upstream.
+dependency trees separately: the root manifest includes frontend and development tooling, while the
+production container tree is generated from the root manifest and root lockfile by
+`scripts/container-runtime-manifest.mjs` (Node runtime externals only, at the versions the root
+lockfile resolved). There is no second lockfile, so the container cannot drift from the tested tree.
 
 ```sh
 pnpm licenses list --prod --json
-pnpm --dir packages/node-runtime install --prod --frozen-lockfile --ignore-scripts
-pnpm --dir packages/node-runtime licenses list --prod --json
+mkdir -p /tmp/haf-runtime
+cp package.json pnpm-lock.yaml pnpm-workspace.yaml scripts/container-runtime-manifest.mjs /tmp/haf-runtime/
+node /tmp/haf-runtime/container-runtime-manifest.mjs /tmp/haf-runtime/package.json
+pnpm --dir /tmp/haf-runtime install --prod --prefer-frozen-lockfile --ignore-scripts
+pnpm --dir /tmp/haf-runtime licenses list --prod --json
 ```
 
 Review the output before publishing it: package paths can contain the operator's local username

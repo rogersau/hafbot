@@ -48,7 +48,6 @@ const choiceSchema = z.discriminatedUnion("action", [
 ]);
 const bodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().min(1).optional(),
   surfaceKey: z.string().min(1).max(64),
   dependencyKey: z.string().min(1).max(64),
   choice: choiceSchema,
@@ -73,7 +72,6 @@ export function createFeatureResourceSetupAdminRoutes(options: {
         return {
           mode: "write",
           guildId: input.guildId,
-          workspaceId: input.workspaceId,
           ...(input.surfaceKey === "guild_access"
             ? { guildCapability: "manage-delegation" as const }
             : {}),
@@ -108,7 +106,6 @@ export function createFeatureResourceSetupAdminRoutes(options: {
         return {
           mode: "write",
           guildId: input.guildId,
-          workspaceId: input.workspaceId,
           ...(input.surfaceKey === "guild_access"
             ? { guildCapability: "manage-delegation" as const }
             : {}),

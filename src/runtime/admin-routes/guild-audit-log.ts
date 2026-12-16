@@ -58,7 +58,6 @@ export function createGuildAuditLogAdminRoutes(
       path: "/admin/api/guild-audit-log",
       query: z.object({
         guildId: z.string().min(1).optional(),
-        workspaceId: z.string().min(1).optional(),
       }),
       access: guildScopedAccess("read"),
       handler: async ({ query }) => {
@@ -72,7 +71,6 @@ export function createGuildAuditLogAdminRoutes(
       path: "/admin/api/guild-audit-log/capabilities",
       query: z.object({
         guildId: z.string().min(1).optional(),
-        workspaceId: z.string().min(1).optional(),
       }),
       access: guildScopedAccess("write"),
       handler: async () => Response.json({ canWrite: true }),

@@ -9,37 +9,19 @@ import {
 } from "../admin-route-guards";
 import type { ServiceFactory } from "../service-factory";
 import { EventConfigError } from "../../services/events-service";
-import { EventRecurrenceError } from "../../services/event-recurrence-service";
-import { summarizeEventTeamOperations } from "../../services/event-team-metrics";
 import type { CreateEventInput, EventTeamReadiness } from "../../services/events-service";
-import {
-  EventTeamBulkError,
-  EventTeamBulkService,
-  EventTeamBulkStalePreviewError,
-} from "../../services/event-team-bulk-service";
-import type {
-  EventRecord,
-  EventSignup,
-  EventTeam,
-  EventTeamMembership,
-  EventTeamProposal,
-} from "../../types";
+import type { EventRecord, EventSignup, EventTeam, EventTeamMembership } from "../../types";
 import {
   addEventSignup,
   adminErrorEnvelopeSchema,
   archiveEvent,
   assignEventTeamMember,
   cancelEvent,
-  commitEventTeamBulkFormation,
   createEvent,
   createEventTeam,
-  createEventTemplate,
   exportEventRoster,
   getEvents,
-  startEventRecurrence,
-  stopEventRecurrence,
   publishEvent,
-  previewEventTeamBulkFormation,
   overrideEventTeam,
   removeEventSignup,
   updateEvent,
@@ -70,38 +52,14 @@ export function createEventsAdminRoutes(
       access: guildScopedAccess("read"),
       handler: async ({ query }) => {
         const guildId = requireGuildQueryId(query);
-        const [templates, events] = await Promise.all([
-          options.stores.events.listTemplates(guildId),
-          options.stores.events.listEvents(guildId),
-        ]);
+        const events = await options.stores.events.listEvents(guildId);
         const eventsWithSignups = await Promise.all(
           events.map(async (event) => {
-            const [signups, teams, memberships, proposals, audit, snapshots, deliveries] =
-              await Promise.all([
-                options.stores.events.listSignups(guildId, event.id),
-                options.stores.events.listEventTeams(guildId, event.id),
-                options.stores.events.listActiveEventTeamMemberships(guildId, event.id),
-                event.participationMode === "team"
-                  ? service.listEventTeamProposals({ guildId, eventId: event.id })
-                  : Promise.resolve([]),
-                event.participationMode === "team"
-                  ? options.stores.events.listEventTeamAudit({
-                      guildId,
-                      eventId: event.id,
-                      limit: 200,
-                    })
-                  : Promise.resolve([]),
-                event.participationMode === "team"
-                  ? options.stores.events.listEventTeamRosterSnapshots(guildId, event.id)
-                  : Promise.resolve([]),
-                event.participationMode === "team"
-                  ? options.stores.events.listEventTeamDeliveries({
-                      guildId,
-                      eventId: event.id,
-                      limit: 200,
-                    })
-                  : Promise.resolve([]),
-              ]);
+            const [signups, teams, memberships] = await Promise.all([
+              options.stores.events.listSignups(guildId, event.id),
+              options.stores.events.listEventTeams(guildId, event.id),
+              options.stores.events.listActiveEventTeamMemberships(guildId, event.id),
+            ]);
             const readiness =
               event.participationMode === "team"
                 ? await Promise.all(
@@ -119,105 +77,20 @@ export function createEventsAdminRoutes(
               signups,
               teams,
               memberships,
-              proposals,
-              audit,
-              snapshots,
-              deliveries,
               integrityWarnings: deriveEventTeamIntegrityWarnings({
                 event,
                 signups,
                 teams,
                 memberships,
-                proposals,
               }),
-              expiredProposalCount: proposals.filter((proposal) => proposal.status === "expired")
-                .length,
               readiness,
             };
           }),
         );
-        const summary = summarizeEventTeamOperations(eventsWithSignups);
-        console.info({ event: "haf.metric", metric: "event_team_readiness", guildId, ...summary });
         return Response.json({
           guildId,
-          templates,
           events: eventsWithSignups,
-          recurrences: await service.listRecurrences(guildId),
         });
-      },
-    }),
-    defineRoute({
-      ...startEventRecurrence,
-      method: "POST",
-      path: "/admin/api/events/recurrences",
-      feature: "events",
-      paidOnly: "premium-only-features",
-      body: startEventRecurrence.body,
-      success: startEventRecurrence.success.schema,
-      errors: adminErrorEnvelopeSchema,
-      access: bodyGuildScopedAccess("write"),
-      handler: async ({ body, request }) => {
-        try {
-          return Response.json({
-            series: await service.startRecurrence({
-              ...body,
-              actorUserId: await readActorUserId(options, request),
-            }),
-          });
-        } catch (error) {
-          return eventErrorResponse(error);
-        }
-      },
-    }),
-    defineRoute({
-      ...stopEventRecurrence,
-      method: "POST",
-      path: "/admin/api/events/recurrences/stop",
-      feature: "events",
-      paidOnly: "premium-only-features",
-      body: stopEventRecurrence.body,
-      success: stopEventRecurrence.success.schema,
-      errors: adminErrorEnvelopeSchema,
-      access: bodyGuildScopedAccess("write"),
-      handler: async ({ body }) => {
-        try {
-          return Response.json({
-            series: await service.stopRecurrence(body.guildId, body.seriesId),
-          });
-        } catch (error) {
-          return eventErrorResponse(error);
-        }
-      },
-    }),
-    defineRoute({
-      ...createEventTemplate,
-      method: "POST",
-      path: "/admin/api/events/templates",
-      feature: "events",
-      paidOnly: "premium-only-features",
-      body: createEventTemplate.body,
-      success: createEventTemplate.success.schema,
-      errors: adminErrorEnvelopeSchema,
-      access: bodyGuildScopedAccess("write"),
-      handler: async ({ body }) => {
-        try {
-          const template = await service.createTemplate({
-            guildId: body.guildId,
-            id: createTemplateId(),
-            name: body.name,
-            description: body.description ?? "",
-            signupMode: body.signupMode ?? "single_choice",
-            participationMode: body.participationMode ?? "individual",
-            requiredTeamSize: body.requiredTeamSize ?? null,
-            threadEnabled: body.threadEnabled ?? false,
-            waitlistedMembersJoinThread: body.waitlistedMembersJoinThread ?? false,
-            groups: normalizeGroups(body.groups),
-            reminders: normalizeReminders(body.reminders ?? []),
-          });
-          return Response.json({ template });
-        } catch (error) {
-          return eventErrorResponse(error);
-        }
       },
     }),
     defineRoute({
@@ -468,62 +341,6 @@ export function createEventsAdminRoutes(
       },
     }),
     defineRoute({
-      ...previewEventTeamBulkFormation,
-      method: "POST",
-      path: "/admin/api/events/teams/bulk-preview",
-      feature: "events",
-      paidOnly: "premium-only-features",
-      body: previewEventTeamBulkFormation.body,
-      success: previewEventTeamBulkFormation.success.schema,
-      errors: adminErrorEnvelopeSchema,
-      access: bodyGuildScopedAccess("write"),
-      handler: async ({ body }) => {
-        try {
-          const preview = await resolveEventTeamBulkService(options).preview({
-            guildId: body.guildId,
-            eventId: body.eventId,
-            groupId: body.groupId,
-            strategy: body.strategy,
-            seed: body.seed,
-            fillPartialTeams: body.fillPartialTeams,
-            includeIncomplete: body.includeIncomplete,
-            namePrefix: body.namePrefix,
-          });
-          return Response.json({ preview });
-        } catch (error) {
-          return eventErrorResponse(error);
-        }
-      },
-    }),
-    defineRoute({
-      ...commitEventTeamBulkFormation,
-      method: "POST",
-      path: "/admin/api/events/teams/bulk-commit",
-      feature: "events",
-      paidOnly: "premium-only-features",
-      body: commitEventTeamBulkFormation.body,
-      success: commitEventTeamBulkFormation.success.schema,
-      errors: adminErrorEnvelopeSchema,
-      access: bodyGuildScopedAccess("write"),
-      handler: async ({ body, request }) => {
-        try {
-          if (body.preview.guildId !== body.guildId || body.preview.eventId !== body.eventId) {
-            throw new EventTeamBulkError(
-              "event_mismatch",
-              "Bulk preview scope does not match this Event.",
-            );
-          }
-          await resolveEventTeamBulkService(options).commit(
-            body.preview,
-            await readActorUserId(options, request),
-          );
-          return Response.json({ committed: true as const });
-        } catch (error) {
-          return eventErrorResponse(error);
-        }
-      },
-    }),
-    defineRoute({
       ...exportEventRoster,
       method: "GET",
       path: "/admin/api/events/roster-export",
@@ -566,26 +383,15 @@ export function createEventsAdminRoutes(
 }
 
 function eventErrorResponse(error: unknown): Response {
-  if (error instanceof EventTeamBulkStalePreviewError) {
-    return Response.json({ error: error.message }, { status: 409 });
-  }
-  if (error instanceof EventTeamBulkError) {
-    return Response.json({ error: error.message }, { status: 400 });
-  }
-  if (error instanceof EventConfigError || error instanceof EventRecurrenceError) {
+  if (error instanceof EventConfigError) {
     return Response.json({ error: error.message }, { status: 400 });
   }
   throw error;
 }
 
-function resolveEventTeamBulkService(options: EventsAdminRoutesOptions): EventTeamBulkService {
-  return new EventTeamBulkService(options.stores.events);
-}
-
 function toCreateEventInput(body: any): CreateEventInput {
   return {
     guildId: body.guildId,
-    templateId: body.templateId ?? null,
     title: body.title,
     description: body.description ?? "",
     channelId: body.channelId,
@@ -624,10 +430,6 @@ function normalizeReminders(reminders: any[]) {
     message: reminder.message ?? "",
     sentAtMs: reminder.sentAtMs ?? null,
   }));
-}
-
-function createTemplateId() {
-  return `event-template-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function buildEventRosterCsv(input: {
@@ -698,7 +500,6 @@ function deriveEventTeamIntegrityWarnings(input: {
   signups: EventSignup[];
   teams: EventTeam[];
   memberships: EventTeamMembership[];
-  proposals: EventTeamProposal[];
 }): string[] {
   if (input.event.participationMode !== "team") return [];
   const warnings = new Set<string>();
@@ -725,13 +526,6 @@ function deriveEventTeamIntegrityWarnings(input: {
     if (!signup || signup.groupId !== team.groupId || membership.groupId !== team.groupId) {
       warnings.add("An Event Team membership has an incompatible Signup Group.");
     }
-  }
-  if (
-    input.proposals.some(
-      (proposal) => proposal.status === "pending" && !activeTeams.has(proposal.teamId),
-    )
-  ) {
-    warnings.add("A pending proposal references a missing or disbanded Event Team.");
   }
   return [...warnings];
 }

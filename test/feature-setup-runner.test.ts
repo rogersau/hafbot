@@ -239,9 +239,9 @@ test("FeatureSetupRunner reports configured Discord resource drift and recovers"
 
 function createChoices(): Record<string, SetupResourceChoice> {
   return {
-    managed_category: { action: "create", name: "HAF Clans" },
-    review_category: { action: "create", name: "Clan Reviews" },
-    reviewer_role: { action: "create", name: "Clan Reviewer" },
+    managed_category: { action: "create", name: "HAF Teams" },
+    review_category: { action: "create", name: "Team Reviews" },
+    reviewer_role: { action: "create", name: "Team Reviewer" },
   };
 }
 
@@ -259,7 +259,7 @@ function definitionFixture(options: {
   };
   return {
     guildId: "guild-1",
-    featureKey: "clan_management",
+    featureKey: "community_teams",
     version: 1,
     preflight: async () => {},
     dependencies: Object.keys(configured).map((key) => ({

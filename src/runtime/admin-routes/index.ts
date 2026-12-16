@@ -1,5 +1,4 @@
 import type { Cache } from "../discord-json-cache";
-import { createWardogsCommunityAdminRoutes } from "./wardogs-community";
 import type { Route } from "../admin-route-registry";
 import type { AdminAccess } from "../admin-access";
 import type { RuntimeStores } from "../app-types";
@@ -19,7 +18,6 @@ import type { TimedRoleService } from "../../services/timed-role-service";
 import type { AiTranscriptSummarizerEnv } from "../../services/tickets/ai-transcript-summarizer-env";
 import type { WebhookCredentialService } from "../../security/webhook-credentials/store";
 import type { WebhookIngressGuardNamespace } from "../contracts/webhook-ingress-guard";
-import type { AdminWorkspaceGuildsResponse, AdminWorkspaceListResponse } from "../admin-types";
 import { createPermissionsAdminRoutes } from "./permissions";
 import { createGuildFeaturesAdminRoutes } from "./guild-features";
 import { createSocialAdminRoutes } from "./social";
@@ -32,26 +30,17 @@ import { createGuildOverviewAdminRoutes } from "./guild-overview";
 import { createGuildAuditLogAdminRoutes } from "./guild-audit-log";
 import { createBanCasesAdminRoutes } from "./ban-cases";
 import { createManagedMessageAdminRoutes } from "./managed-messages";
-import { createMessageTemplateAdminRoutes } from "./message-templates";
-import { createClanAdminRoutes } from "./clans";
 import { createFeatureResourceSetupAdminRoutes } from "./feature-resource-setup";
-import { createSuggestionsAdminRoutes } from "./suggestions";
 import { createOperationalIncidentAdminRoutes } from "./operations-incidents";
 import { createConfigurationRevisionAdminRoutes } from "./configuration-revisions";
-import { createAdminFeedbackRoute } from "./feedback";
 import { createChannelPermissionCopyAdminRoutes } from "./channel-permission-copy";
 import { createCommerceAdminRoutes, type CommerceAdminServices } from "./commerce";
 export type { CommerceAdminServices } from "./commerce";
 import type { reportOperationalEvent } from "../../observability/operational-reporter";
-import type { AdminFeedbackRecord } from "../contracts/admin-feedback-store";
 import type { TicketTranscriptCapabilityAccess } from "../contracts";
 import type { ProductAnalyticsReporter } from "../../product-analytics";
-import type { ServerLevelCredentialService } from "../../server-levels/credentials";
-import { createServerLevelsAdminRoutes } from "./server-levels";
 import { createReactionRolesAdminRoutes } from "./reaction-roles";
 import { createCommunityToolsAdminRoutes } from "./community-tools";
-import { createBanAppealAdminRoutes } from "../../moderation-appeals/routes";
-import { createReputationAdminRoutes } from "./reputation";
 import type { ComponentIdSigner } from "../../security/component-id-signer";
 
 export interface AdminRouteServices {
@@ -61,24 +50,8 @@ export interface AdminRouteServices {
   timedRoleService: TimedRoleService;
 }
 
-export interface WorkspaceAdminApi {
-  listWorkspaces(request: Request): Promise<AdminWorkspaceListResponse>;
-  listWorkspaceGuilds(
-    request: Request,
-    workspaceId: string,
-  ): Promise<AdminWorkspaceGuildsResponse | Response>;
-  linkGuild(request: Request, body: { workspaceId: string; guildId: string }): Promise<Response>;
-  unlinkGuild(request: Request, body: { workspaceId: string; guildId: string }): Promise<Response>;
-}
-
 export interface AdminRoutesOptions {
-  banAppealServiceForGuild?: import("../../moderation-appeals/routes").BanAppealServiceFactory;
   communityTools?: import("../../community-tools/service").CommunityToolsService;
-  wardogsCommunity?: import("../app-types").RuntimeAppOptions["wardogsCommunity"];
-  reputationServiceForGuild?: (
-    guildId: string,
-  ) => Promise<import("../../reputation/service").ReputationService>;
-  resolveGuildBotIdentity?: import("../app-types").RuntimeAppOptions["resolveGuildBotIdentity"];
   stores: RuntimeStores;
   adminAccess: AdminAccess;
   discordBotToken: string;
@@ -98,17 +71,14 @@ export interface AdminRoutesOptions {
   services: ServiceFactory;
   guildResources?: GuildResourceValidator;
   adminRouteServices?: AdminRouteServices;
-  workspaceApi?: WorkspaceAdminApi;
   guildDiscoveryService?: GuildDiscoveryService;
   aiTranscriptSummarizerEnv?: AiTranscriptSummarizerEnv;
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
   configurationRevisionSigningSecret?: string;
-  opsFeedbackChannelId?: string;
   workerVersion?: string;
   environment?: string;
   reportOperationalEvent?: typeof reportOperationalEvent;
-  notifyAdminFeedback?: (record: AdminFeedbackRecord) => Promise<void>;
   waitUntil?: (promise: Promise<unknown>) => void;
   commerce?: CommerceAdminServices;
   isCommerceGuildOwner?: (guildId: string, discordUserId: string) => Promise<boolean>;
@@ -116,8 +86,6 @@ export interface AdminRoutesOptions {
   publicBaseUrl?: string;
   ticketTranscriptCapabilities?: TicketTranscriptCapabilityAccess;
   productAnalytics?: ProductAnalyticsReporter;
-  serverLevelCredentialService?: ServerLevelCredentialService;
-  serverLevelProcessingAvailable?: boolean;
   componentIdSigner?: ComponentIdSigner;
 }
 
@@ -127,15 +95,8 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
     guildResources:
       options.guildResources ?? createDiscordGuildResourceValidator(options.discordBotToken),
   };
-  const {
-    managedMessageService,
-    managedMediaService,
-    messageTemplateService,
-    clanService,
-    clanFeatureSetupService,
-    suggestionService,
-    operationalIncidentService,
-  } = options.services;
+  const { managedMessageService, managedMediaService, operationalIncidentService } =
+    options.services;
   const userProfileRoutes = options.readCustomerAdminSession
     ? createUserProfileAdminRoutes({
         store: options.stores.userPreferences,
@@ -144,17 +105,7 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
     : [];
 
   return [
-    ...(options.banAppealServiceForGuild
-      ? createBanAppealAdminRoutes({
-          serviceForGuild: options.banAppealServiceForGuild,
-          readCustomerSession: options.readCustomerAdminSession ?? (async () => null),
-        })
-      : []),
     ...(options.communityTools ? createCommunityToolsAdminRoutes(options.communityTools) : []),
-    ...createWardogsCommunityAdminRoutes(options),
-    ...(options.reputationServiceForGuild
-      ? createReputationAdminRoutes({ serviceForGuild: options.reputationServiceForGuild })
-      : []),
     ...createReactionRolesAdminRoutes(routeOptions),
     ...createChannelPermissionCopyAdminRoutes(options),
     ...createCommerceAdminRoutes({
@@ -168,7 +119,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       guildResources: routeOptions.guildResources,
     }),
     ...createPermissionsAdminRoutes(routeOptions),
-    ...(createAdminFeedbackRoute(options) as unknown as Route[]),
     ...createGuildFeaturesAdminRoutes({
       stores: options.stores,
       adminAccess: options.adminAccess,
@@ -180,17 +130,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       readCustomerAdminSession: options.readCustomerAdminSession,
     }),
     ...createGuildOverviewAdminRoutes(options),
-    ...createServerLevelsAdminRoutes({
-      stores: options.stores,
-      credentials: options.serverLevelCredentialService,
-      processingAvailable: options.serverLevelProcessingAvailable ?? false,
-      processor: options.services.serverLevelProcessor,
-      publicBaseUrl: options.publicBaseUrl,
-      discordBotToken: options.discordBotToken,
-      discordBotUserId: options.discordBotUserId,
-      guildResources: routeOptions.guildResources!,
-      readCustomerAdminSession: options.readCustomerAdminSession,
-    }),
     ...(operationalIncidentService
       ? createOperationalIncidentAdminRoutes({
           stores: options.stores,
@@ -218,33 +157,12 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       webhookIngressGuard: options.webhookIngressGuard,
       invalidateBanCaseSources: options.invalidateBanCaseSources,
     }),
-    ...createClanAdminRoutes({
-      stores: options.stores,
-      service: clanService,
-      setupService: clanFeatureSetupService,
-      readCustomerAdminSession: options.readCustomerAdminSession,
-    }),
-    ...createSuggestionsAdminRoutes({
-      stores: options.stores,
-      service: suggestionService,
-      token: options.discordBotToken,
-      botUserId: options.discordBotUserId,
-      guildResources: routeOptions.guildResources,
-      webhookCredentialService: options.webhookCredentialService,
-      readCustomerAdminSession: options.readCustomerAdminSession,
-    }),
     ...(managedMessageService
       ? createManagedMessageAdminRoutes({
           service: managedMessageService,
           mediaService: managedMediaService,
           readCustomerAdminSession: options.readCustomerAdminSession,
           discordBotToken: options.discordBotToken,
-        })
-      : []),
-    ...(messageTemplateService
-      ? createMessageTemplateAdminRoutes({
-          service: messageTemplateService,
-          readCustomerAdminSession: options.readCustomerAdminSession,
         })
       : []),
     ...userProfileRoutes,

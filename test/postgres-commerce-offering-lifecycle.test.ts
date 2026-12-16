@@ -11,7 +11,7 @@ import {
 } from "../src/commerce/buyer-checkout";
 import type { PostgresDatabaseCapability } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { PostgresCommerceBuyerCheckoutStore } from "../src/runtime/postgres/postgres-commerce-buyer-checkout-store";
 import { PostgresCommerceOfferingStore } from "../src/runtime/postgres/postgres-commerce-offering-store";
 import { PostgresPaidRoleStore } from "../src/runtime/postgres/postgres-commerce-paid-role-store";
@@ -644,8 +644,7 @@ async function withPostgres(operation: (database: PostgresDatabaseCapability) =>
     PG_POOL_MAX: "4",
   });
   try {
-    await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-    await initializePostgresSchema(database);
+    await resetPostgresTestDatabase(database);
     await operation(database);
   } finally {
     await database.close();

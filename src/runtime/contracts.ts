@@ -5,13 +5,10 @@ export type { TimedRoleStore } from "./contracts/timed-role-store";
 export type { TicketStore } from "./contracts/ticket-store";
 export type { MarketplaceStore } from "./contracts/marketplace-store";
 export type { LfgStore } from "./contracts/lfg-store";
-export type { ClanStore } from "./contracts/clan-store";
-export type { SuggestionStore } from "./contracts/suggestion-store";
 export type { FeatureSetupStore } from "./contracts/feature-setup-store";
 export type { PlatformLinkStore } from "./contracts/platform-link-store";
 export type { GuildRbacStore } from "./contracts/guild-rbac-store";
 export type { ProductAnalyticsPreferenceStore } from "./contracts/product-analytics-preference-store";
-export type { ServerLevelStore } from "./contracts/server-level-store";
 export type { WebhookProxyStore } from "./contracts/webhook-proxy-store";
 export type { PlayerCountStore } from "./contracts/player-count-store";
 export type { GuildEntitlementStore } from "./contracts/guild-entitlement-store";
@@ -29,22 +26,13 @@ export type { ImageRulesStore } from "./contracts/image-rules-store";
 export type { KnownGuildStore, KnownGuildRecord } from "./contracts/known-guild-store";
 export type { UserPreferencesStore } from "./contracts/user-preferences-store";
 export type { GuildAuditLogStore } from "./contracts/guild-audit-log-store";
-export type { WhiteLabelBotStore } from "./contracts/white-label-bot-store";
 export type { BanCaseStore } from "./contracts/ban-case-store";
 export type { MemberVerificationStore } from "./contracts/member-verification-store";
 export type { BotDefenseStore } from "./contracts/bot-defense-store";
 export type { MentionProtectionStore } from "./contracts/mention-protection-store";
-export type {
-  EventReminderDue,
-  EventStore,
-  EventTeamRateLimitAction,
-  EventTeamRateLimitResult,
-  EventTeamRateLimitScope,
-} from "./contracts/event-store";
+export type { EventReminderDue, EventStore } from "./contracts/event-store";
 export type { ManagedMessageStore } from "./contracts/managed-message-store";
-export type { MessageTemplateStore } from "./contracts/message-template-store";
 export type { OperationalIncidentStore } from "../operations/incidents/store";
-export type { AdminFeedbackStore, AdminFeedbackRecord } from "./contracts/admin-feedback-store";
 export type { OneTimeTokenStore } from "./contracts/one-time-token-store";
 export type {
   GuildServiceSuspension,

@@ -22,7 +22,6 @@ Move HAF Bot's role above any role used for:
 
 - member verification;
 - linked-player access;
-- Clan membership;
 - temporary restrictions or Timed Roles; and
 - event or workflow role grants.
 
@@ -35,7 +34,7 @@ Most features need one or more Discord resources:
 - **Panel or noticeboard channel** — where members start a workflow.
 - **Log or audit channel** — where staff review activity.
 - **Review queue** — where moderators act on flagged content.
-- **Private category** — where HAF creates tickets, Clan channels, or temporary rooms.
+- **Private category** — where HAF creates tickets or temporary rooms.
 - **Access role** — staff who may view or operate a sensitive feature.
 - **Excluded role** — trusted members ignored by a moderation rule.
 

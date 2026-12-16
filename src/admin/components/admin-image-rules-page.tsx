@@ -101,13 +101,11 @@ function resolvePresetFromThresholds(
 }
 
 export function AdminImageRulesPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement: EntitlementInfo | null;
   initialData?: ImageRulesLoaderData | null;
@@ -121,7 +119,6 @@ export function AdminImageRulesPage({
       description="Classify image attachments against a configured topic and route off-topic uploads."
       readinessFeature="image-rules"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -140,7 +137,6 @@ export function AdminImageRulesPage({
       ) : (
         <ImageRulesEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -189,11 +185,7 @@ export function normalizeImageRulesConfigSnapshot(
   };
 }
 
-async function postImageRulesConfig(
-  config: ImageRulesConfigSnapshot,
-  workspaceId: string,
-  guildId: string,
-) {
+async function postImageRulesConfig(config: ImageRulesConfigSnapshot, guildId: string) {
   await createAdminLoaderClient().postJson(
     "/admin/api/image-rules/config",
     {
@@ -210,19 +202,17 @@ async function postImageRulesConfig(
       auditOnTopic: config.auditOnTopic,
       dryRun: config.dryRun,
     },
-    { workspaceId, guildId },
+    { guildId },
   );
 }
 
 function ImageRulesEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: ImageRulesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -263,7 +253,7 @@ function ImageRulesEditor({
   const api = useAdminApi();
   const toast = useToast();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   const [savedConfig, setSavedConfig] = useState<ImageRulesConfigSnapshot>(() =>
     normalizeImageRulesConfigSnapshot(initialData?.config),
@@ -290,7 +280,7 @@ function ImageRulesEditor({
     onSave: async (key, nextValue) => {
       const nextConfig = { ...currentConfig, [key]: nextValue };
       const { refreshError: nextRefreshError } = await reconcileAdminMutation(
-        () => postImageRulesConfig(nextConfig, selectedWorkspaceId, selectedGuildId),
+        () => postImageRulesConfig(nextConfig, selectedGuildId),
         onRouteDataRefresh,
       );
       setSavedConfig((current) => ({ ...current, [key]: nextValue }));
@@ -368,7 +358,7 @@ function ImageRulesEditor({
     setSaving(true);
     try {
       const { refreshError: nextRefreshError } = await reconcileAdminMutation(
-        () => postImageRulesConfig(currentConfig, selectedWorkspaceId, selectedGuildId),
+        () => postImageRulesConfig(currentConfig, selectedGuildId),
         onRouteDataRefresh,
       );
       setSavedConfig(normalizeImageRulesConfigSnapshot(currentConfig));
@@ -607,7 +597,6 @@ function ImageRulesEditor({
               placeholder="Select a mod queue channel"
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "image_rules",
                 dependencyKey: "mod_queue_channel",
                 label: "mod queue channel",
@@ -629,7 +618,6 @@ function ImageRulesEditor({
               onChange={setModRoleIds}
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "image_rules",
                 dependencyKey: "mod_role",
                 label: "mod role",

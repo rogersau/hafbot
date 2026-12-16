@@ -12,7 +12,7 @@ import {
   LfgService,
   resetLfgCounterRenameStateForTests,
 } from "../src/services/lfg-service";
-import type { LfgApplication, LfgConfig, LfgPost, LfgVoiceChannel } from "../src/types";
+import type { LfgApplication, LfgConfig, LfgPost } from "../src/types";
 import { GuildResourceValidationError } from "../src/discord/guild-resource-validator";
 import {
   createStaticGuildResourceValidator,
@@ -56,7 +56,6 @@ test("LFG disable blocks new posts, preserves existing posts and settings, and c
     extraInfo: "",
   };
   await assert.rejects(service.createPost(input), /LFG is disabled/);
-  await assert.rejects(service.createPost({ ...input, scope: "clan" }), /LFG is disabled/);
   await service.disable("guild-1");
   assert.equal(deleted.length, 1);
   await service.updateConfig(result.config);
@@ -289,7 +288,6 @@ test("LfgService.notifyOwner DMs the owner with controlled mention access for th
     },
     undefined,
     undefined,
-    undefined,
     { report: async (event) => void events.push(event) },
   );
 
@@ -329,7 +327,6 @@ test("LfgService.notifyOwner reports a coded failure after both DM attempts fail
         throw new Error("DM rejected");
       },
     },
-    undefined,
     undefined,
     undefined,
     { report: async (event) => void events.push(event) },
@@ -754,201 +751,6 @@ test("LfgService.reviewApplication posts standardized application audit embeds",
   }
 });
 
-test("LfgService.reviewApplication creates a private voice channel for the first accepted applicant", async () => {
-  const createdChannels: Array<{
-    guildId: string;
-    name: string;
-    parentId: string;
-    ownerUserId: string;
-    acceptedUserIds: string[];
-  }> = [];
-  const store = createStore({
-    config: createConfig({ approvalVoiceCategoryId: "voice-category-1" }),
-    applications: [createApplication({ applicantId: "applicant-1", status: "pending" })],
-  });
-  const service = new LfgService(store, {
-    ...createDiscordStub(),
-    async createPrivateVoiceChannel(input) {
-      createdChannels.push(input);
-      return { id: "voice-channel-1" };
-    },
-  });
-
-  await service.reviewApplication({
-    guildId: "guild-1",
-    postId: "post-1",
-    applicantId: "applicant-1",
-    actorId: "owner-1",
-    outcome: "accepted",
-  });
-
-  assert.deepEqual(createdChannels, [
-    {
-      guildId: "guild-1",
-      name: "lfg-owner-applicant",
-      parentId: "voice-category-1",
-      ownerUserId: "owner-1",
-      acceptedUserIds: ["applicant-1"],
-    },
-  ]);
-  assert.equal(store.voiceChannels[0]?.channelId, "voice-channel-1");
-});
-
-test("LfgService.reviewApplication adds later accepted applicants to the existing private voice channel", async () => {
-  const createdChannels: Array<unknown> = [];
-  const updatedChannels: Array<{
-    guildId: string;
-    channelId: string;
-    ownerUserId: string;
-    acceptedUserIds: string[];
-  }> = [];
-  const store = createStore({
-    config: createConfig({ approvalVoiceCategoryId: "voice-category-1" }),
-    applications: [
-      createApplication({ applicantId: "applicant-1", status: "accepted" }),
-      createApplication({
-        applicantId: "applicant-2",
-        applicantDisplayName: "Second",
-        status: "pending",
-      }),
-    ],
-    voiceChannels: [
-      {
-        guildId: "guild-1",
-        postId: "post-1",
-        channelId: "voice-channel-1",
-        createdAtMs: 1,
-        updatedAtMs: 1,
-      },
-    ],
-  });
-  const service = new LfgService(store, {
-    ...createDiscordStub(),
-    async createPrivateVoiceChannel(input) {
-      createdChannels.push(input);
-      return { id: "voice-channel-2" };
-    },
-    async updatePrivateVoiceChannelAccess(input) {
-      updatedChannels.push(input);
-    },
-  });
-
-  await service.reviewApplication({
-    guildId: "guild-1",
-    postId: "post-1",
-    applicantId: "applicant-2",
-    actorId: "owner-1",
-    outcome: "accepted",
-  });
-
-  assert.deepEqual(createdChannels, []);
-  assert.deepEqual(updatedChannels, [
-    {
-      guildId: "guild-1",
-      channelId: "voice-channel-1",
-      ownerUserId: "owner-1",
-      acceptedUserIds: ["applicant-2", "applicant-1"],
-    },
-  ]);
-});
-
-test("LfgService.closePost deletes the mapped private voice channel", async () => {
-  const deletedChannels: string[] = [];
-  const store = createStore({
-    voiceChannels: [
-      {
-        guildId: "guild-1",
-        postId: "post-1",
-        channelId: "voice-channel-1",
-        createdAtMs: 1,
-        updatedAtMs: 1,
-      },
-    ],
-  });
-  const service = new LfgService(store, {
-    ...createDiscordStub(),
-    async deleteChannel(channelId) {
-      deletedChannels.push(channelId);
-    },
-  });
-
-  await service.closePost({ guildId: "guild-1", postId: "post-1", closedByUserId: "owner-1" });
-
-  assert.deepEqual(deletedChannels, ["voice-channel-1"]);
-  assert.deepEqual(store.voiceChannels, []);
-});
-
-test("LfgService.deletePrivateVoiceChannelForDiscordChannel removes an empty mapped channel", async () => {
-  const deletedChannels: string[] = [];
-  const store = createStore({
-    voiceChannels: [
-      {
-        guildId: "guild-1",
-        postId: "post-1",
-        channelId: "voice-channel-1",
-        createdAtMs: 1,
-        updatedAtMs: 1,
-      },
-    ],
-  });
-  const service = new LfgService(store, {
-    ...createDiscordStub(),
-    async deleteChannel(channelId) {
-      deletedChannels.push(channelId);
-    },
-  });
-
-  await service.deletePrivateVoiceChannelForDiscordChannel("voice-channel-1");
-
-  assert.deepEqual(deletedChannels, ["voice-channel-1"]);
-  assert.deepEqual(store.voiceChannels, []);
-});
-
-test("LfgService.reviewApplication recreates a missing mapped private voice channel", async () => {
-  const createdChannels: Array<unknown> = [];
-  const store = createStore({
-    config: createConfig({ approvalVoiceCategoryId: "voice-category-1" }),
-    applications: [
-      createApplication({ applicantId: "applicant-1", status: "accepted" }),
-      createApplication({
-        applicantId: "applicant-2",
-        applicantDisplayName: "Second",
-        status: "pending",
-      }),
-    ],
-    voiceChannels: [
-      {
-        guildId: "guild-1",
-        postId: "post-1",
-        channelId: "missing-channel-1",
-        createdAtMs: 1,
-        updatedAtMs: 1,
-      },
-    ],
-  });
-  const service = new LfgService(store, {
-    ...createDiscordStub(),
-    async updatePrivateVoiceChannelAccess() {
-      throw { status: 404 };
-    },
-    async createPrivateVoiceChannel(input) {
-      createdChannels.push(input);
-      return { id: "voice-channel-2" };
-    },
-  });
-
-  await service.reviewApplication({
-    guildId: "guild-1",
-    postId: "post-1",
-    applicantId: "applicant-2",
-    actorId: "owner-1",
-    outcome: "accepted",
-  });
-
-  assert.equal(store.voiceChannels[0]?.channelId, "voice-channel-2");
-  assert.equal(createdChannels.length, 1);
-});
-
 test("LfgService.updateConfig queues a counter rename when the format changes", async () => {
   resetLfgCounterRenameStateForTests();
   const renamedChannels: Array<{ channelId: string; name: string }> = [];
@@ -1120,59 +922,6 @@ test("LfgService.processDueExpiries updates the counter after deleting expired p
   assert.deepEqual(renamedChannels, [{ channelId: "voice-2", name: "LFG (1)" }]);
 });
 
-test("LfgService uses the authoritative Clan Management attribution setting", async () => {
-  const store = createStore({ posts: [] });
-  let attributionEnabled = false;
-  const service = new LfgService(store, createDiscordStub(), undefined, {
-    async readMembership() {
-      return { clanId: "clan-1", rank: "member" };
-    },
-    async readClan() {
-      return {
-        id: "clan-1",
-        tag: "ALPHA",
-        lifecycleState: "active",
-        textChannelId: "clan-text",
-        voiceChannelId: "clan-voice",
-        clanLfgLeadershipOnly: false,
-      };
-    },
-    async isPublicAttributionEnabled() {
-      return attributionEnabled;
-    },
-  });
-
-  const withoutAttribution = await service.createPost({
-    guildId: "guild-1",
-    channelId: "public-lfg",
-    ownerId: "owner-1",
-    ownerDisplayName: "Owner",
-    serverId: "namalsk",
-    whenPlay: "Tonight",
-    lookingFor: "Two players",
-    extraInfo: "",
-  });
-  assert.equal(withoutAttribution.clanTag, null);
-
-  await service.closePost({
-    guildId: "guild-1",
-    postId: withoutAttribution.id,
-    closedByUserId: "owner-1",
-  });
-  attributionEnabled = true;
-  const withAttribution = await service.createPost({
-    guildId: "guild-1",
-    channelId: "public-lfg",
-    ownerId: "owner-1",
-    ownerDisplayName: "Owner",
-    serverId: "namalsk",
-    whenPlay: "Tomorrow",
-    lookingFor: "Two players",
-    extraInfo: "",
-  });
-  assert.equal(withAttribution.clanTag, "ALPHA");
-});
-
 test("LfgService rejects foreign configuration resources before persistence", async () => {
   const store = createStore({ config: createConfig({ noticeChannelId: "own-text" }) });
   let discordCalls = 0;
@@ -1185,7 +934,6 @@ test("LfgService rejects foreign configuration resources before persistence", as
         return { id: "message", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1217,7 +965,6 @@ test("LfgService rejects a foreign publish channel before Discord or persistence
         return { id: "message", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1253,7 +1000,6 @@ test("LfgService leaves an expired post active when its persisted channel is sta
       },
     },
     undefined,
-    undefined,
     createStaticGuildResourceValidator({
       guilds: {
         "guild-1": { channels: [testChannel("own-text", 0, "guild-1")], roles: [] },
@@ -1281,7 +1027,6 @@ test("LfgService rejects a stale persisted channel before close persistence", as
         return { id: "message-1", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1313,7 +1058,6 @@ test("LfgService rejects a stale persisted channel before edit persistence", asy
         return { id: "message-1", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1354,7 +1098,6 @@ test("LfgService rejects a stale persisted channel before renew persistence", as
       },
     },
     undefined,
-    undefined,
     createStaticGuildResourceValidator({
       guilds: {
         "guild-1": { channels: [testChannel("own-text", 0, "guild-1")], roles: [] },
@@ -1377,18 +1120,15 @@ function createStore(options?: {
   post?: LfgPost;
   posts?: LfgPost[];
   applications?: LfgApplication[];
-  voiceChannels?: LfgVoiceChannel[];
 }) {
   const config = options?.config ?? createConfig();
   const posts = options?.posts ?? [options?.post ?? createPost()];
   const applications = options?.applications ?? [];
-  const voiceChannels = options?.voiceChannels ?? [];
 
   return {
     config,
     posts,
     applications,
-    voiceChannels,
     async readLfgConfig() {
       return config;
     },
@@ -1465,24 +1205,6 @@ function createStore(options?: {
       );
       if (index >= 0) applications[index] = application;
     },
-    async readLfgVoiceChannel(_guildId: string, postId: string) {
-      return voiceChannels.find((channel) => channel.postId === postId) ?? null;
-    },
-    async readLfgVoiceChannelByChannelId(channelId: string) {
-      return voiceChannels.find((channel) => channel.channelId === channelId) ?? null;
-    },
-    async upsertLfgVoiceChannel(channel: LfgVoiceChannel) {
-      const index = voiceChannels.findIndex((entry) => entry.postId === channel.postId);
-      if (index >= 0) {
-        voiceChannels[index] = channel;
-      } else {
-        voiceChannels.push(channel);
-      }
-    },
-    async deleteLfgVoiceChannel(_guildId: string, postId: string) {
-      const index = voiceChannels.findIndex((channel) => channel.postId === postId);
-      if (index >= 0) voiceChannels.splice(index, 1);
-    },
     async listDueLfgPostExpiries(nowMs: number) {
       return posts.filter(
         (post) => post.active && (post.expiresAtMs ?? Number.MAX_SAFE_INTEGER) <= nowMs,
@@ -1511,7 +1233,6 @@ function createConfig(overrides: Partial<LfgConfig> = {}): LfgConfig {
     counterDisplayFormat: "LFG ({count})",
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close",
     expiryDurationHours: 24,
     serverOptions: [

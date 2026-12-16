@@ -14,16 +14,17 @@ import { applicationCommandServices } from "./support/handler-services";
 import { ALL_FEATURES_ENABLED } from "../src/runtime/features";
 
 test("Event Team custom ids preserve opaque identifiers", () => {
-  assert.deepEqual(parseEventCustomId("event:team-join:event-1:team:alpha"), {
-    action: "team-join",
+  assert.deepEqual(parseEventCustomId("event:team-create:event-1:group:alpha"), {
+    action: "team-create",
     eventId: "event-1",
-    teamId: "team:alpha",
+    groupId: "group:alpha",
   });
-  assert.deepEqual(parseEventCustomId("event:team-accept:event-1:proposal:1"), {
-    action: "team-accept",
+  assert.deepEqual(parseEventCustomId("event:team-leave:event-1"), {
+    action: "team-leave",
     eventId: "event-1",
-    proposalId: "proposal:1",
   });
+  assert.equal(parseEventCustomId("event:team-join:event-1:team:alpha"), null);
+  assert.equal(parseEventCustomId("event:team-accept:event-1:proposal:1"), null);
 });
 
 test("team Event messages expose aggregate roster state without identities", () => {
@@ -31,7 +32,6 @@ test("team Event messages expose aggregate roster state without identities", () 
     {
       guildId: "g",
       id: "event-1",
-      templateId: null,
       title: "Scrim",
       description: "desc",
       status: "scheduled",
@@ -76,18 +76,19 @@ test("team Event messages expose aggregate roster state without identities", () 
   );
 });
 
-test("/event join-team parses the shared current-state command", () => {
+test("/event create-team parses the manual team command", () => {
   assert.deepEqual(
     extractCommandInvocation({
       data: {
         name: "event",
         options: [
           {
-            name: "join-team",
+            name: "create-team",
             type: 1,
             options: [
               { name: "event_id", value: "event-1" },
-              { name: "team_id", value: "team-1" },
+              { name: "group_id", value: "group-1" },
+              { name: "name", value: "Night Owls" },
             ],
           },
         ],
@@ -95,54 +96,46 @@ test("/event join-team parses the shared current-state command", () => {
     } as any),
     {
       commandName: "event",
-      subcommandName: "join-team",
+      subcommandName: "create-team",
       eventId: "event-1",
-      teamId: "team-1",
-      groupId: undefined,
-      name: undefined,
-      proposalId: undefined,
+      teamId: undefined,
+      groupId: "group-1",
+      name: "Night Owls",
       userId: undefined,
     },
   );
 });
 
-test("the Event fallback command exposes team lifecycle subcommands", () => {
+test("the Event command exposes only basic manual team subcommands", () => {
   const definition = ALL_SLASH_COMMAND_DEFINITIONS.find((command) => command.name === "event");
   assert.ok(definition);
   assert.ok(definition.options?.some((option) => option.name === "create-team"));
-  assert.ok(definition.options?.some((option) => option.name === "rename-team"));
   assert.ok(definition.options?.some((option) => option.name === "view-team"));
   assert.ok(definition.options?.some((option) => option.name === "leave-team"));
-  assert.ok(definition.options?.some((option) => option.name === "transfer-captain"));
+  assert.ok(!definition.options?.some((option) => option.name === "rename-team"));
+  assert.ok(!definition.options?.some((option) => option.name === "transfer-captain"));
+  assert.ok(!definition.options?.some((option) => option.name === "join-team"));
+  assert.ok(!definition.options?.some((option) => option.name === "invite"));
 });
 
-test("Event Team join button calls the matching service operation", async () => {
-  let called: unknown;
+test("Event Team create button opens the team name modal", async () => {
   const response = await handleEventsComponentInteraction(
     {
       type: 3,
       guild_id: "guild-1",
       member: { user: { id: "user-1" } },
-      data: { custom_id: "event:team-join:event-1:team-1" },
+      data: { custom_id: "event:team-create:event-1:group-1" },
     },
     {
-      eventsService: {
-        createEventTeamJoinRequest: async (input: unknown) => {
-          called = input;
-        },
-      } as any,
+      eventsService: {} as any,
     },
   );
-  assert.deepEqual(called, {
-    guildId: "guild-1",
-    eventId: "event-1",
-    teamId: "team-1",
-    userId: "user-1",
-  });
-  assert.match(await response.text(), /join request sent/i);
+  const body = (await response.json()) as any;
+  assert.equal(body.type, 9);
+  assert.match(body.data.custom_id, /^event:team-create-modal:event-1:group-1$/);
 });
 
-test("Event Team management button shows proposal IDs and role-appropriate actions", async () => {
+test("Event Team management button lists teams without proposal machinery", async () => {
   const response = await handleEventsComponentInteraction(
     {
       type: 3,
@@ -154,21 +147,16 @@ test("Event Team management button shows proposal IDs and role-appropriate actio
       eventsService: {
         getEventTeamManagementView: async () => ({
           signups: [{}],
-          teams: [],
-          actionableProposals: [
+          teams: [
             {
-              id: "request-1",
-              teamId: "team-1",
-              kind: "join_request",
-              requesterUserId: "user-1",
-              targetUserId: "captain-1",
-            },
-            {
-              id: "invite-1",
-              teamId: "team-2",
-              kind: "invitation",
-              requesterUserId: "captain-2",
-              targetUserId: "user-1",
+              id: "team-1",
+              name: "Night Owls",
+              groupId: "group-1",
+              captainUserId: "captain-1",
+              status: "active",
+              rosterCount: 2,
+              readiness: { ready: true, reasons: [] },
+              openPlaces: 0,
             },
           ],
         }),
@@ -177,20 +165,12 @@ test("Event Team management button shows proposal IDs and role-appropriate actio
   );
 
   const body = (await response.json()) as any;
-  assert.match(body.data.content, /join_request · Team `team-1` · Proposal `request-1`/);
-  assert.match(
-    body.data.content,
-    /`\/event withdraw-request event_id:event-1 proposal_id:request-1`/,
-  );
-  assert.match(body.data.content, /invitation · Team `team-2` · Proposal `invite-1`/);
-  assert.match(
-    body.data.content,
-    /`\/event accept event_id:event-1 proposal_id:invite-1` or `\/event decline event_id:event-1 proposal_id:invite-1`/,
-  );
+  assert.match(body.data.content, /Night Owls/);
+  assert.doesNotMatch(body.data.content, /Pending proposals/);
   assert.ok(body.data.content.length <= 2_000);
 });
 
-test("/event manage shows proposal IDs and captain actions", async () => {
+test("/event manage shows the caller's team without proposal actions", async () => {
   const response = await handleApplicationCommand(
     {
       type: 2,
@@ -216,15 +196,6 @@ test("/event manage shows proposal IDs and captain actions", async () => {
           getEventTeamManagementView: async () => ({
             membership: { teamId: "team-1" },
             teams: [],
-            actionableProposals: [
-              {
-                id: "request-1",
-                teamId: "team-1",
-                kind: "join_request",
-                requesterUserId: "user-1",
-                targetUserId: "captain-1",
-              },
-            ],
           }),
         } as any,
       }),
@@ -232,10 +203,7 @@ test("/event manage shows proposal IDs and captain actions", async () => {
   );
 
   const body = (await response.json()) as any;
-  assert.match(body.data.content, /join_request · Team `team-1` · Proposal `request-1`/);
-  assert.match(
-    body.data.content,
-    /`\/event accept event_id:event-1 proposal_id:request-1` or `\/event reject-request event_id:event-1 proposal_id:request-1`/,
-  );
+  assert.match(body.data.content, /Your Event Team: team-1/);
+  assert.doesNotMatch(body.data.content, /proposal/i);
   assert.ok(body.data.content.length <= 2_000);
 });

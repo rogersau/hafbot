@@ -680,12 +680,19 @@ test("rate detector ignores messages without text content", async () => {
 
 function imageReplay(config: Partial<BotDefenseConfig> = {}) {
   const database = new SqliteD1Database();
-  const store = createSqliteBotDefenseStore(database as unknown as D1Database);
+  const store = createSqliteBotDefenseStore(database.d1);
   const fixtures = Array.from({ length: 8 }, (_, upload) =>
     Array.from({ length: 4 }, (_, index) => imageFixture(index, upload + 1)),
   ).flat();
   let now = 10000;
   let downloads = 0;
+  const recordedRateMessages: Array<{
+    guildId: string;
+    userId: string;
+    channelId: string;
+    messageFingerprint: string;
+    messageTimestampMs: number;
+  }> = [];
   const fetcher = fixtureFetch(fixtures);
   const dependencies = createDependencies({
     readConfig: async () => createConfig({ rateEnabled: true, ...config }),
@@ -695,13 +702,24 @@ function imageReplay(config: Partial<BotDefenseConfig> = {}) {
         downloads += 1;
         return fetcher(input, init);
       }) as typeof fetch),
-    recordRateMessage: (...args) => store.recordRateMessage(...args),
+    recordRateMessage: (...args) => {
+      recordedRateMessages.push({
+        guildId: args[0],
+        userId: args[1],
+        channelId: args[2],
+        messageFingerprint: args[3],
+        messageTimestampMs: args[4],
+      });
+      return store.recordRateMessage(...args);
+    },
     listMatchingMessageChannelsInWindow: (...args) =>
       store.listMatchingMessageChannelsInWindow(...args),
     openBotFlag: (...args) => store.openBotFlag(...args),
   });
   return {
     database,
+    store,
+    recordedRateMessages,
     dependencies,
     downloads: () => downloads,
     setNow: (value: number) => {
@@ -973,7 +991,7 @@ for (const threshold of [2, 5]) {
   });
 }
 
-test("image message aging out during fingerprinting skips persistence and actions", async (t) => {
+test("image message aging out during fingerprinting skips recording and actions", async (t) => {
   const replay = imageReplay({ rateChannelThreshold: 1, rateDeleteMessage: true });
   t.after(() => replay.database.close());
   const timestamp = 1791234000000;
@@ -990,12 +1008,22 @@ test("image message aging out during fingerprinting skips persistence and action
       },
     },
   );
-  assert.deepEqual(replay.database.query("SELECT * FROM bot_defense_rate_window_events"), []);
+  assert.deepEqual(replay.recordedRateMessages, []);
+  assert.deepEqual(
+    await replay.store.listMatchingMessageChannelsInWindow(
+      "guild-1",
+      "user-1",
+      "any-fingerprint",
+      60_000,
+      timestamp,
+    ),
+    [],
+  );
   assert.equal(replay.dependencies.openFlagCalls.length, 0);
   assert.equal(replay.dependencies.deletedMessages.length, 0);
 });
 
-test("rate evaluation rechecks freshness after persistence without changing event time", async (t) => {
+test("rate evaluation rechecks freshness after recording without changing event time", async (t) => {
   const replay = imageReplay({ rateChannelThreshold: 1, rateDeleteMessage: true });
   t.after(() => replay.database.close());
   const timestamp = 1791234000000;
@@ -1011,9 +1039,18 @@ test("rate evaluation rechecks freshness after persistence without changing even
       },
     },
   );
+  assert.equal(replay.recordedRateMessages.length, 1);
+  assert.equal(replay.recordedRateMessages[0]?.messageTimestampMs, timestamp);
+  assert.equal(replay.recordedRateMessages[0]?.channelId, "channel-1");
   assert.deepEqual(
-    replay.database.query("SELECT message_timestamp_ms FROM bot_defense_rate_window_events"),
-    [{ message_timestamp_ms: timestamp }],
+    await replay.store.listMatchingMessageChannelsInWindow(
+      "guild-1",
+      "user-1",
+      replay.recordedRateMessages[0]!.messageFingerprint,
+      60_000,
+      timestamp,
+    ),
+    ["channel-1"],
   );
   assert.equal(replay.dependencies.distinctChannelLists.length, 0);
   assert.equal(replay.dependencies.openFlagCalls.length, 0);
@@ -1052,10 +1089,23 @@ for (const contentKind of ["image", "text"] as const) {
       });
 
       assert.deepEqual(
-        replay.database.query(
-          "SELECT message_timestamp_ms FROM bot_defense_rate_window_events ORDER BY channel_id",
+        replay.recordedRateMessages
+          .map(({ channelId, messageTimestampMs }) => ({ channelId, messageTimestampMs }))
+          .sort((left, right) => left.channelId.localeCompare(right.channelId)),
+        [
+          { channelId: "channel-1", messageTimestampMs: timestamp },
+          { channelId: "channel-2", messageTimestampMs: timestamp },
+        ],
+      );
+      assert.deepEqual(
+        await store.listMatchingMessageChannelsInWindow(
+          "guild-1",
+          "user-1",
+          replay.recordedRateMessages[0]!.messageFingerprint,
+          60_000,
+          timestamp,
         ),
-        [{ message_timestamp_ms: timestamp }, { message_timestamp_ms: timestamp }],
+        ["channel-1", "channel-2"],
       );
       const expectedActions = ageAfterLookup === 60000 ? 1 : 0;
       assert.deepEqual(

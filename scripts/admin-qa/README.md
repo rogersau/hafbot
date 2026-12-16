@@ -9,7 +9,6 @@ calls a payment provider.
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
-pnpm qa:admin:unit
 pnpm qa:admin
 ```
 

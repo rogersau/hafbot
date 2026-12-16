@@ -9,7 +9,7 @@ import type { CommunityToolsService } from "../../community-tools/service";
 import { defineRoute, type Route } from "../admin-route-registry";
 import { bodyGuildScopedAccess, guildScopedAccess } from "../admin-route-guards";
 
-const scope = z.object({ guildId: snowflake, workspaceId: z.string().min(1).optional() });
+const scope = z.object({ guildId: snowflake });
 export function createCommunityToolsAdminRoutes(
   service: CommunityToolsService,
 ): Route<any, any, Response>[] {
@@ -45,17 +45,5 @@ export function createCommunityToolsAdminRoutes(
         }
       },
     }),
-    ...(feature === "moderation"
-      ? [
-          defineRoute({
-            method: "GET",
-            path: "/admin/api/community-moderation/history",
-            query: scope.extend({ userId: snowflake.optional() }),
-            access: guildScopedAccess("read"),
-            handler: async ({ query }) =>
-              Response.json({ cases: await service.store.history(query.guildId, query.userId) }),
-          }),
-        ]
-      : []),
   ]);
 }

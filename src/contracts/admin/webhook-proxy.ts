@@ -4,7 +4,6 @@ import { adminOperationErrors, defineAdminOperation } from "./core";
 
 const webhookGuildQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().optional(),
 });
 
 const webhookProxyQuerySchema = webhookGuildQuerySchema.extend({
@@ -144,7 +143,6 @@ const contentReplacementSchema = adminContentReplacementSchema.extend({
 export const webhookProxyConfigBodySchema = z
   .object({
     guildId: z.string().min(1, "Missing guildId"),
-    workspaceId: z.string().optional(),
     publicId: publicIdFieldSchema,
     name: z
       .string()
@@ -265,20 +263,17 @@ export const webhookProxyConfigBodySchema = z
 
 export const webhookProxyCredentialRevealBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   publicId: z.string().min(1),
   destinationId: z.string().min(1),
 });
 
 export const webhookProxyBanCredentialRevealBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   publicId: z.string().min(1),
 });
 
 export const webhookProxyDeleteBodySchema = z.object({
   guildId: z.string().min(1),
-  workspaceId: z.string().optional(),
   publicId: z.string().min(1),
 });
 

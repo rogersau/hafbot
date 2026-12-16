@@ -58,7 +58,6 @@ const optionalServerOptionIdField = z
 
 const guildIdQuerySchema = z.object({
   guildId: requiredGuildId.optional(),
-  workspaceId: z.string().min(1).optional(),
 });
 
 const publishBodySchema = z.object({
@@ -127,7 +126,6 @@ const marketplaceClosePostSchema = z.object({
 const marketplaceConfigSchema = z
   .object({
     guildId: requiredGuildId,
-    workspaceId: z.string().min(1).optional(),
     noticeChannelId: optionalNullableString,
     noticeMessageId: optionalNullableString,
     logChannelId: optionalNullableString,
@@ -194,7 +192,6 @@ const lfgConfigSchema = z
     counterDisplayFormat: lfgCounterDisplayFormatSchema,
     approvalFlowEnabled: z.boolean().default(false),
     approvalAuditChannelId: optionalNullableString,
-    approvalVoiceCategoryId: optionalNullableString,
     expiryAction: z.enum(["close", "delete", "nothing"]).default("close"),
     expiryDurationHours: z.coerce
       .number()
@@ -246,7 +243,6 @@ function defaultLfgConfig(guildId: string) {
     counterDisplayFormat: LFG_COUNTER_FORMAT_DEFAULT,
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close" as const,
     expiryDurationHours: LFG_EXPIRY_DURATION_HOURS_DEFAULT,
     serverOptions: [
@@ -459,10 +455,8 @@ export function createSocialAdminRoutes(
       feature: "marketplace",
       body: marketplaceConfigSchema,
       access: ({ body }) => {
-        const parsedBody = body as { guildId: string; workspaceId?: string };
-        return parsedBody.workspaceId
-          ? { mode: "write", guildId: parsedBody.guildId, workspaceId: parsedBody.workspaceId }
-          : { mode: "write", guildId: parsedBody.guildId };
+        const parsedBody = body as { guildId: string };
+        return { mode: "write", guildId: parsedBody.guildId };
       },
       handler: async ({ body }) => {
         const noticeEmbed = body.noticeEmbed ?? DEFAULT_MARKETPLACE_NOTICE_EMBED;
@@ -572,7 +566,6 @@ export function createSocialAdminRoutes(
           counterDisplayFormat: body.counterDisplayFormat ?? LFG_COUNTER_FORMAT_DEFAULT,
           approvalFlowEnabled: body.approvalFlowEnabled ?? false,
           approvalAuditChannelId: normalizeOptionalString(body.approvalAuditChannelId),
-          approvalVoiceCategoryId: normalizeOptionalString(body.approvalVoiceCategoryId),
           expiryAction: body.expiryAction ?? "close",
           expiryDurationHours: body.expiryDurationHours ?? LFG_EXPIRY_DURATION_HOURS_DEFAULT,
           serverOptions: body.serverOptions.map((option) => ({

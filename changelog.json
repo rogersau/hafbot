@@ -73,26 +73,6 @@
       ]
     },
     {
-      "version": "2026.08.28",
-      "date": "2026-08-28",
-      "title": "Server Levels beta",
-      "summary": "Server Levels is now available for Premium servers. Connect your DayZ servers with CFTools and give members more Server XP for playing while the server is quiet.",
-      "changes": [
-        {
-          "type": "new",
-          "text": "Add up to five DayZ servers from the admin dashboard."
-        },
-        {
-          "type": "new",
-          "text": "Members can check their level and the leaderboard with /serverlevel."
-        },
-        {
-          "type": "new",
-          "text": "Set a channel for level-up messages if you want them."
-        }
-      ]
-    },
-    {
       "version": "2026.07.29",
       "date": "2026-07-29",
       "title": "Bring additional participants into Tickets",
@@ -149,34 +129,6 @@
         {
           "type": "improved",
           "text": "Suggestions includes guided resource setup, readiness checks, and repair tools, while Guild admins with write access can retry eligible Managed Message and Player Count operations directly."
-        }
-      ]
-    },
-    {
-      "version": "2026.07.19",
-      "date": "2026-07-19",
-      "title": "Clan Management is now in beta",
-      "summary": "Guilds can now create and manage Clans through a guided Discord workflow. This feature is in beta, and we would love your feedback in the HAF Bot Discord.",
-      "changes": [
-        {
-          "type": "new",
-          "text": "Configure Clan eligibility, reviewer roles, managed Discord resources, recruitment, and lifecycle settings from the Clan Management dashboard."
-        },
-        {
-          "type": "new",
-          "text": "Publish a customizable Clan creation panel where members can submit requests without learning a slash command."
-        },
-        {
-          "type": "new",
-          "text": "Review each request with the applicant in a private Discord ticket using Approve, Request changes, and Reject actions."
-        },
-        {
-          "type": "improved",
-          "text": "Recover interrupted Clan provisioning and lifecycle work automatically while keeping Clan history and audit events consistent."
-        },
-        {
-          "type": "improved",
-          "text": "Clan Management is a beta feature. Share feedback with us at https://discord.gg/HpRPkdm6dv."
         }
       ]
     },

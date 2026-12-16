@@ -25,7 +25,7 @@ export function AdminRouteErrorContent({ error, reset }: ErrorComponentProps) {
   const guildMatch = pathname.match(/^\/admin\/([^/]+)(?:\/|$)/);
   const guildId = guildMatch?.[1];
   const troubleshootingHref =
-    guildId && !["profile", "workspaces", "billing"].includes(guildId)
+    guildId && !["profile", "billing"].includes(guildId)
       ? `/admin/${guildId}/troubleshooting`
       : "https://docs.hafbot.xyz/admin-dashboard#troubleshooting-page";
 

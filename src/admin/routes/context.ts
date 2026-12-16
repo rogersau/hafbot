@@ -23,7 +23,6 @@ export interface AdminPageMetadata {
 export interface AdminRouterContext {
   currentPath: string;
   currentSearch: string;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   pathGuildId: string;
   reactionRulesTab: ReactionRulesTab;
@@ -37,7 +36,6 @@ export interface AdminRouterContext {
   onSelectedGuildChange: (nextGuildId: string) => void;
   refreshGuildDirectory: () => Promise<void>;
   onRefresh: () => Promise<void>;
-  playstationLinkEnabled: boolean;
   workerVersion?: string;
   entitlement: EntitlementInfo | null;
   userProfile: {

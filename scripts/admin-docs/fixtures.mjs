@@ -7,10 +7,6 @@ export const entitlement = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    clansMax: 25,
-    clanMembersMax: null,
-    clanOfficersMax: 5,
-    messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1_000_000_000,
     paidFeatures: true,
@@ -69,16 +65,6 @@ export const commonResponses = {
         name: "Northstar Gaming",
         label: "Northstar Gaming",
         icon: null,
-      },
-    ],
-  },
-  "/admin/api/workspaces": {
-    workspaces: [
-      {
-        id: "docs-workspace",
-        name: "Northstar Operations",
-        slug: "northstar",
-        role: "owner",
       },
     ],
   },
@@ -147,7 +133,6 @@ export const commonResponses = {
       counterDisplayFormat: "LFG Posts: {count}",
       approvalFlowEnabled: false,
       approvalAuditChannelId: null,
-      approvalVoiceCategoryId: "category-lfg",
       expiryAction: "close",
       expiryDurationHours: 24,
       serverOptions: [
@@ -370,7 +355,6 @@ export const commonResponses = {
     drafts: [],
   },
   "/admin/api/managed-messages/capabilities": { canWrite: true },
-  "/admin/api/message-templates": { guildId: "docs-guild", templates: [] },
   "/admin/api/image-rules": {
     guildId: "docs-guild",
     config: {

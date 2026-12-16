@@ -31,13 +31,11 @@ export type MentionProtectionConfigSnapshot = Omit<
 >;
 
 export function AdminMentionProtectionPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement: EntitlementInfo | null;
   initialData?: MentionProtectionLoaderData | null;
@@ -53,7 +51,6 @@ export function AdminMentionProtectionPage({
       description="Protect selected admin roles and respond to direct-user mention spam with independent escalation policies."
       readinessFeature="mention-protection"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -68,7 +65,6 @@ export function AdminMentionProtectionPage({
           <MentionProtectionEditor
             renderHeader={renderHeader}
             key={editorGeneration}
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={guildId}
             paidFeaturesAvailable={Boolean(entitlement && entitlement.tier !== "free")}
             initialData={initialData}
@@ -79,7 +75,6 @@ export function AdminMentionProtectionPage({
           />
           <ConfigurationHistoryCard
             guildId={guildId}
-            workspaceId={selectedWorkspaceId}
             feature="mention-protection"
             enabled={Boolean(entitlement && entitlement.tier !== "free")}
             hasUnsavedChanges={() => editorHasUnsavedChanges.current}
@@ -97,7 +92,6 @@ export function AdminMentionProtectionPage({
 
 function MentionProtectionEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   paidFeaturesAvailable,
   initialData,
@@ -105,7 +99,6 @@ function MentionProtectionEditor({
   onUnsavedChangesChange,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   paidFeaturesAvailable: boolean;
   initialData?: MentionProtectionLoaderData | null;
@@ -120,7 +113,7 @@ function MentionProtectionEditor({
   const api = useAdminApi();
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
   const roles = resources?.roles ?? [];
   const channels = [...(resources?.textChannels ?? []), ...(resources?.forumChannels ?? [])];
   const errors = validateMentionProtectionConfig({
@@ -155,7 +148,6 @@ function MentionProtectionEditor({
     api.setError(null);
     try {
       await createAdminLoaderClient().postJson("/admin/api/mention-protection/config", config, {
-        workspaceId: selectedWorkspaceId,
         guildId: selectedGuildId,
       });
       setSavedConfig(config);

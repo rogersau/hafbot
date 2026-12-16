@@ -1,26 +1,14 @@
-import type { WhiteLabelBotStore } from "./contracts/white-label-bot-store";
-
 export interface GuildBrandingResolver {
   resolveFooterText(guildId: string | undefined): Promise<string>;
   resolveBotDisplayName(guildId: string | undefined): Promise<string>;
 }
 
-export function createGuildBrandingResolver(
-  whiteLabelBotStore: Pick<WhiteLabelBotStore, "readWhiteLabelBot"> | undefined,
-): GuildBrandingResolver {
+export function createGuildBrandingResolver(): GuildBrandingResolver {
   return {
-    async resolveFooterText(guildId) {
-      const bot = guildId ? await whiteLabelBotStore?.readWhiteLabelBot(guildId) : null;
-      if (bot?.status === "active" && bot.brandFooterText) {
-        return bot.brandFooterText;
-      }
+    async resolveFooterText() {
       return "hafbot.xyz";
     },
-    async resolveBotDisplayName(guildId) {
-      const bot = guildId ? await whiteLabelBotStore?.readWhiteLabelBot(guildId) : null;
-      if (bot?.status === "active") {
-        return bot.displayName;
-      }
+    async resolveBotDisplayName() {
       return "HAF Bot";
     },
   };

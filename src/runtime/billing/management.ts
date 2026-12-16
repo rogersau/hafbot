@@ -30,7 +30,6 @@ export interface BillingManagementProvider {
 export interface BillingManagementStore {
   readProjection(ownerId: string): Promise<BillingSubscriptionProjection | null>;
   countAssignments(ownerId: string): Promise<number>;
-  hasWhiteLabelObligation(ownerId: string): Promise<boolean>;
 }
 
 export function createBillingManagementService(options: {
@@ -70,10 +69,7 @@ export function createBillingManagementService(options: {
         throw new ManagementError("unsupported_price", 400);
       }
       if (source.plan === "premium_plus" && target.plan === "premium") {
-        if (
-          (await options.store.countAssignments(ownerId)) > 1 ||
-          (await options.store.hasWhiteLabelObligation(ownerId))
-        ) {
+        if ((await options.store.countAssignments(ownerId)) > 1) {
           throw new ManagementError("downgrade_obligations_unresolved", 409);
         }
         if (!projection.currentPeriodEndMs) throw new ManagementError("renewal_date_missing", 409);

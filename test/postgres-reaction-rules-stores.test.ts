@@ -7,7 +7,7 @@ import {
   createPostgresDatabaseCapabilityFromEnvironment,
   type PostgresDatabaseCapability,
 } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresProductAnalyticsPreferenceStore } from "../src/runtime/postgres/postgres-product-analytics-preference-store";
 import { createPostgresReactionLimitStore } from "../src/runtime/postgres/postgres-reaction-limit-store";
 import { createPostgresReactionRoleStore } from "../src/runtime/postgres/postgres-reaction-role-store";
@@ -200,16 +200,13 @@ async function verifyReactionLimits(database: PostgresDatabaseCapability): Promi
 }
 
 async function resetDatabase(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 async function verifyReactionRolePanels(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
   const options = [{ emoji: "🟢", roleId: "300", label: "DayZ" }];
   const store = createPostgresReactionRoleStore(database);
-  assert.equal(await store.claimLease("100", "current", 100), true);
   const main = {
     guildId: "100",
     id: "main",
@@ -227,7 +224,7 @@ async function verifyReactionRolePanels(database: PostgresDatabaseCapability): P
     requiredRoleIds: [],
     blockedRoleIds: [],
   };
-  assert.equal(await store.savePanel(main, { token: "current", nowMs: 100 }), true);
+  assert.equal(await store.savePanel(main), true);
   const extra = {
     ...main,
     id: "regions",
@@ -239,18 +236,13 @@ async function verifyReactionRolePanels(database: PostgresDatabaseCapability): P
     options: [{ emoji: "🟠", roleId: "301", label: "Europe" }],
     publishedOptions: [{ emoji: "🟠", roleId: "301", label: "Europe" }],
   };
-  assert.equal(await store.savePanel(extra, { token: "current", nowMs: 100 }), true);
+  assert.equal(await store.savePanel(extra), true);
   assert.equal((await store.listPanels("100")).length, 2);
   assert.equal((await store.readPanelByMessage("100", "200", "501"))?.id, "regions");
   assert.equal(await store.readPanelByMessage("101", "200", "501"), null);
-  await store.releaseLease("100", "current");
-  assert.equal(
-    await store.savePanel({ ...extra, title: "Stale" }, { token: "current", nowMs: 100 }),
-    false,
-  );
-  assert.equal(await store.claimLease("100", "next", 200), true);
-  assert.equal(await store.deletePanel("100", { token: "next", nowMs: 200 }, "regions"), true);
-  await store.releaseLease("100", "next");
+  assert.equal(await store.savePanel({ ...extra, title: "Updated" }), true);
+  assert.equal((await store.readPanel("100", "regions"))?.title, "Updated");
+  assert.equal(await store.deletePanel("100", "regions"), true);
   assert.equal((await store.readPanel("100"))?.id, "main");
 }
 

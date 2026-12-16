@@ -5,20 +5,6 @@ export interface ManagedMessageMissingResult {
   changed: boolean;
 }
 
-export interface ManagedMessageCanonicalDeleteAudit {
-  eventKey: string;
-  guildId: string;
-  channelId: string;
-  messageId: string;
-  internalName: string;
-}
-
-export type ManagedMessageAuditClaimResult =
-  | { status: "claimed"; event: ManagedMessageCanonicalDeleteAudit; claimedAtMs: number }
-  | { status: "busy" }
-  | { status: "delivered" }
-  | { status: "missing" };
-
 export interface ManagedMessageDraftClaim {
   draft: ManagedMessageDraft;
   claimedAtMs: number;
@@ -76,18 +62,6 @@ export interface ManagedMessageStore {
     messageId: string,
     updatedAtMs?: number,
   ): Promise<ManagedMessageMissingResult | null>;
-  claimCanonicalMessageDeleteAudit(
-    guildId: string,
-    channelId: string,
-    messageId: string,
-    claimedAtMs?: number,
-  ): Promise<ManagedMessageAuditClaimResult>;
-  markCanonicalMessageDeleteAuditDelivered(
-    eventKey: string,
-    claimedAtMs: number,
-    deliveredAtMs?: number,
-  ): Promise<void>;
-  releaseCanonicalMessageDeleteAuditClaim(eventKey: string, claimedAtMs: number): Promise<void>;
   /** Removes the entity and its media refs, returning refs made orphaned by the deletion. */
   delete(guildId: string, id: string): Promise<string[]>;
   /** Removes the draft and its media refs, returning refs made orphaned by the deletion. */

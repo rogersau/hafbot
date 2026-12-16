@@ -14,7 +14,6 @@ export interface AdminPageHeaderProps {
   actions?: ReactNode;
   readinessFeature?: AdminPermissionFeature;
   selectedGuildId?: string;
-  selectedWorkspaceId?: string;
   hasUnsavedChanges?: boolean;
 }
 
@@ -35,7 +34,6 @@ export function AdminPageHeader({
   actions,
   readinessFeature,
   selectedGuildId = "",
-  selectedWorkspaceId = "",
   hasUnsavedChanges = false,
 }: AdminPageHeaderProps) {
   const navSection = useAdminNavSection();
@@ -54,7 +52,6 @@ export function AdminPageHeader({
             <FeatureReadiness
               feature={readinessFeature}
               selectedGuildId={selectedGuildId}
-              selectedWorkspaceId={selectedWorkspaceId}
               hasUnsavedChanges={hasUnsavedChanges}
             />
           </Suspense>

@@ -14,7 +14,9 @@
     "dist-admin/**",
     "dist-node/**",
     "dist-tests/**",
-    "docs/generated/**",
+    "docs-site/.vitepress/.temp/**",
+    "docs-site/.vitepress/cache/**",
+    "docs-site/.vitepress/dist/**",
     "docs/migrations/**",
     "node_modules/**"
   ]

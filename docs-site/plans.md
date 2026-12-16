@@ -1,5 +1,5 @@
 ---
-description: "Compare HAF Bot Free, Premium and Premium Plus. Check AUD prices, ticket and player-link limits, managed storage and shared white-label bot access."
+description: "Compare HAF Bot Free, Premium and Premium Plus. Check AUD prices, ticket and player-link limits and managed storage."
 ---
 
 # Compare Plans
@@ -8,21 +8,19 @@ These plans apply to the hosted HAF service. [Self-hosted mode](/self-hosting) i
 feature capabilities without a hosted subscription, with operator-owned infrastructure and external
 services. Existing resource and safety limits still apply; see the self-hosting guide for details.
 
-Free includes HAF Bot's core community, identity, moderation, and automation tools. Premium removes Free limits and unlocks features with higher processing or hosting costs. Premium Plus includes the same per-server features as Premium, but can cover up to three Discord servers and includes one shared White-Label Bot identity.
+Free includes HAF Bot's core community, identity, moderation, and automation tools. Premium removes Free limits and unlocks features with higher processing or hosting costs. Premium Plus includes the same per-server features as Premium, but can cover up to three Discord servers.
 
 - **Plan Owner** — the HAF account that buys and manages the subscription.
 - **Guild Assignment** — a Discord server selected to receive that subscription's paid features.
-- **White-Label Bot** — a custom bot name and brand shared across the Plan Owner's assigned Premium Plus servers.
 
 ## Plan Overview
 
-|                                   | Free                   | Premium                     | Premium Plus                                         |
-| --------------------------------- | ---------------------- | --------------------------- | ---------------------------------------------------- |
-| Standard price                    | $0                     | AU$4.99/month or AU$45/year | AU$8.99/month or AU$80/year                          |
-| Servers receiving plan features   | No subscription needed | 1 assigned server           | Up to 3 assigned servers                             |
-| Bot identity                      | HAF Bot                | HAF Bot                     | HAF Bot or one shared White-Label Bot identity       |
-| White-Label Bot installations     | Not included           | Not included                | Any or all assigned servers under one name and brand |
-| Managed object storage per server | 100 MB                 | 1 GB                        | 1 GB                                                 |
+|                                   | Free                   | Premium                     | Premium Plus                |
+| --------------------------------- | ---------------------- | --------------------------- | --------------------------- |
+| Standard price                    | $0                     | AU$4.99/month or AU$45/year | AU$8.99/month or AU$80/year |
+| Servers receiving plan features   | No subscription needed | 1 assigned server           | Up to 3 assigned servers    |
+| Bot identity                      | HAF Bot                | HAF Bot                     | HAF Bot                     |
+| Managed object storage per server | 100 MB                 | 1 GB                        | 1 GB                        |
 
 These are the standard subscription prices, with no launch-place limit. New and returning Plan
 Owners can choose the current offer. Check [hafbot.xyz](https://hafbot.xyz) or Billing for the
@@ -35,28 +33,19 @@ HAF keeps saved configuration and existing records. Paid-only processing stops, 
 
 ## Identity and Community
 
-| Feature                | Free                                             | Premium                               | Premium Plus            |
-| ---------------------- | ------------------------------------------------ | ------------------------------------- | ----------------------- |
-| Player Link            | Up to 100 links across supported platforms       | No plan limit                         | No plan limit           |
-| Member Verification    | Welcome DM or panel with Discord-button verify   | Adds Turnstile and Steam Link methods | Same as Premium         |
-| Clan Management: Clans | Up to 5 active Clans per server                  | Up to 25 active Clans per server      | Same as Premium         |
-| Clan members           | Up to 25 per Clan                                | No plan limit                         | No plan limit           |
-| Clan officers          | Up to 5 per Clan                                 | Up to 5 per Clan                      | Up to 5 per Clan        |
-| LFG                    | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
-| Marketplace            | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
-| Events                 | Not included; saved configuration stays inactive | Included                              | Included                |
-| Tickets                | 1 panel with 1 ticket type and intake questions  | No plan limit on panels or types      | Same as Premium         |
-| Ticket claiming        | Included                                         | Included                              | Included                |
-| Ordinary transcripts   | Included                                         | Included                              | Included                |
-| Advanced ticket tools  | Not included                                     | Included                              | Included                |
-
-Guild admins may set lower local limits for active Clans, members per Clan, and officers per Clan under **Admin Dashboard → Clan Management**. A local limit cannot raise the plan allowance. Leaving a field blank uses the plan maximum.
-
-Lowering a limit does not remove existing Clans or members. It blocks additions until usage is below the configured limit.
+| Feature               | Free                                             | Premium                               | Premium Plus            |
+| --------------------- | ------------------------------------------------ | ------------------------------------- | ----------------------- |
+| Player Link           | Up to 100 links across supported platforms       | No plan limit                         | No plan limit           |
+| Member Verification   | Welcome DM or panel with Discord-button verify   | Adds Turnstile and Steam Link methods | Same as Premium         |
+| LFG                   | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
+| Marketplace           | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
+| Events                | Not included; saved configuration stays inactive | Included                              | Included                |
+| Tickets               | 1 panel with 1 ticket type and intake questions  | No plan limit on panels or types      | Same as Premium         |
+| Ticket claiming       | Included                                         | Included                              | Included                |
+| Ordinary transcripts  | Included                                         | Included                              | Included                |
+| Advanced ticket tools | Not included                                     | Included                              | Included                |
 
 Advanced Ticket tools include auto-replies and conditional replies, anonymous Ticket types, AI transcript summaries, creator-role restrictions, and configurable per-member creation limits and exclusions. Free Tickets can still notify a configured support role when a Ticket opens.
-
-[Suggestions](/features/suggestions) is also included on every plan, with no HAF plan quantity limit.
 
 [Commerce](/features/commerce) is a separate, restricted pilot, not a generally available paid-plan benefit. Buying Premium does not grant seller approval or enable production sales.
 
@@ -85,13 +74,8 @@ Admin Mention Protection is available on every plan. Free can warn, delete, or d
 | Timed Roles                  | Included                                 | Included                         | Included                         |
 | Reaction Roles               | 10 panels, up to 20 choices each         | 10 panels, up to 20 choices each | 10 panels, up to 20 choices each |
 | Custom Replies and Schedules | 50 replies and 10 schedules              | Same as Free                     | Same as Free                     |
-| Chat Moderation              | Included, up to 25 rules                 | Same as Free                     | Same as Free                     |
-| Content Feeds                | Up to 10 subscriptions                   | Same as Free                     | Same as Free                     |
-| Reputation                   | Included                                 | Included                         | Included                         |
-| Discord Ban Appeals          | Included                                 | Included                         | Included                         |
 | Guild Audit Log              | Included                                 | Included                         | Included                         |
 | Player Count                 | Not included                             | Included                         | Included                         |
-| Server Levels (Beta)         | Not included                             | Up to 5 servers                  | Up to 5 servers                  |
 | Webhooks                     | Not included                             | Included                         | Included                         |
 
 **No plan limit** means HAF does not impose a subscription quantity limit. Discord limits, validation rules, abuse safeguards, storage allowances, and external-provider limits still apply.

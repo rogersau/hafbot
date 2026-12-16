@@ -12,7 +12,7 @@ import type {
   StripeSubscriptionState,
 } from "../src/runtime/billing/types";
 import { createPostgresDatabaseCapabilityFromEnvironment } from "../src/runtime/postgres/postgres-capability";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const NOW = 1_800_000_000_000;
@@ -32,8 +32,7 @@ test(
       PG_POOL_MAX: "4",
     });
     try {
-      await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-      await initializePostgresSchema(database);
+      await resetPostgresTestDatabase(database);
       const store = new PostgresBillingSyncStore(database);
       const catalog = new Map<string, BillingCatalogEntry>([
         [

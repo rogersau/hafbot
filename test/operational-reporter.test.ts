@@ -53,7 +53,6 @@ test("Sentry mapping covers severity, tags, identifiers, context, and cause type
       message: "warning",
       cause: "non-error cause",
       guildId: "guild",
-      workspaceId: "workspace",
       operation: "operation",
       environment: "staging",
       correlationId: "correlation",
@@ -81,7 +80,6 @@ test("Sentry mapping covers severity, tags, identifiers, context, and cause type
     event_code: "ops.warning",
     severity: "warning",
     guild_id: "guild",
-    workspace_id: "workspace",
     operation: "operation",
     environment: "staging",
     correlation_id: "correlation",
@@ -221,8 +219,6 @@ test("gateway aggregate failures keep provider payloads out of operational telem
           }),
       }),
     },
-    whiteLabelBots: { listActiveWhiteLabelBots: async () => [] },
-    resolveToken: async () => "unused",
   });
   let aggregateFailure: unknown;
   await assert.rejects(
@@ -280,12 +276,6 @@ test("gateway transport rejections cannot expose unknown nested error text or pa
         },
       }),
     },
-    whiteLabelBots: {
-      listActiveWhiteLabelBots: async () => {
-        throw "private discovery payload";
-      },
-    },
-    resolveToken: async () => "unused",
   });
   console.error = (...args: unknown[]) => logs.push(args[0]);
   __testing.setSentryClient(recorder.client);
@@ -311,7 +301,7 @@ test("gateway transport rejections cannot expose unknown nested error text or pa
   }
   const captured = recorder.exceptions[0];
   assert.ok(captured instanceof AggregateError);
-  assert.equal(captured.errors.length, 2);
+  assert.equal(captured.errors.length, 1);
   const errors = captured.errors.map((error: unknown) =>
     error instanceof Error
       ? { name: error.name, message: error.message, stack: error.stack, cause: error.cause }
@@ -321,7 +311,6 @@ test("gateway transport rejections cannot expose unknown nested error text or pa
   assert.equal(captured.errors[0].name, "Error");
   assert.match(captured.errors[0].message, /omitted/);
   assert.equal(captured.errors[0].stack, undefined);
-  assert.match(String(captured.errors[1]), /omitted/);
   assert.match(upstream.message, /private@example.com/);
 });
 

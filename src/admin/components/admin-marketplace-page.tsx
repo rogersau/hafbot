@@ -75,12 +75,10 @@ export function validateAdditionalChoices(choices: MarketplaceAdditionalChoice[]
 }
 
 export function AdminMarketplacePage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: MarketplaceLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -93,7 +91,6 @@ export function AdminMarketplacePage({
       description="Configure the marketplace noticeboard, server choices, and post management."
       readinessFeature="marketplace"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -106,7 +103,6 @@ export function AdminMarketplacePage({
       ) : (
         <MarketplaceEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={trimmedGuildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -118,13 +114,11 @@ export function AdminMarketplacePage({
 
 function MarketplaceEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: MarketplaceLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -142,7 +136,7 @@ function MarketplaceEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources } = useGuildResources(selectedGuildId);
 
   function discardChanges() {
     if (!savedConfig) return;
@@ -189,9 +183,11 @@ function MarketplaceEditor({
     api.setError(null);
     setSaving(true);
     try {
-      await createAdminLoaderClient().postJson("/admin/api/marketplace/config", resource.config, {
-        workspaceId: selectedWorkspaceId,
-      });
+      await createAdminLoaderClient().postJson(
+        "/admin/api/marketplace/config",
+        resource.config,
+        {},
+      );
       setSavedConfig(resource.config);
       toast.success(NOTICEBOARD_SAVE_SUCCESS_MESSAGE);
       setSaved(true);
@@ -223,7 +219,6 @@ function MarketplaceEditor({
         "/admin/api/marketplace/disable",
         {},
         {
-          workspaceId: selectedWorkspaceId,
           guildId: selectedGuildId,
         },
       );
@@ -286,7 +281,7 @@ function MarketplaceEditor({
           postId: post.id,
           closedByUserId: "admin-dashboard",
         },
-        { workspaceId: selectedWorkspaceId, guildId: selectedGuildId },
+        { guildId: selectedGuildId },
       );
       toast.success(`Closed marketplace post ${post.id}.`);
       await refreshAdminRouteData(onRouteDataRefresh);
@@ -424,7 +419,6 @@ function MarketplaceEditor({
               }
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "marketplace",
                 dependencyKey: "notice_channel",
                 label: "noticeboard channel",
@@ -453,7 +447,6 @@ function MarketplaceEditor({
               }
               creation={{
                 guildId: selectedGuildId,
-                workspaceId: selectedWorkspaceId,
                 surfaceKey: "marketplace",
                 dependencyKey: "log_channel",
                 label: "log channel",

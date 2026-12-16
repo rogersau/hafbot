@@ -267,21 +267,6 @@ test("extractCommandInvocation parses /ticket history with an optional member", 
   );
 });
 
-test("extractCommandInvocation parses /ticket reply with a Message Template", () => {
-  assert.deepEqual(
-    extractCommandInvocation({
-      type: 2,
-      data: {
-        name: "ticket",
-        options: [
-          { name: "reply", type: 1, options: [{ name: "template", type: 3, value: "template-1" }] },
-        ],
-      },
-    }),
-    { commandName: "ticket", subcommandName: "reply", templateId: "template-1" },
-  );
-});
-
 test("extractCommandInvocation rejects unknown commands and subcommands", () => {
   const bogusSub = {
     data: {
@@ -379,212 +364,6 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
           description: "Custom command name shown by the server admins",
           required: true,
           max_length: 40,
-        },
-      ],
-    },
-    {
-      name: "Report Message",
-      type: 3,
-    },
-    {
-      name: "rep",
-      description: "Thank helpful community members",
-      options: [
-        {
-          type: 1,
-          name: "give",
-          description: "Thank a helpful teammate",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Why you are thanking this member",
-              max_length: 500,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "profile",
-          description: "View a member's reputation",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: false,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "leaderboard",
-          description: "View reputation leaders",
-        },
-      ],
-    },
-    {
-      name: "mod",
-      description: "Staff moderation tools",
-      options: [
-        {
-          type: 1,
-          name: "warn",
-          description: "Record a member warning",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Private staff reason",
-              required: true,
-              max_length: 500,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "history",
-          description: "View private member moderation history",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: true,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "timeout",
-          description: "Time out a member",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Private staff reason",
-              required: true,
-              max_length: 500,
-            },
-            {
-              type: 4,
-              name: "minutes",
-              description: "Timeout duration in minutes",
-              min_value: 1,
-              max_value: 40320,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "kick",
-          description: "Remove a member from the server",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Private staff reason",
-              required: true,
-              max_length: 500,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "ban",
-          description: "Ban a member without deleting message history",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Private staff reason",
-              required: true,
-              max_length: 500,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "unban",
-          description: "Unban a Discord account by ID",
-          options: [
-            {
-              type: 3,
-              name: "user",
-              description: "Discord user ID to unban",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Private staff reason",
-              required: true,
-              max_length: 500,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "purge",
-          description: "Remove matching recent messages in this channel",
-          options: [
-            {
-              type: 3,
-              name: "reason",
-              description: "Private staff reason",
-              required: true,
-              max_length: 500,
-            },
-            {
-              type: 4,
-              name: "count",
-              description: "Number of recent messages to inspect",
-              min_value: 1,
-              max_value: 100,
-            },
-            {
-              type: 6,
-              name: "user",
-              description: "Member to target",
-              required: false,
-            },
-            {
-              type: 3,
-              name: "contains",
-              description: "Only delete messages containing this text",
-              max_length: 100,
-            },
-          ],
         },
       ],
     },
@@ -736,84 +515,6 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
       ],
     },
     {
-      name: "wardogs",
-      description: "Look up WARDOGS progression and the Gold Exchange price",
-      options: [
-        {
-          type: 1,
-          name: "stats",
-          description: "Look up a public WARDOGS progression snapshot",
-          options: [
-            { type: 6, name: "user", description: "Server member to look up (defaults to you)" },
-            {
-              type: 3,
-              name: "steamid",
-              description: "Look up a public profile by its SteamID64",
-              min_length: 17,
-              max_length: 17,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "gold",
-          description: "Show the latest cash price of one WARDOGS gold bar",
-        },
-        {
-          type: 1,
-          name: "gold-daily",
-          description: "Manage daily WARDOGS gold updates for this server",
-          options: [
-            {
-              type: 7,
-              name: "channel",
-              description: "Channel for the daily update",
-              channel_types: [0, 5],
-            },
-            { type: 5, name: "off", description: "Turn daily updates off" },
-          ],
-        },
-        {
-          type: 1,
-          name: "sync",
-          description: "Sync your WARDOGS progression with WARDOGS Tracker",
-          options: [
-            {
-              type: 3,
-              name: "steamid",
-              description: "Your linked SteamID64 if you have multiple accounts",
-              min_length: 17,
-              max_length: 17,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      name: "serverlevel",
-      description: "View Server Levels earned from trusted game-server attendance",
-      options: [
-        {
-          type: 1,
-          name: "profile",
-          description: "Show your Server Level or another current member's aggregate profile",
-          options: [
-            {
-              type: 6,
-              name: "user",
-              description: "Current server member to view",
-              required: false,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "leaderboard",
-          description: "Show the top Server Levels for current members",
-        },
-      ],
-    },
-    {
       name: "ticket",
       description: "Manage the current ticket channel",
       options: [
@@ -857,61 +558,6 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
             },
           ],
         },
-        {
-          type: 1,
-          name: "reply",
-          description: "Preview and send a saved Message Template",
-          options: [
-            {
-              type: 3,
-              name: "template",
-              description: "Message Template to send",
-              required: true,
-              autocomplete: true,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      name: "clan",
-      description: "Request or manage a persistent Clan",
-      options: [
-        {
-          type: 1,
-          name: "request",
-          description: "Submit a Clan Request",
-          options: [
-            { type: 3, name: "name", description: "Clan name", required: true, max_length: 100 },
-            { type: 3, name: "tag", description: "Short Clan tag", required: true, max_length: 12 },
-            {
-              type: 3,
-              name: "description",
-              description: "Clan description",
-              required: true,
-              max_length: 1000,
-            },
-            {
-              type: 3,
-              name: "focus",
-              description: "Game or platform focus",
-              required: true,
-              max_length: 200,
-            },
-            {
-              type: 3,
-              name: "recruitment",
-              description: "Initial recruitment state",
-              required: true,
-              choices: [
-                { name: "Applications open", value: "applications-open" },
-                { name: "Invite only", value: "invite-only" },
-                { name: "Closed", value: "closed" },
-              ],
-            },
-          ],
-        },
-        { type: 1, name: "manage", description: "Open your Clan management controls" },
       ],
     },
     {
@@ -1013,77 +659,6 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
               type: 3,
               name: "guild_id",
               description: "Discord guild ID whose panel should be repaired",
-              required: true,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "adjust-server-xp",
-          description: "Append a reasoned Server XP support adjustment",
-          options: [
-            {
-              type: 3,
-              name: "guild_id",
-              description: "Target Discord Guild ID",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "user_id",
-              description: "Target Discord user ID",
-              required: true,
-            },
-            {
-              type: 4,
-              name: "amount_xp",
-              description: "Whole Server XP amount; negative values correct XP",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Required private support reason",
-              required: true,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "erase-server-level-data",
-          description: "Complete a verified Server Levels personal-data erasure request",
-          options: [
-            {
-              type: 3,
-              name: "guild_id",
-              description: "Target Discord Guild ID",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "user_id",
-              description: "Target Discord user ID",
-              required: true,
-            },
-            {
-              type: 3,
-              name: "reason",
-              description: "Required private erasure verification note",
-              required: true,
-            },
-          ],
-        },
-        {
-          type: 1,
-          name: "erase-reputation-data",
-          description: "Complete a verified Reputation personal-data erasure request",
-          options: [
-            { type: 3, name: "guild_id", description: "Target Discord Guild ID", required: true },
-            { type: 3, name: "user_id", description: "Target Discord user ID", required: true },
-            {
-              type: 3,
-              name: "reason",
-              description: "Required private erasure verification note",
               required: true,
             },
           ],
@@ -1205,17 +780,10 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
     ALL_SLASH_COMMAND_DEFINITIONS.some((command) => command.name === "xboxlink"),
     "Xbox link command should be registered",
   );
-  assert.ok(
-    ALL_SLASH_COMMAND_DEFINITIONS.some((command) => command.name === "playstationlink"),
-    "PlayStation link command should be registered",
-  );
   assert.deepEqual(
     ALL_SLASH_COMMAND_DEFINITIONS.filter(
       (command) =>
-        command.name !== "steamlink" &&
-        command.name !== "xboxlink" &&
-        command.name !== "playstationlink" &&
-        command.name !== "event",
+        command.name !== "steamlink" && command.name !== "xboxlink" && command.name !== "event",
     ).sort((a, b) => a.name.localeCompare(b.name)),
     [...expected].sort((a, b) => a.name.localeCompare(b.name)),
   );
@@ -1383,12 +951,6 @@ test("extractCommandInvocation parses platform link request subcommands", () => 
     } as any),
     { commandName: "xboxlink", subcommandName: "request" },
   );
-  assert.deepEqual(
-    extractCommandInvocation({
-      data: { name: "playstationlink", options: [{ name: "request", type: 1 }] },
-    } as any),
-    { commandName: "playstationlink", subcommandName: "request" },
-  );
 });
 
 test("ALL_SLASH_COMMAND_DEFINITIONS includes the haf-admin list-guilds subcommand", () => {
@@ -1406,9 +968,6 @@ test("ALL_SLASH_COMMAND_DEFINITIONS includes the haf-admin list-guilds subcomman
       "start-gateway",
       "show-plan",
       "repair-verification-panel",
-      "adjust-server-xp",
-      "erase-server-level-data",
-      "erase-reputation-data",
       "identity-patterns",
       "list-guilds",
     ],

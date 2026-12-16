@@ -232,7 +232,7 @@ test("moderateMessageCreate deletes messages containing blocked emoji and notifi
   assert.doesNotMatch(dmMessages[0]?.content ?? "", /\nID:/);
 });
 
-test("moderateMessageCreate uses White-Label Bot display name in DM when configured", async () => {
+test("moderateMessageCreate uses resolved Bot display name in DM when configured", async () => {
   const deletedMessages: Array<{ channelId: string; messageId: string; token: string }> = [];
   const dmMessages: Array<{
     userId: string;
@@ -243,9 +243,9 @@ test("moderateMessageCreate uses White-Label Bot display name in DM when configu
 
   await moderateMessageCreate(
     {
-      id: "message-wl-1",
+      id: "message-1",
       channel_id: "channel-9",
-      guild_id: "guild-wl-1",
+      guild_id: "guild-1",
       content: "please no ✅ here",
       author: {
         id: "user-9",
@@ -259,15 +259,14 @@ test("moderateMessageCreate uses White-Label Bot display name in DM when configu
     {
       readBlocklistForGuild: async () => ({
         guilds: {
-          "guild-wl-1": {
+          "guild-1": {
             enabled: true,
             emojis: ["✅"],
           },
         },
         botUserId: "bot-1",
       }),
-      resolveBotDisplayName: async (guildId) =>
-        guildId === "guild-wl-1" ? "Custom Bot" : "HAF Bot",
+      resolveBotDisplayName: async (guildId) => (guildId === "guild-1" ? "Custom Bot" : "HAF Bot"),
       deleteChannelMessage: async (channelId, messageId, token) => {
         deletedMessages.push({ channelId, messageId, token });
       },
@@ -284,7 +283,7 @@ test("moderateMessageCreate uses White-Label Bot display name in DM when configu
   );
 
   assert.deepEqual(deletedMessages, [
-    { channelId: "channel-9", messageId: "message-wl-1", token: "bot-token" },
+    { channelId: "channel-9", messageId: "message-1", token: "bot-token" },
   ]);
   assert.match(dmMessages[0]?.content ?? "", /Your message was deleted by Custom Bot\./);
   assert.doesNotMatch(dmMessages[0]?.content ?? "", /HAF Bot/);

@@ -425,32 +425,6 @@ export function buildLfgPermissionChecks(
     );
   }
 
-  if (config.approvalFlowEnabled) {
-    const basePermissions = getBaseGuildPermissions(context);
-    const category = config.approvalVoiceCategoryId
-      ? channelMap.get(config.approvalVoiceCategoryId)
-      : null;
-    checks.push({
-      id: "lfg-private-voice-category",
-      label: "LFG private voice category",
-      status:
-        config.approvalVoiceCategoryId &&
-        category?.type === 4 &&
-        hasPermission(basePermissions, MANAGE_CHANNELS_PERMISSION)
-          ? "ok"
-          : "error",
-      detail: !config.approvalVoiceCategoryId
-        ? "Approval flow needs a Discord category for private voice rooms."
-        : !category
-          ? "The configured private voice category no longer exists in Discord."
-          : category.type !== 4
-            ? "The configured private voice target is not a Discord category."
-            : hasPermission(basePermissions, MANAGE_CHANNELS_PERMISSION)
-              ? "The bot can create private voice rooms in the configured category."
-              : "Manage Channels is missing, so private voice rooms cannot be created.",
-    });
-  }
-
   if (config.approvalAuditChannelId) {
     checks.push(
       buildConfiguredChannelCheck(
@@ -497,22 +471,6 @@ export function buildPlayerCountPermissionChecks(
   }
 
   return checks;
-}
-
-export function buildServerLevelsPermissionChecks(
-  context: GuildPermissionContext,
-  announcementChannelId: string | null,
-): AdminPermissionCheck[] {
-  if (!announcementChannelId) return [];
-  return [
-    buildConfiguredChannelCheck(
-      context,
-      new Map(context.channels.map((channel) => [channel.id, channel] as const)),
-      announcementChannelId,
-      "Server Level announcement channel access",
-      "server-levels-announcement-channel",
-    ),
-  ];
 }
 
 export function buildSteamLinkPermissionChecks(

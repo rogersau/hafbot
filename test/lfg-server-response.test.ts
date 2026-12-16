@@ -15,7 +15,6 @@ test("buildLfgServerResponse with empty server label still has valid button labe
     counterDisplayFormat: "LFG ({count})",
     approvalFlowEnabled: false,
     approvalAuditChannelId: null,
-    approvalVoiceCategoryId: null,
     expiryAction: "close" as const,
     expiryDurationHours: 24,
     serverOptions: [{ id: "srv1", label: "", emoji: null }],

@@ -8,9 +8,9 @@ import { handleImageRulesComponentInteraction } from "../src/runtime/image-rules
 import type { DiscordInteraction, RuntimeStores } from "../src/runtime/app-types";
 import type { ImageRulesModQueueItem } from "../src/types";
 
-test("Approve Deletion sends one white-label outcome DM and retries are idempotent", async () => {
+test("Approve Deletion sends one outcome DM and retries are idempotent", async () => {
   const item = buildItem();
-  const stores = buildStores(item, "Guild Helper");
+  const stores = buildStores(item);
   const requests: Array<{ url: string; body: any }> = [];
 
   await withMockedFetch(
@@ -40,7 +40,7 @@ test("Approve Deletion sends one white-label outcome DM and retries are idempote
 
   const dmBodies = requests.filter((request) => request.url.includes("/channels/dm-1/messages"));
   assert.equal(dmBodies.length, 1);
-  assert.match(dmBodies[0].body.content, /^Guild Helper:/);
+  assert.match(dmBodies[0].body.content, /^HAF Bot:/);
   assert.match(dmBodies[0].body.content, /will remain deleted/);
 });
 
@@ -76,7 +76,7 @@ test("Concurrent Restore Message clicks create one repost and one set of winner 
   const item = buildItem();
   item.queueChannelId = "queue-channel-1";
   item.queueMessageId = "queue-message-1";
-  const stores = buildStores(item, "HAF Bot", true);
+  const stores = buildStores(item, true);
   let repostCalls = 0;
   let dmMessages = 0;
   let queueEdits = 0;
@@ -157,7 +157,7 @@ test("Expired Restore claim finalizes an existing Discord receipt without repost
   item.restoreClaimExpiresAtMs = Date.now() - 1;
   item.decidedByUserId = "moderator-original";
   item.decidedAtMs = Date.now() - 30_000;
-  const stores = buildStores(item, "HAF Bot", true);
+  const stores = buildStores(item, true);
   let repostCalls = 0;
   let queueBody: any;
   let auditBody: any;
@@ -246,7 +246,7 @@ test("Restore Failed is terminal and failure side effects cannot race a retry", 
   const item = buildItem();
   item.queueChannelId = "queue-channel-1";
   item.queueMessageId = "queue-message-1";
-  const stores = buildStores(item, "HAF Bot", true);
+  const stores = buildStores(item, true);
   const bodies: any[] = [];
   let repostCalls = 0;
   let queueEdits = 0;
@@ -309,7 +309,7 @@ test("Ambiguous Discord failure keeps the claim recoverable without failure proj
   const item = buildItem();
   item.queueChannelId = "queue-channel-1";
   item.queueMessageId = "queue-message-1";
-  const stores = buildStores(item, "HAF Bot", true);
+  const stores = buildStores(item, true);
   let dmMessages = 0;
   let queueEdits = 0;
   let auditMessages = 0;
@@ -404,11 +404,7 @@ function buildItem(): ImageRulesModQueueItem {
   };
 }
 
-function buildStores(
-  item: ImageRulesModQueueItem,
-  displayName = "HAF Bot",
-  withAudit = false,
-): RuntimeStores {
+function buildStores(item: ImageRulesModQueueItem, withAudit = false): RuntimeStores {
   const transition = (
     status: ImageRulesModQueueItem["status"],
     actorUserId: string,
@@ -475,9 +471,6 @@ function buildStores(
         if (item.status !== "pending" || item.restoreClaimToken !== claimToken) return null;
         return transition("restore_failed", actorUserId, nowMs, reason);
       },
-    },
-    whiteLabelBots: {
-      readWhiteLabelBot: async () => ({ status: "active", displayName }),
     },
     guildAuditLog: {
       readConfig: async () =>

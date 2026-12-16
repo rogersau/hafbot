@@ -13,7 +13,6 @@ export interface WebRequestContext extends Pick<
     enabled?: boolean;
     authenticated: boolean;
     userProfile: Pick<CustomerSessionUser, "name" | "email" | "image"> | null;
-    playstationLinkEnabled: boolean;
     workerVersion: string;
   };
   haf: PublicRuntimeEndpoints & {

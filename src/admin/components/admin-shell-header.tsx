@@ -1,4 +1,4 @@
-import { type RefObject, type ReactNode } from "react";
+import { type RefObject } from "react";
 
 import { getAdminGuideUrl } from "../dashboard-routes";
 import { copyTextToClipboard } from "../lib/clipboard";
@@ -9,25 +9,21 @@ import { Button } from "./ui/button";
 import { BookOpenIcon, Link2Icon, MenuIcon } from "./ui/icons";
 
 /**
- * Top bar: the mobile navigation trigger, the open-page tabs (which double as
- * the breadcrumb), and the guide link for the current page.
+ * Top bar: the mobile navigation trigger and the copy-link/guide actions for
+ * the current page. Page navigation lives in the sidebar and command palette.
  */
 export function AdminShellHeader({
   currentPath,
   pageMetadata,
   selectedGuildId = "",
-  selectedWorkspaceId = "",
   onOpenMobileNavigation,
   mobileNavigationTriggerRef,
-  children,
 }: {
   currentPath: string;
   pageMetadata: AdminPageMetadata;
   selectedGuildId?: string;
-  selectedWorkspaceId?: string;
   onOpenMobileNavigation: () => void;
   mobileNavigationTriggerRef?: RefObject<HTMLButtonElement | null>;
-  children: ReactNode;
 }) {
   const guideUrl = getAdminGuideUrl(currentPath);
 
@@ -44,14 +40,9 @@ export function AdminShellHeader({
       >
         <MenuIcon className="h-4 w-4" />
       </Button>
-      {children}
       <div className="ml-auto flex items-center gap-1">
         <CopyPageLinkButton />
-        <ViewGuideLink
-          guideUrl={guideUrl}
-          selectedGuildId={selectedGuildId}
-          selectedWorkspaceId={selectedWorkspaceId}
-        />
+        <ViewGuideLink guideUrl={guideUrl} selectedGuildId={selectedGuildId} />
       </div>
     </header>
   );
@@ -86,11 +77,9 @@ function CopyPageLinkButton() {
 function ViewGuideLink({
   guideUrl,
   selectedGuildId,
-  selectedWorkspaceId,
 }: {
   guideUrl: string;
   selectedGuildId: string;
-  selectedWorkspaceId: string;
 }) {
   return (
     <Button asChild variant="ghost" size="sm">
@@ -103,7 +92,6 @@ function ViewGuideLink({
         onClick={() => {
           void reportDashboardMilestone({
             guildId: selectedGuildId,
-            workspaceId: selectedWorkspaceId,
             action: "help_opened",
           }).catch(() => undefined);
         }}

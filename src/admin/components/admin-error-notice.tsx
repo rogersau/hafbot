@@ -3,7 +3,6 @@ import { copyTextToClipboard } from "../lib/clipboard";
 import { useToast } from "./toast";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
-import { useAdminFeedback } from "./admin-feedback-dialog";
 
 /** Shared, safe presentation of the versioned admin API error contract. */
 export function AdminErrorNotice({ error }: { error: unknown }) {
@@ -11,13 +10,8 @@ export function AdminErrorNotice({ error }: { error: unknown }) {
   const apiError = error instanceof AdminApiError ? error : null;
   const recovery = recoveryLabel(apiError?.action, apiError?.retryAfterSeconds);
   const toast = useToast();
-  const openFeedback = useAdminFeedback();
   const correlationId =
     apiError?.correlationId && apiError.correlationId !== "unknown" ? apiError.correlationId : null;
-  const canSendReport = Boolean(
-    openFeedback && (correlationId || apiError?.action === "contact_support"),
-  );
-
   async function copyReference() {
     if (!correlationId) return;
     try {
@@ -33,7 +27,7 @@ export function AdminErrorNotice({ error }: { error: unknown }) {
       <AlertDescription>
         <p>{message}</p>
         {recovery ? <p className="mt-1 text-xs opacity-80">{recovery}</p> : null}
-        {correlationId || canSendReport ? (
+        {correlationId ? (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs opacity-70">
             {correlationId ? <span>Reference: {correlationId}</span> : null}
             {correlationId ? (
@@ -47,37 +41,11 @@ export function AdminErrorNotice({ error }: { error: unknown }) {
                 Copy reference
               </Button>
             ) : null}
-            {canSendReport ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-7 px-2 text-xs"
-                onClick={() =>
-                  openFeedback?.(buildFeedbackReportInput(apiError, message, correlationId))
-                }
-              >
-                Send report
-              </Button>
-            ) : null}
           </div>
         ) : null}
       </AlertDescription>
     </Alert>
   );
-}
-
-export function buildFeedbackReportInput(
-  error: AdminApiError | null,
-  message: string,
-  correlationId?: string | null,
-) {
-  return {
-    category: "problem" as const,
-    summary: `${error?.code ? `Error ${error.code}: ` : ""}${message}`.slice(0, 200),
-    correlationId: correlationId ?? undefined,
-    errorCode: error?.code,
-  };
 }
 
 function recoveryLabel(action: AdminApiError["action"], retryAfterSeconds?: number): string | null {

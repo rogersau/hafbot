@@ -25,7 +25,7 @@ import { useAdminRouteRefresh } from "../lib/admin-session";
 import { useAdminApi } from "../hooks/use-admin-api";
 import { useGuildResources } from "../hooks/use-guild-resources";
 import { ChannelSelect, MultiRoleSelect } from "./guild-resource-select";
-import { buildWorkspaceGuildPath, readResponseError } from "../lib/api";
+import { buildGuildPath, readResponseError } from "../lib/api";
 import { createAdminLoaderClient } from "../lib/admin-loader-client";
 import type { BanCasesLoaderData } from "../lib/admin-route-loaders";
 import { extractBanDetails } from "../../services/ban-case-service";
@@ -114,13 +114,11 @@ function isDraftValid(draft: EditableBanCaseSource): string | null {
 }
 
 export function AdminBanCasesPage({
-  selectedWorkspaceId,
   selectedGuildId,
   entitlement,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   entitlement?: EntitlementInfo | null;
   initialData?: BanCasesLoaderData | null;
@@ -134,7 +132,6 @@ export function AdminBanCasesPage({
       description="Auto-create forum threads when game-server ban webhooks arrive. Each banned player gets a single thread that staff can mark as completed."
       readinessFeature="ban-cases"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -154,7 +151,6 @@ export function AdminBanCasesPage({
         <>
           <BanCasesEditor
             renderHeader={renderHeader}
-            selectedWorkspaceId={selectedWorkspaceId}
             selectedGuildId={trimmedGuildId}
             initialData={initialData}
             onRouteDataRefresh={onRouteDataRefresh}
@@ -167,13 +163,11 @@ export function AdminBanCasesPage({
 
 function BanCasesEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: BanCasesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -195,7 +189,7 @@ function BanCasesEditor({
   const toast = useToast();
   const { refreshAdminRouteData } = useAdminRouteRefresh();
   const { dialog: confirmDialog, confirm } = useConfirmDialog();
-  const { resources: guildResources } = useGuildResources(selectedWorkspaceId, selectedGuildId);
+  const { resources: guildResources } = useGuildResources(selectedGuildId);
 
   const sources = resource?.sources ?? [];
   const config = resource?.config ?? null;
@@ -243,9 +237,7 @@ function BanCasesEditor({
   async function load() {
     await api.run(
       async () => {
-        const response = await fetch(
-          buildWorkspaceGuildPath("/admin/api/ban-cases", selectedWorkspaceId, selectedGuildId),
-        );
+        const response = await fetch(buildGuildPath("/admin/api/ban-cases", selectedGuildId));
         if (!response.ok) {
           throw new Error(await readResponseError(response, "Failed to load ban case data."));
         }
@@ -286,9 +278,7 @@ function BanCasesEditor({
       if (draft.publicId) body.publicId = draft.publicId;
       if (draft.sourceId) body.sourceId = draft.sourceId;
 
-      await createAdminLoaderClient().postJson("/admin/api/ban-cases/config", body, {
-        workspaceId: selectedWorkspaceId,
-      });
+      await createAdminLoaderClient().postJson("/admin/api/ban-cases/config", body, {});
       toast.success(draft.publicId ? "Source updated." : "Source created.");
       const blank = createBlankSource(selectedGuildId);
       setDraft(blank);
@@ -323,7 +313,7 @@ function BanCasesEditor({
           guildId: source.guildId,
           sourceId: source.sourceId,
         },
-        { workspaceId: selectedWorkspaceId, guildId: source.guildId },
+        { guildId: source.guildId },
       );
       toast.success("Source deleted.");
       if (draft.sourceId === source.sourceId) {
@@ -770,7 +760,7 @@ function BanCasesEditor({
                 await createAdminLoaderClient().postJson(
                   "/admin/api/ban-cases/config/forum-channel",
                   { guildId: selectedGuildId, forumChannelId: channelId },
-                  { workspaceId: selectedWorkspaceId },
+                  {},
                 );
                 toast.success("Forum channel updated.");
                 await load();
@@ -782,7 +772,6 @@ function BanCasesEditor({
             placeholder="Select a forum channel"
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "ban_cases",
               dependencyKey: "forum_channel",
               label: "Ban Cases forum",
@@ -817,7 +806,7 @@ function BanCasesEditor({
                 await createAdminLoaderClient().postJson(
                   "/admin/api/ban-cases/config/mod-roles",
                   { guildId: selectedGuildId, modRoleIds: roleIds },
-                  { workspaceId: selectedWorkspaceId },
+                  {},
                 );
                 toast.success("Mod roles updated.");
                 await load();
@@ -828,7 +817,6 @@ function BanCasesEditor({
             roles={roles}
             creation={{
               guildId: selectedGuildId,
-              workspaceId: selectedWorkspaceId,
               surfaceKey: "ban_cases",
               dependencyKey: "mod_role",
               label: "mod role",

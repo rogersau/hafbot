@@ -231,66 +231,6 @@
     background: hsl(var(--background));
   }
 
-  /* ── Open-page tabs live in the header and double as the breadcrumb ── */
-  .admin-workspace-tabs {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .admin-workspace-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .admin-workspace-tab {
-    position: relative;
-    display: flex;
-    height: 2rem;
-    flex: 0 0 auto;
-    align-items: center;
-    padding: 0 4px 0 10px;
-    border-radius: calc(var(--radius) - 2px);
-    color: hsl(var(--muted-foreground));
-    font-size: 0.8125rem;
-    font-weight: 500;
-    transition: background-color 140ms;
-  }
-  .admin-workspace-tab:hover {
-    color: hsl(var(--foreground));
-  }
-  .admin-workspace-tab.is-active {
-    color: hsl(var(--foreground));
-    background: hsl(var(--raised));
-  }
-  .admin-workspace-tab-target {
-    display: flex;
-    height: 100%;
-    align-items: center;
-    gap: 7px;
-    white-space: nowrap;
-  }
-  .admin-workspace-tab-close {
-    display: grid;
-    width: 20px;
-    height: 20px;
-    place-items: center;
-    border-radius: 6px;
-    color: hsl(var(--muted-foreground));
-  }
-  .admin-workspace-tab-close:hover {
-    color: hsl(var(--foreground));
-    background: hsl(var(--card));
-  }
-  .admin-workspace-tab-pin {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* ── Content ───────────────────────────────────────────────────────── */
   .admin-shell-main {
     flex: 1;

@@ -2,7 +2,7 @@ import type { WebRequestContext } from "./request-context";
 
 export type AdminDocumentData = Pick<
   WebRequestContext["admin"],
-  "authenticated" | "userProfile" | "playstationLinkEnabled" | "workerVersion"
+  "authenticated" | "userProfile" | "workerVersion"
 >;
 
 export interface WebRouterContext {

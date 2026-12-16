@@ -1,8 +1,5 @@
 export const ADMIN_GUILD_FEATURE_ROUTES = [
   { id: "automation", path: "/admin/automation", label: "Custom Replies and Schedules" },
-  { id: "chat-moderation", path: "/admin/chat-moderation", label: "Chat Moderation" },
-  { id: "content-feeds", path: "/admin/content-feeds", label: "Content Feeds" },
-  { id: "reputation", path: "/admin/reputation", label: "Reputation" },
   { id: "reaction-roles", path: "/admin/reaction-roles", label: "Reaction Roles" },
   { id: "reaction-rules", path: "/admin/blocklist", label: "Reaction Rules" },
   { id: "timed-roles", path: "/admin/timed-roles", label: "Timed Roles" },
@@ -11,12 +8,8 @@ export const ADMIN_GUILD_FEATURE_ROUTES = [
   { id: "commerce", path: "/admin/commerce", label: "Commerce" },
   { id: "marketplace", path: "/admin/marketplace", label: "Marketplace" },
   { id: "lfg", path: "/admin/lfg", label: "LFG" },
-  { id: "clans", path: "/admin/clans", label: "Clan Management" },
-  { id: "suggestions", path: "/admin/suggestions", label: "Suggestions" },
   { id: "events", path: "/admin/events", label: "Events" },
   { id: "player-count", path: "/admin/playercount", label: "Player Count" },
-  { id: "wardogs-community", path: "/admin/wardogs-community", label: "WARDOGS community" },
-  { id: "server-levels", path: "/admin/server-levels", label: "Server Levels (Beta)" },
   { id: "player-link", path: "/admin/player-link", label: "Player Link" },
   { id: "evidence-vault", path: "/admin/evidence-vault", label: "Evidence Vault" },
   { id: "image-rules", path: "/admin/image-rules", label: "Image Rules" },
@@ -54,12 +47,8 @@ const ADMIN_GUIDE_BY_ROUTE: Record<string, string> = {
   "/admin/commerce": "https://docs.hafbot.xyz/features/commerce",
   "/admin/marketplace": "https://docs.hafbot.xyz/features/marketplace",
   "/admin/lfg": "https://docs.hafbot.xyz/features/lfg",
-  "/admin/clans": "https://docs.hafbot.xyz/features/clan-management",
-  "/admin/suggestions": "https://docs.hafbot.xyz/features/suggestions",
   "/admin/events": "https://docs.hafbot.xyz/features/events",
   "/admin/playercount": "https://docs.hafbot.xyz/features/player-count",
-  "/admin/wardogs-community": "https://docs.hafbot.xyz/guides/wardogs-discord-community",
-  "/admin/server-levels": "https://docs.hafbot.xyz/features/server-levels",
   "/admin/player-link": "https://docs.hafbot.xyz/features/player-link",
   "/admin/evidence-vault": "https://docs.hafbot.xyz/features/evidence-vault",
   "/admin/image-rules": "https://docs.hafbot.xyz/features/image-rules",
@@ -90,7 +79,6 @@ const PAID_ADMIN_FEATURES: Record<string, string> = {
   "/admin/ban-cases": "Ban Cases",
   "/admin/events": "Events",
   "/admin/playercount": "Player Count",
-  "/admin/server-levels": "Server Levels (Beta)",
 };
 
 export function getPaidAdminFeature(path: string): string | null {
@@ -108,11 +96,7 @@ export const ADMIN_GUILD_DASHBOARD_PATHS = ADMIN_GUILD_DASHBOARD_SECTIONS.map(
   (section) => `/admin/${section}`,
 );
 const ADMIN_GUILD_DASHBOARD_SECTION_SET = new Set(ADMIN_GUILD_DASHBOARD_SECTIONS);
-const ADMIN_NON_GUILD_SEGMENTS = new Set([
-  "gateway",
-  "workspaces",
-  ...ADMIN_GUILD_DASHBOARD_SECTION_SET,
-]);
+const ADMIN_NON_GUILD_SEGMENTS = new Set(["gateway", ...ADMIN_GUILD_DASHBOARD_SECTION_SET]);
 
 export type AdminDashboardPath = string;
 

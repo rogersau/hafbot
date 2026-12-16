@@ -8,8 +8,6 @@ import {
   handleTicketSlashCommandInteraction,
 } from "../src/runtime/ticket-interaction-handler";
 import { handleLfgModalSubmitInteraction } from "../src/runtime/lfg-interaction-handler";
-import { createSuggestionsAdminRoutes } from "../src/runtime/admin-routes/suggestions";
-import { defaultSuggestionsConfig } from "../src/suggestions";
 import { LfgService } from "../src/services/lfg-service";
 import { TimedRoleService } from "../src/services/timed-role-service";
 import { buildTicketOpeningMessage } from "../src/services/tickets/ticket-lifecycle";
@@ -980,28 +978,6 @@ test("slow LFG submission acknowledges immediately and duplicate retry links to 
     assert.equal((await fixture.stores.lfg.listLfgPosts("guild-1", { limit: 50 })).length, 1);
   } finally {
     globalThis.fetch = originalFetch;
-    fixture.close();
-  }
-});
-
-test("shipped Suggestions defaults satisfy the first-save API and still reject invalid prompt labels", () => {
-  const fixture = createProductionRuntimeStores();
-  try {
-    const route = createSuggestionsAdminRoutes({
-      stores: fixture.stores,
-      token: "fictional-token",
-    }).find((item) => item.method === "PUT")!;
-    const config = defaultSuggestionsConfig("guild-1");
-    assert.equal(route.body?.safeParse(config).success, true);
-    assert.equal(
-      route.body?.safeParse({
-        ...config,
-        prompts: [{ id: "test", label: "x".repeat(46), required: true }],
-      }).success,
-      false,
-    );
-    assert.equal(route.body?.safeParse({ ...config, workspaceId: "" }).success, false);
-  } finally {
     fixture.close();
   }
 });

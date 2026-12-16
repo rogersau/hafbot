@@ -21,10 +21,7 @@ function AdminIndexRoute() {
 
   const firstWorkflowId = readFirstWorkflowId(context.currentSearch);
   const redirectTarget = context.selectedGuildId
-    ? withFirstWorkflow(
-        buildAdminDashboardHref("/admin", context.selectedWorkspaceId, context.selectedGuildId),
-        firstWorkflowId,
-      )
+    ? withFirstWorkflow(buildAdminDashboardHref("/admin", context.selectedGuildId), firstWorkflowId)
     : context.defaultRedirectTarget;
 
   if (redirectTarget) {
@@ -48,7 +45,6 @@ function AdminIndexRoute() {
           hasGuilds={Boolean(context.guildDirectory?.length)}
           allGuildsHidden={allGuildsHidden}
           lookupError={context.guildLookupError}
-          workspaceId={context.selectedWorkspaceId}
           onRefresh={context.refreshGuildDirectory}
           firstWorkflowId={firstWorkflowId}
         />

@@ -41,7 +41,7 @@ export class PostgresBillingGraceStore implements BillingGraceStore {
   ): Promise<void> {
     await this.database.queryResult(
       `INSERT INTO billing_reconciliation_failures(owner_id, reason, attempt_count, first_failed_at_ms, last_failed_at_ms, terminal_at_ms)
-         VALUES ($1, $2, 1, $3, $4, CASE WHEN 1 >= $5 THEN $6 ELSE NULL END)
+         VALUES ($1, $2, 1, $3, $4, CASE WHEN 1 >= $5::integer THEN $6::bigint ELSE NULL END)
          ON CONFLICT(owner_id) DO UPDATE SET
            reason = excluded.reason,
            attempt_count = billing_reconciliation_failures.attempt_count + 1,

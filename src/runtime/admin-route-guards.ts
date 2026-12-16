@@ -4,7 +4,7 @@ import type { PremiumTier, RouteAccess } from "./admin-route-registry";
 
 export function guildScopedAccess(mode: "read" | "write"): RouteAccess {
   return ({ query }) => {
-    const queryRecord = query as { guildId?: unknown; workspaceId?: unknown } | undefined;
+    const queryRecord = query as { guildId?: unknown } | undefined;
     const guildId =
       typeof queryRecord?.guildId === "string" && queryRecord.guildId.length > 0
         ? queryRecord.guildId
@@ -12,11 +12,7 @@ export function guildScopedAccess(mode: "read" | "write"): RouteAccess {
     if (!guildId) {
       return Response.json({ error: "guildId is required" }, { status: 400 });
     }
-    const workspaceId =
-      typeof queryRecord?.workspaceId === "string" && queryRecord.workspaceId.length > 0
-        ? queryRecord.workspaceId
-        : undefined;
-    return workspaceId ? { mode, guildId, workspaceId } : { mode, guildId };
+    return { mode, guildId };
   };
 }
 
@@ -29,14 +25,11 @@ export function requireGuildQueryId(query: { guildId?: string }): string {
 
 export function bodyGuildScopedAccess(mode: "read" | "write"): RouteAccess {
   return async ({ body }) => {
-    const bodyRecord = body as { guildId?: unknown; workspaceId?: unknown } | undefined;
+    const bodyRecord = body as { guildId?: unknown } | undefined;
     if (!bodyRecord || typeof bodyRecord.guildId !== "string" || bodyRecord.guildId.length === 0) {
       return Response.json({ error: "guildId is required" }, { status: 400 });
     }
-    const workspaceId = bodyRecord.workspaceId;
-    return typeof workspaceId === "string" && workspaceId.length > 0
-      ? { mode, guildId: bodyRecord.guildId, workspaceId }
-      : { mode, guildId: bodyRecord.guildId };
+    return { mode, guildId: bodyRecord.guildId };
   };
 }
 

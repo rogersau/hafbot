@@ -24,7 +24,6 @@ type RestorePreview = Awaited<ReturnType<typeof configurationRevisionsClient.res
 
 export function ConfigurationHistoryCard({
   guildId,
-  workspaceId,
   feature,
   resourceKey = "default",
   enabled,
@@ -34,7 +33,6 @@ export function ConfigurationHistoryCard({
   onReconciliationPendingChange,
 }: {
   guildId: string;
-  workspaceId: string;
   feature: ConfigurationFeatureKey;
   resourceKey?: string;
   enabled: boolean;
@@ -69,7 +67,6 @@ export function ConfigurationHistoryCard({
 
   const historyQuery = {
     guildId,
-    workspaceId: workspaceId || undefined,
     feature,
     resourceKey,
     limit: "20",
@@ -130,7 +127,6 @@ export function ConfigurationHistoryCard({
     try {
       const comparison = await configurationRevisionsClient.compare({
         guildId,
-        workspaceId: workspaceId || undefined,
         beforeRevisionId: revision.previousRevisionId ?? undefined,
         afterRevisionId: revision.id,
       });
@@ -164,7 +160,6 @@ export function ConfigurationHistoryCard({
       () =>
         configurationRevisionsClient.restorePreview({
           guildId,
-          workspaceId: workspaceId || undefined,
           feature,
           resourceKey,
           revisionId: selected.id,
@@ -203,7 +198,6 @@ export function ConfigurationHistoryCard({
     try {
       await configurationRevisionsClient.restoreRevision({
         guildId,
-        workspaceId: workspaceId || undefined,
         feature,
         resourceKey,
         revisionId: selected.id,
@@ -249,7 +243,7 @@ export function ConfigurationHistoryCard({
     }
   }
 
-  const exportHref = buildExportHref(guildId, workspaceId);
+  const exportHref = buildExportHref(guildId);
   const displayedDiff = restorePreview?.diff ?? diff;
   return (
     <Card>
@@ -700,8 +694,7 @@ function SafeValue({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function buildExportHref(guildId: string, workspaceId: string): string {
+function buildExportHref(guildId: string): string {
   const query = new URLSearchParams({ guildId, format: "json", limit: "1000" });
-  if (workspaceId) query.set("workspaceId", workspaceId);
   return `/admin/api/configuration-revisions/export?${query}`;
 }

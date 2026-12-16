@@ -21,7 +21,6 @@ const entries: FeatureResourceCatalogEntry[] = [
   role("lfg", "notification_role", "LFG notification role", "LFG Notifications"),
   voice("lfg", "counter_voice_channel", "LFG counter voice channel", "LFG (0)"),
   channel("lfg", "approval_audit_channel", "LFG approval audit channel", "lfg-approvals", true),
-  category("lfg", "approval_voice_category", "LFG voice category", "LFG Voice", true),
   channel("marketplace", "notice_channel", "Marketplace noticeboard channel", "marketplace"),
   channel("marketplace", "log_channel", "Marketplace log channel", "marketplace-log", true),
   channel(
@@ -49,27 +48,7 @@ const entries: FeatureResourceCatalogEntry[] = [
   channel("player_link", "panel_channel", "Player Link panel channel", "link-account"),
   channel("player_link", "log_channel", "Player Link log channel", "player-link-log", true),
   role("player_link", "linked_role", "Linked player role", "Linked Player"),
-  channel("wardogs_community", "gold_channel", "WARDOGS Gold Exchange channel", "wardogs-gold"),
-  voice(
-    "wardogs_community",
-    "gold_voice_channel",
-    "WARDOGS gold price voice channel",
-    "Gold price",
-  ),
-  channel("wardogs_community", "panel_channel", "WARDOGS link panel channel", "link-wardogs"),
-  voice("player_count", "status_voice_channel", "Player Count voice channel", "Players (0)"),
   channel("player_count", "alert_channel", "Player Count alert channel", "server-alerts", true),
-  forum("suggestions", "forum_channel", "Suggestion Forum", "suggestions", false),
-  channel("suggestions", "panel_channel", "Suggestion Panel channel", "suggestions"),
-  channel(
-    "suggestions",
-    "mod_queue_channel",
-    "Suggestions Mod Queue",
-    "suggestions-mod-queue",
-    true,
-  ),
-  channel("suggestions", "digest_channel", "Suggestion Digest channel", "suggestion-digest"),
-  role("suggestions", "mod_role", "Suggestion Mod role", "Suggestion Moderator"),
   role("guild_access", "admin_role", "HAF Guild Administrator role", "HAF Administrator"),
 ];
 
@@ -88,8 +67,6 @@ const pairedAccessKeys = new Set([
   "bot_defense:mod_role",
   "ban_cases:forum_channel",
   "ban_cases:mod_role",
-  "suggestions:mod_queue_channel",
-  "suggestions:mod_role",
 ]);
 
 export function readFeatureResourceCatalogEntry(

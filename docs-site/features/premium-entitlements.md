@@ -1,5 +1,5 @@
 ---
-description: "Manage HAF Bot subscriptions, assigned Discord servers and the shared Premium Plus white-label identity. Understand payment recovery and cancellation."
+description: "Manage HAF Bot subscriptions and assigned Discord servers. Understand payment recovery and cancellation."
 ---
 
 # Billing and Guild Assignments
@@ -10,7 +10,7 @@ HAF Bot has three plans: Free, Premium, and Premium Plus. See [Compare Plans](/p
 
 - **Plan Owner** — the HAF account that buys and manages the subscription.
 - **Guild Assignment** — the Discord server selected to receive paid features from that subscription.
-- **Premium Plus** — covers up to three assigned Discord servers and includes one shared White-Label Bot identity.
+- **Premium Plus** — covers up to three assigned Discord servers.
 
 Buying a subscription does not automatically move paid access between every server you manage. Confirm the intended server has a Guild Assignment in **Billing**.
 
@@ -24,11 +24,9 @@ Buying a subscription does not automatically move paid access between every serv
 
 Moving a Guild Assignment changes which server receives the subscription. It does not transfer ownership of the subscription.
 
-## Premium Plus and White-Label Bots
+## Premium Plus
 
 Premium Plus provides the same per-server feature set as Premium for up to three assigned Discord servers.
-
-It also includes one shared White-Label Bot identity. The same custom bot name and branding can be used on any or all assigned servers. White-label setup remains tied to the Plan Owner's active Premium Plus subscription.
 
 ## Checkout and Payments
 

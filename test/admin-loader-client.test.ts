@@ -28,23 +28,19 @@ test("admin loader client GETs JSON with route query parameters and abort signal
   try {
     const client = createAdminLoaderClient(controller.signal);
     const data = await client.getJson<{ ok: boolean }>("/admin/api/example", {
-      workspaceId: " workspace-1 ",
       guildId: "guild-1",
       search: { refresh: "1", empty: "" },
     });
 
     assert.deepEqual(data, { ok: true });
-    assert.equal(
-      String(capturedInput),
-      "/admin/api/example?workspaceId=workspace-1&guildId=guild-1&refresh=1",
-    );
+    assert.equal(String(capturedInput), "/admin/api/example?guildId=guild-1&refresh=1");
     assert.equal(capturedInit?.signal, controller.signal);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("admin loader client POSTs JSON with workspace/guild threading and parses errors", async () => {
+test("admin loader client POSTs JSON with guild threading and parses errors", async () => {
   const originalFetch = globalThis.fetch;
   const controller = new AbortController();
   let capturedInput: RequestInfo | URL | null = null;
@@ -63,7 +59,7 @@ test("admin loader client POSTs JSON with workspace/guild threading and parses e
     const data = await client.postJson<{ ok: boolean }>(
       "/admin/api/example",
       { name: "value" },
-      { workspaceId: "workspace-1", guildId: "guild-1" },
+      { guildId: "guild-1" },
     );
 
     assert.deepEqual(data, { ok: true });
@@ -71,10 +67,7 @@ test("admin loader client POSTs JSON with workspace/guild threading and parses e
     assert.equal(capturedInit?.method, "POST");
     const headers = new Headers(capturedInit?.headers);
     assert.equal(headers.get("content-type"), "application/json");
-    assert.equal(
-      capturedInit?.body,
-      JSON.stringify({ name: "value", workspaceId: "workspace-1", guildId: "guild-1" }),
-    );
+    assert.equal(capturedInit?.body, JSON.stringify({ name: "value", guildId: "guild-1" }));
     assert.equal(capturedInit?.signal, controller.signal);
   } finally {
     globalThis.fetch = originalFetch;
@@ -131,14 +124,14 @@ test("loadRoute GETs row path with guild query and abort signal", async () => {
     const ctx: AdminLoaderContext = {
       abortController: controller,
       params: { guildId: "guild-1" },
-      location: { searchStr: "?workspaceId=workspace-1" },
+      location: { searchStr: "" },
     };
     const row: AdminRouteTableRow<{ value: number }> = {
       path: "/admin/api/route",
     };
     const result = await client.loadRoute(row, ctx, async () => null);
 
-    assert.equal(capturedPath, "/admin/api/route?workspaceId=workspace-1&guildId=guild-1");
+    assert.equal(capturedPath, "/admin/api/route?guildId=guild-1");
     assert.equal(capturedInit?.signal, controller.signal);
     assert.deepEqual(result.data, { value: 1 });
     assert.equal(typeof result.loadedAt, "number");

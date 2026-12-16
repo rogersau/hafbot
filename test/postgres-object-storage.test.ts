@@ -9,7 +9,7 @@ import {
 } from "../src/runtime/postgres/postgres-capability";
 import { createPostgresGuildEntitlementStore } from "../src/runtime/postgres/postgres-guild-entitlement-store";
 import { createPostgresGuildObjectStore } from "../src/runtime/postgres/postgres-guild-object-store";
-import { initializePostgresSchema } from "../src/runtime/postgres/postgres-schema";
+import { resetPostgresTestDatabase } from "./support/postgres";
 import { createPostgresPlayerCountStreakReportedStore } from "../src/runtime/postgres/postgres-player-count-streak-store";
 import { createPostgresSteamBanLookupStore } from "../src/runtime/postgres/postgres-steam-ban-lookup-store";
 import { InMemoryObjectStore } from "./support/in-memory-object-store";
@@ -349,8 +349,7 @@ async function verifyTtlCaches(database: PostgresDatabaseCapability): Promise<vo
 }
 
 async function initializeFreshTestSchema(database: PostgresDatabaseCapability): Promise<void> {
-  await database.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-  await initializePostgresSchema(database);
+  await resetPostgresTestDatabase(database);
 }
 
 function assertSafeTestDatabase(value: string): void {

@@ -64,7 +64,7 @@ const playerCountArgs = z
 
 const platformLinkPanelPublishArgs = z
   .object({
-    platform: z.enum(["steam", "xbox", "playstation"]),
+    platform: z.enum(["steam", "xbox"]),
     panelChannelId: safeId,
   })
   .strict();

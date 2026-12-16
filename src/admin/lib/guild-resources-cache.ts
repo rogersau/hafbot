@@ -1,5 +1,5 @@
 import { getAdminRead, type AdminReadCache } from "./admin-read";
-import { buildWorkspaceGuildPath, describeError } from "./api";
+import { buildGuildPath, describeError } from "./api";
 
 export interface GuildResource {
   id: string;
@@ -19,6 +19,10 @@ export interface GuildResources {
 
 export type GuildResourcesCache = AdminReadCache;
 
+// Serves callers with no admin session to borrow a cache from: the direct
+// loadGuildResources API and hooks rendered outside AdminDashboard via
+// useOptionalAdminSession. Session-backed callers pass their own cache, so
+// this fallback never shadows the per-session cache in the dashboard.
 const fallbackCache: GuildResourcesCache = new Map();
 
 interface LoadGuildResourcesOptions {
@@ -27,16 +31,8 @@ interface LoadGuildResourcesOptions {
   cache?: GuildResourcesCache;
 }
 
-export function getGuildResourcesRequest(
-  workspaceId: string,
-  guildId: string,
-  options: LoadGuildResourcesOptions = {},
-) {
-  const url = buildWorkspaceGuildPath(
-    options.path ?? "/admin/api/tickets/resources",
-    workspaceId.trim(),
-    guildId.trim(),
-  );
+export function getGuildResourcesRequest(guildId: string, options: LoadGuildResourcesOptions = {}) {
+  const url = buildGuildPath(options.path ?? "/admin/api/tickets/resources", guildId.trim());
   async function fetchResources(refresh = false) {
     const response = await fetch(refresh ? `${url}&refresh=1` : url);
     if (!response.ok) {
@@ -50,11 +46,10 @@ export function getGuildResourcesRequest(
 }
 
 export function loadGuildResources(
-  workspaceId: string,
   guildId: string,
   options: LoadGuildResourcesOptions = {},
 ): Promise<GuildResources> {
-  const { read, refresh } = getGuildResourcesRequest(workspaceId, guildId, options);
+  const { read, refresh } = getGuildResourcesRequest(guildId, options);
   return options.refresh ? refresh() : read.ensure();
 }
 

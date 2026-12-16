@@ -9,7 +9,6 @@ import type {
   ManagedMessageEmbed,
   ManagedMessageEmbedField,
   ManagedMessageLinkButton,
-  MessageTemplate,
 } from "../../types";
 import { AdminPageHeader, type AdminPageHeaderRenderer } from "./admin-page-header";
 import { FormField, SectionHeader, SettingsBlock } from "./admin-form-layout";
@@ -38,16 +37,6 @@ const ManagedMediaUpload = lazy(async () => ({
   default: (await import("./managed-media-upload")).ManagedMediaUpload,
 }));
 
-export function saveAndContinueMutation<T>(
-  mode: "managed-message" | "template",
-  mutations: {
-    managedMessage: () => Promise<T>;
-    template: () => Promise<T>;
-  },
-): Promise<T> {
-  return mode === "template" ? mutations.template() : mutations.managedMessage();
-}
-
 interface ManagedMessageEditorDraft {
   id: string | null;
   internalName: string;
@@ -55,22 +44,18 @@ interface ManagedMessageEditorDraft {
   embeds: ManagedMessageEmbed[];
   buttons: ManagedMessageLinkButton[];
   announcement: ManagedMessageAnnouncement;
-  availableForTicketReplies: boolean;
 }
 
 interface EditorSnapshot {
   draft: ManagedMessageEditorDraft;
-  mode: "managed-message" | "template";
   scheduledLocal: string;
 }
 
 export function AdminManagedMessagesPage({
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: ManagedMessagesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -82,7 +67,6 @@ export function AdminManagedMessagesPage({
       description="Publish durable information as bot-owned Discord messages."
       readinessFeature="managed-messages"
       selectedGuildId={selectedGuildId}
-      selectedWorkspaceId={selectedWorkspaceId}
       hasUnsavedChanges={hasUnsavedChanges}
     />
   );
@@ -95,7 +79,6 @@ export function AdminManagedMessagesPage({
       ) : (
         <ManagedMessagesEditor
           renderHeader={renderHeader}
-          selectedWorkspaceId={selectedWorkspaceId}
           selectedGuildId={guildId}
           initialData={initialData}
           onRouteDataRefresh={onRouteDataRefresh}
@@ -107,13 +90,11 @@ export function AdminManagedMessagesPage({
 
 function ManagedMessagesEditor({
   renderHeader,
-  selectedWorkspaceId,
   selectedGuildId,
   initialData,
   onRouteDataRefresh,
 }: {
   renderHeader: AdminPageHeaderRenderer;
-  selectedWorkspaceId: string;
   selectedGuildId: string;
   initialData?: ManagedMessagesLoaderData | null;
   onRouteDataRefresh?: () => Promise<void>;
@@ -122,15 +103,13 @@ function ManagedMessagesEditor({
   const [managedDrafts, setManagedDrafts] = useState<PersistedManagedMessageDraft[]>(
     initialData?.drafts ?? [],
   );
-  const [templates, setTemplates] = useState<MessageTemplate[]>(initialData?.templates ?? []);
   const [draft, setDraft] = useState<ManagedMessageEditorDraft>(() =>
     createDraft(initialData?.messages[0]),
   );
   const [tab, setTab] = useState<"messages" | "editor">("messages");
-  const [editorMode, setEditorMode] = useState<"managed-message" | "template">("managed-message");
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [savedSnapshot, setSavedSnapshot] = useState<EditorSnapshot>(() =>
-    createEditorSnapshot(createDraft(initialData?.messages[0]), "managed-message", ""),
+    createEditorSnapshot(createDraft(initialData?.messages[0]), ""),
   );
   const [dialogRequest, setDialogRequest] = useState<ProductDialogRequest | null>(null);
   const tabReturnFocus = useRef<HTMLButtonElement | null>(null);
@@ -141,16 +120,12 @@ function ManagedMessagesEditor({
   const textChannels = initialData?.resources.textChannels ?? [];
   const roles = initialData?.resources.roles ?? [];
   const limit = initialData?.entitlement ? initialData.entitlement.limits.managedMessagesMax : 3;
-  const templateLimit =
-    initialData?.entitlement?.limits.messageTemplatesMax === undefined
-      ? 3
-      : initialData.entitlement.limits.messageTemplatesMax;
   const canWrite = initialData?.canWrite ?? true;
 
   const hasUnsavedChanges =
     canWrite &&
     tab === "editor" &&
-    !snapshotsEqual(createEditorSnapshot(draft, editorMode, scheduledLocal), savedSnapshot);
+    !snapshotsEqual(createEditorSnapshot(draft, scheduledLocal), savedSnapshot);
 
   const selectedMessage = useMemo(
     () => messages.find((message) => message.id === draft.id) ?? null,
@@ -161,15 +136,10 @@ function ManagedMessagesEditor({
     [draft.id, managedDrafts],
   );
 
-  function loadEditor(
-    nextDraft: ManagedMessageEditorDraft,
-    mode: "managed-message" | "template",
-    schedule = "",
-  ) {
+  function loadEditor(nextDraft: ManagedMessageEditorDraft, schedule = "") {
     setDraft(nextDraft);
-    setEditorMode(mode);
     setScheduledLocal(schedule);
-    setSavedSnapshot(createEditorSnapshot(nextDraft, mode, schedule));
+    setSavedSnapshot(createEditorSnapshot(nextDraft, schedule));
     setTab("editor");
     api.setError(null);
   }
@@ -187,43 +157,17 @@ function ManagedMessagesEditor({
 
   function startNew() {
     if (!canWrite) return;
-    protectNavigation(() => loadEditor(createDraft(), "managed-message"));
-  }
-
-  function startTemplate() {
-    if (!canWrite) return;
-    protectNavigation(() => loadEditor(createDraft(), "template"));
-  }
-
-  function editTemplate(template: MessageTemplate) {
-    protectNavigation(() => loadEditor(draftFromTemplate(template), "template"));
-  }
-
-  function createFromTemplate(template: MessageTemplate) {
-    protectNavigation(() =>
-      loadEditor(
-        {
-          ...draftFromTemplate(template),
-          id: null,
-          internalName: "",
-          channelId: "",
-          availableForTicketReplies: false,
-        },
-        "managed-message",
-      ),
-    );
+    protectNavigation(() => loadEditor(createDraft()));
   }
 
   function editMessage(message: ManagedMessage) {
-    protectNavigation(() => loadEditor(draftFromMessage(message), "managed-message"));
+    protectNavigation(() => loadEditor(draftFromMessage(message)));
   }
 
   function editDraft(messageDraft: PersistedManagedMessageDraft) {
     const schedule =
       messageDraft.scheduledAtMs === null ? "" : localDateTimeValue(messageDraft.scheduledAtMs);
-    protectNavigation(() =>
-      loadEditor(draftFromMessage(messageDraft), "managed-message", schedule),
-    );
+    protectNavigation(() => loadEditor(draftFromMessage(messageDraft), schedule));
   }
 
   async function performSave(republish = false) {
@@ -241,7 +185,6 @@ function ManagedMessagesEditor({
           embeds: draft.embeds,
           buttons: draft.buttons,
           announcement: draft.announcement,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       (result) => {
         if (!("message" in result)) throw new Error("Managed Message save returned no message.");
@@ -253,7 +196,7 @@ function ManagedMessagesEditor({
           );
         });
         setDraft(draftFromMessage(message));
-        setSavedSnapshot(createEditorSnapshot(draftFromMessage(message), "managed-message", ""));
+        setSavedSnapshot(createEditorSnapshot(draftFromMessage(message), ""));
         toast.success("Managed Message saved.");
         void refreshAdminRouteData(onRouteDataRefresh);
         continueAfterSuccessfulSave();
@@ -359,7 +302,6 @@ function ManagedMessagesEditor({
           buttons: draft.buttons,
           announcement: draft.announcement,
           ...(scheduledAtMs === undefined ? {} : { scheduledAtMs }),
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       (result) => {
         const savedDraft = "draft" in result ? result.draft : undefined;
@@ -373,7 +315,7 @@ function ManagedMessagesEditor({
             savedDraft,
           ]);
           setDraft(nextDraft);
-          setSavedSnapshot(createEditorSnapshot(nextDraft, "managed-message", schedule));
+          setSavedSnapshot(createEditorSnapshot(nextDraft, schedule));
           setScheduledLocal(schedule);
           toast.success(savedDraft.status === "scheduled" ? "Publish scheduled." : "Draft saved.");
         }
@@ -384,7 +326,7 @@ function ManagedMessagesEditor({
             message,
           ]);
           setDraft(draftFromMessage(message));
-          setSavedSnapshot(createEditorSnapshot(draftFromMessage(message), "managed-message", ""));
+          setSavedSnapshot(createEditorSnapshot(draftFromMessage(message), ""));
           setScheduledLocal("");
           toast.success("Managed Message published.");
         }
@@ -409,7 +351,6 @@ function ManagedMessagesEditor({
             managedMessagesClient.save({
               ...message,
               action: publish ? "republish" : "unpublish",
-              workspaceId: selectedWorkspaceId || undefined,
             }),
           (result) => {
             if (!("message" in result)) throw new Error("Expected a message.");
@@ -441,7 +382,6 @@ function ManagedMessagesEditor({
         managedMessagesClient.delete({
           guildId: selectedGuildId,
           id: message.id,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       () => {
         setMessages((current) => current.filter((entry) => entry.id !== message.id));
@@ -468,7 +408,6 @@ function ManagedMessagesEditor({
           embeds: messageDraft.embeds,
           buttons: messageDraft.buttons,
           announcement: messageDraft.announcement,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       (result) => {
         if (!("draft" in result)) throw new Error("Schedule cancellation returned no draft.");
@@ -505,7 +444,6 @@ function ManagedMessagesEditor({
           guildId: selectedGuildId,
           id: messageDraft.id,
           draft: true,
-          workspaceId: selectedWorkspaceId || undefined,
         }),
       () => {
         setManagedDrafts((current) => current.filter((entry) => entry.id !== messageDraft.id));
@@ -515,101 +453,6 @@ function ManagedMessagesEditor({
           setTab("messages");
         }
         toast.success("Managed Message Draft deleted.");
-        void refreshAdminRouteData(onRouteDataRefresh);
-      },
-      (message) => toast.error(message),
-    );
-  }
-
-  async function saveTemplate() {
-    if (!canWrite) return;
-    if (!draft.internalName.trim()) {
-      api.setError("Internal name is required.");
-      return;
-    }
-    if (draft.embeds.some((embed) => !embed.description.trim())) {
-      api.setError("Every embed needs a description.");
-      return;
-    }
-    await api.run(
-      async () =>
-        managedMessagesClient.saveTemplate({
-          guildId: selectedGuildId,
-          workspaceId: selectedWorkspaceId || undefined,
-          id: draft.id,
-          internalName: draft.internalName,
-          embeds: draft.embeds,
-          availableForTicketReplies: draft.availableForTicketReplies,
-        }),
-      ({ template }) => {
-        setTemplates((current) =>
-          [...current.filter((entry) => entry.id !== template.id), template].sort((left, right) =>
-            left.internalName.localeCompare(right.internalName),
-          ),
-        );
-        setDraft(draftFromTemplate(template));
-        setSavedSnapshot(createEditorSnapshot(draftFromTemplate(template), "template", ""));
-        toast.success("Message Template saved.");
-        void refreshAdminRouteData(onRouteDataRefresh);
-        continueAfterSuccessfulSave();
-      },
-      (message) => toast.error(message),
-    );
-  }
-
-  async function duplicateTemplate(template: MessageTemplate) {
-    setDialogRequest({ kind: "duplicate", template, name: `${template.internalName} copy` });
-  }
-
-  async function performDuplicateTemplate(template: MessageTemplate, internalName: string) {
-    await api.run(
-      async () =>
-        managedMessagesClient.saveTemplate({
-          action: "duplicate",
-          guildId: selectedGuildId,
-          workspaceId: selectedWorkspaceId || undefined,
-          id: template.id,
-          internalName,
-        }),
-      ({ template: duplicated }) => {
-        setTemplates((current) =>
-          [...current, duplicated].sort((left, right) =>
-            left.internalName.localeCompare(right.internalName),
-          ),
-        );
-        toast.success("Message Template duplicated.");
-        void refreshAdminRouteData(onRouteDataRefresh);
-      },
-      (message) => toast.error(message),
-    );
-  }
-
-  async function removeTemplate(template: MessageTemplate) {
-    setDialogRequest({
-      kind: "confirm",
-      title: "Delete Message Template?",
-      description: `Delete “${template.internalName}”? Managed Messages created from it keep their copied content.`,
-      confirmLabel: "Delete template",
-      action: () => void performRemoveTemplate(template),
-    });
-  }
-
-  async function performRemoveTemplate(template: MessageTemplate) {
-    await api.run(
-      async () =>
-        managedMessagesClient.deleteTemplate({
-          guildId: selectedGuildId,
-          workspaceId: selectedWorkspaceId || undefined,
-          id: template.id,
-        }),
-      () => {
-        setTemplates((current) => current.filter((entry) => entry.id !== template.id));
-        if (editorMode === "template" && draft.id === template.id) {
-          setDraft(createDraft());
-          setEditorMode("managed-message");
-          setTab("messages");
-        }
-        toast.success("Message Template deleted.");
         void refreshAdminRouteData(onRouteDataRefresh);
       },
       (message) => toast.error(message),
@@ -641,13 +484,6 @@ function ManagedMessagesEditor({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            variant="outline"
-            onClick={startTemplate}
-            disabled={!canWrite || (templateLimit !== null && templates.length >= templateLimit)}
-          >
-            New Message Template
-          </Button>
-          <Button
             onClick={startNew}
             disabled={
               !canWrite || (limit !== null && messages.length + managedDrafts.length >= limit)
@@ -669,15 +505,7 @@ function ManagedMessagesEditor({
           <TabsTrigger value="messages">Existing Messages</TabsTrigger>
           {canWrite || draft.id ? (
             <TabsTrigger value="editor">
-              {editorMode === "template"
-                ? draft.id
-                  ? "Edit Template"
-                  : "Create Template"
-                : canWrite
-                  ? draft.id
-                    ? "Edit Message"
-                    : "Create Message"
-                  : "View Message"}
+              {canWrite ? (draft.id ? "Edit Message" : "Create Message") : "View Message"}
             </TabsTrigger>
           ) : null}
         </TabsList>
@@ -818,75 +646,10 @@ function ManagedMessagesEditor({
               </div>
             )}
           </SettingsBlock>
-          <SettingsBlock>
-            <SectionHeader
-              title="Message Templates"
-              description={
-                templateLimit === null
-                  ? `${templates.length} templates · Unlimited under this plan.`
-                  : `${templates.length} of ${templateLimit} templates used.`
-              }
-            />
-            {templates.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No Message Templates have been saved yet.
-              </p>
-            ) : (
-              <div className="divide-y rounded-lg border">
-                {templates.map((template) => (
-                  <div
-                    key={template.id}
-                    className="flex flex-wrap items-center justify-between gap-3 p-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{template.internalName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {template.embeds.length} embed{template.embeds.length === 1 ? "" : "s"}
-                        {template.availableForTicketReplies
-                          ? " · Available for Ticket Replies"
-                          : ""}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => createFromTemplate(template)}
-                      >
-                        Create Message
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => editTemplate(template)}>
-                        {canWrite ? "Edit" : "View"}
-                      </Button>
-                      {canWrite ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void duplicateTemplate(template)}
-                          >
-                            Duplicate
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => void removeTemplate(template)}
-                          >
-                            Delete
-                          </Button>
-                        </>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </SettingsBlock>
         </div>
       ) : (
         <Editor
           selectedGuildId={selectedGuildId}
-          selectedWorkspaceId={selectedWorkspaceId}
           draft={draft}
           setDraft={setDraft}
           selectedMessage={selectedMessage}
@@ -901,8 +664,6 @@ function ManagedMessagesEditor({
           onSchedule={() => void runDraftAction("schedule")}
           scheduledLocal={scheduledLocal}
           setScheduledLocal={setScheduledLocal}
-          mode={editorMode}
-          onSaveTemplate={() => void saveTemplate()}
           onDiscard={restoreSavedSnapshot}
         />
       )}
@@ -910,7 +671,6 @@ function ManagedMessagesEditor({
         <Suspense fallback={<p role="status">Loading dialog…</p>}>
           <ManagedMessageDialog
             request={dialogRequest}
-            templates={templates}
             returnFocus={dialogRequest.kind === "unsaved" ? tabReturnFocus.current : null}
             loading={api.loading}
             onClose={() => {
@@ -926,9 +686,6 @@ function ManagedMessagesEditor({
               } else if (request.kind === "confirm") {
                 setDialogRequest(null);
                 request.action();
-              } else {
-                setDialogRequest(null);
-                void performDuplicateTemplate(request.template, request.name);
               }
             }}
             onUnsavedSave={async () => {
@@ -938,10 +695,7 @@ function ManagedMessagesEditor({
                 setDialogRequest(null);
                 next();
               };
-              await saveAndContinueMutation(editorMode, {
-                managedMessage: performSave,
-                template: saveTemplate,
-              });
+              await performSave();
             }}
           />
         </Suspense>
@@ -958,7 +712,6 @@ function ManagedMessagesEditor({
 
   function restoreSavedSnapshot() {
     setDraft(cloneDraft(savedSnapshot.draft));
-    setEditorMode(savedSnapshot.mode);
     setScheduledLocal(savedSnapshot.scheduledLocal);
     api.setError(null);
   }
@@ -966,7 +719,6 @@ function ManagedMessagesEditor({
 
 function Editor({
   selectedGuildId,
-  selectedWorkspaceId,
   draft,
   setDraft,
   selectedMessage,
@@ -981,12 +733,9 @@ function Editor({
   onSchedule,
   scheduledLocal,
   setScheduledLocal,
-  mode,
-  onSaveTemplate,
   onDiscard,
 }: {
   selectedGuildId: string;
-  selectedWorkspaceId: string;
   draft: ManagedMessageEditorDraft;
   setDraft: (draft: ManagedMessageEditorDraft) => void;
   selectedMessage: ManagedMessage | null;
@@ -1001,8 +750,6 @@ function Editor({
   onSchedule: () => void;
   scheduledLocal: string;
   setScheduledLocal: (value: string) => void;
-  mode: "managed-message" | "template";
-  onSaveTemplate: () => void;
   onDiscard: () => void;
 }) {
   const updateEmbed = (index: number, patch: Partial<ManagedMessageEmbed>) => {
@@ -1055,27 +802,19 @@ function Editor({
           <SettingsBlock>
             <SectionHeader
               title={
-                mode === "template"
-                  ? draft.id
-                    ? `Edit ${draft.internalName || "Message Template"}`
-                    : "New Message Template"
-                  : draft.id
-                    ? `Edit ${draft.internalName || "Managed Message"}`
-                    : "New Managed Message"
+                draft.id ? `Edit ${draft.internalName || "Managed Message"}` : "New Managed Message"
               }
               description={
-                mode === "template"
-                  ? "Save reusable embed content without publishing a Discord message."
-                  : selectedMessage?.status === "unpublished"
-                    ? "Publish restores this message without repeating notifications."
-                    : selectedMessage?.status === "missing"
-                      ? "Save to recreate the missing canonical message in its original channel."
-                      : selectedMessage
-                        ? "Save updates the live Discord message immediately."
-                        : "Save a draft, publish immediately, or choose one future Scheduled Publish."
+                selectedMessage?.status === "unpublished"
+                  ? "Publish restores this message without repeating notifications."
+                  : selectedMessage?.status === "missing"
+                    ? "Save to recreate the missing canonical message in its original channel."
+                    : selectedMessage
+                      ? "Save updates the live Discord message immediately."
+                      : "Save a draft, publish immediately, or choose one future Scheduled Publish."
               }
             />
-            <div className={`grid gap-4 ${mode === "managed-message" ? "md:grid-cols-2" : ""}`}>
+            <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 label="Internal name"
                 htmlFor="managed-message-name"
@@ -1090,37 +829,24 @@ function Editor({
                   }
                 />
               </FormField>
-              {mode === "managed-message" ? (
-                <FormField
-                  label="Destination channel"
-                  htmlFor="managed-message-channel"
-                  required
-                  hint={
-                    selectedMessage ? "The destination is immutable after publication." : undefined
-                  }
-                >
-                  <ChannelSelect
-                    id="managed-message-channel"
-                    value={draft.channelId}
-                    onChange={(channelId) => setDraft({ ...draft, channelId })}
-                    channels={textChannels}
-                    disabled={Boolean(selectedMessage)}
-                    placeholder="Choose a text channel"
-                  />
-                </FormField>
-              ) : null}
-            </div>
-            {mode === "template" ? (
-              <div className="mt-4">
-                <CheckLabel
-                  checked={draft.availableForTicketReplies}
-                  label="Available for Ticket Replies"
-                  onChange={(availableForTicketReplies) =>
-                    setDraft({ ...draft, availableForTicketReplies })
-                  }
+              <FormField
+                label="Destination channel"
+                htmlFor="managed-message-channel"
+                required
+                hint={
+                  selectedMessage ? "The destination is immutable after publication." : undefined
+                }
+              >
+                <ChannelSelect
+                  id="managed-message-channel"
+                  value={draft.channelId}
+                  onChange={(channelId) => setDraft({ ...draft, channelId })}
+                  channels={textChannels}
+                  disabled={Boolean(selectedMessage)}
+                  placeholder="Choose a text channel"
                 />
-              </div>
-            ) : null}
+              </FormField>
+            </div>
           </SettingsBlock>
 
           {draft.embeds.map((embed, index) => (
@@ -1253,7 +979,6 @@ function Editor({
                         id={`managed-embed-image-${index}`}
                         label={`image for embed ${index + 1}`}
                         guildId={selectedGuildId}
-                        workspaceId={selectedWorkspaceId || undefined}
                         value={embed.imageUrl ?? ""}
                         disabled={readOnly}
                         onChange={(imageUrl) =>
@@ -1266,7 +991,6 @@ function Editor({
                         id={`managed-embed-thumbnail-${index}`}
                         label={`thumbnail for embed ${index + 1}`}
                         guildId={selectedGuildId}
-                        workspaceId={selectedWorkspaceId || undefined}
                         value={embed.thumbnailUrl ?? ""}
                         disabled={readOnly}
                         onChange={(thumbnailUrl) =>
@@ -1377,72 +1101,59 @@ function Editor({
             Add embed
           </Button>
 
-          {mode === "managed-message" ? (
-            <Suspense fallback={null}>
-              <ManagedMessageLinkButtonEditor
-                buttons={draft.buttons}
-                onChange={(buttons) => setDraft({ ...draft, buttons })}
-              />
-            </Suspense>
-          ) : null}
+          <Suspense fallback={null}>
+            <ManagedMessageLinkButtonEditor
+              buttons={draft.buttons}
+              onChange={(buttons) => setDraft({ ...draft, buttons })}
+            />
+          </Suspense>
 
-          {mode === "managed-message" ? (
-            <SettingsBlock>
-              <SectionHeader
-                title="Announcement targets"
-                description="The generated mention line stays visible after edits; only the initial Save can notify its targets."
-              />
-              <div className="space-y-4">
-                <FormField label="Roles" hint="Selected roles are the only role targets permitted.">
-                  <MultiRoleSelect
-                    value={draft.announcement.roleIds}
-                    onChange={(roleIds) =>
-                      setDraft({ ...draft, announcement: { ...draft.announcement, roleIds } })
-                    }
-                    roles={roles}
-                  />
-                </FormField>
-                <div className="flex flex-wrap gap-5 text-sm">
-                  <CheckLabel
-                    checked={draft.announcement.everyone}
-                    label="@everyone"
-                    onChange={(everyone) =>
-                      setDraft({ ...draft, announcement: { ...draft.announcement, everyone } })
-                    }
-                  />
-                  <CheckLabel
-                    checked={draft.announcement.here}
-                    label="@here"
-                    onChange={(here) =>
-                      setDraft({ ...draft, announcement: { ...draft.announcement, here } })
-                    }
-                  />
-                  <CheckLabel
-                    checked={draft.announcement.notifyOnCreate}
-                    label="Notify on initial Save"
-                    onChange={(notifyOnCreate) =>
-                      setDraft({
-                        ...draft,
-                        announcement: { ...draft.announcement, notifyOnCreate },
-                      })
-                    }
-                    disabled={Boolean(selectedMessage)}
-                  />
-                </div>
+          <SettingsBlock>
+            <SectionHeader
+              title="Announcement targets"
+              description="The generated mention line stays visible after edits; only the initial Save can notify its targets."
+            />
+            <div className="space-y-4">
+              <FormField label="Roles" hint="Selected roles are the only role targets permitted.">
+                <MultiRoleSelect
+                  value={draft.announcement.roleIds}
+                  onChange={(roleIds) =>
+                    setDraft({ ...draft, announcement: { ...draft.announcement, roleIds } })
+                  }
+                  roles={roles}
+                />
+              </FormField>
+              <div className="flex flex-wrap gap-5 text-sm">
+                <CheckLabel
+                  checked={draft.announcement.everyone}
+                  label="@everyone"
+                  onChange={(everyone) =>
+                    setDraft({ ...draft, announcement: { ...draft.announcement, everyone } })
+                  }
+                />
+                <CheckLabel
+                  checked={draft.announcement.here}
+                  label="@here"
+                  onChange={(here) =>
+                    setDraft({ ...draft, announcement: { ...draft.announcement, here } })
+                  }
+                />
+                <CheckLabel
+                  checked={draft.announcement.notifyOnCreate}
+                  label="Notify on initial Save"
+                  onChange={(notifyOnCreate) =>
+                    setDraft({
+                      ...draft,
+                      announcement: { ...draft.announcement, notifyOnCreate },
+                    })
+                  }
+                  disabled={Boolean(selectedMessage)}
+                />
               </div>
-            </SettingsBlock>
-          ) : null}
+            </div>
+          </SettingsBlock>
           {!readOnly ? (
-            mode === "template" ? (
-              <div className="flex justify-end border-t pt-4">
-                <Button variant="outline" onClick={onDiscard} disabled={saving} className="mr-2">
-                  Discard changes
-                </Button>
-                <Button onClick={onSaveTemplate} loading={saving} loadingLabel="Saving…">
-                  Save Template
-                </Button>
-              </div>
-            ) : selectedMessage ? (
+            selectedMessage ? (
               <div className="flex justify-end border-t pt-4">
                 <Button variant="outline" onClick={onDiscard} disabled={saving} className="mr-2">
                   Discard changes
@@ -1593,10 +1304,9 @@ function publishSummary(
 
 function createEditorSnapshot(
   draft: ManagedMessageEditorDraft,
-  mode: "managed-message" | "template",
   scheduledLocal: string,
 ): EditorSnapshot {
-  return { draft: cloneDraft(draft), mode, scheduledLocal };
+  return { draft: cloneDraft(draft), scheduledLocal };
 }
 
 function cloneDraft(draft: ManagedMessageEditorDraft): ManagedMessageEditorDraft {
@@ -1652,7 +1362,6 @@ function createDraft(message?: ManagedMessage): ManagedMessageEditorDraft {
         embeds: [blankEmbed()],
         buttons: [],
         announcement: { roleIds: [], everyone: false, here: false, notifyOnCreate: false },
-        availableForTicketReplies: false,
       };
 }
 
@@ -1673,22 +1382,6 @@ function draftFromMessage(
       roleIds: [...message.announcement.roleIds],
       notifyOnCreate: "scheduledAtMs" in message && message.announcement.notifyOnCreate,
     },
-    availableForTicketReplies: false,
-  };
-}
-
-function draftFromTemplate(template: MessageTemplate): ManagedMessageEditorDraft {
-  return {
-    id: template.id,
-    internalName: template.internalName,
-    channelId: "",
-    embeds: template.embeds.map((embed) => ({
-      ...embed,
-      fields: embed.fields.map((field) => ({ ...field })),
-    })),
-    buttons: [],
-    announcement: { roleIds: [], everyone: false, here: false, notifyOnCreate: false },
-    availableForTicketReplies: template.availableForTicketReplies,
   };
 }
 

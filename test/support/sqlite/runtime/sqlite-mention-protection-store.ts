@@ -2,7 +2,6 @@ import { and, eq, lt } from "drizzle-orm";
 import {
   mentionProtectionActionOutcomes,
   mentionProtectionBreaches,
-  mentionProtectionBurstEvents,
   mentionProtectionConfigs,
 } from "../db/app-schema";
 import type {
@@ -12,6 +11,10 @@ import type {
 } from "../../../../src/types";
 import { isRecord } from "../../../../src/unknown-parse";
 import { createDefaultMentionProtectionConfig } from "../../../../src/services/mention-protection/message-handler";
+import {
+  createMentionProtectionBurstWindow,
+  type MentionProtectionBurstWindowOptions,
+} from "../../../../src/runtime/mention-protection-burst-window";
 import type { MentionProtectionStore } from "../../../../src/runtime/contracts/mention-protection-store";
 import { createD1DrizzleDatabase } from "./drizzle-db";
 
@@ -20,10 +23,14 @@ type ConfigRow = typeof mentionProtectionConfigs.$inferSelect;
 const storeCache = new WeakMap<D1Database, MentionProtectionStore>();
 const ENFORCEMENT_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000;
 
-export function createSqliteMentionProtectionStore(database: D1Database): MentionProtectionStore {
+export function createSqliteMentionProtectionStore(
+  database: D1Database,
+  burstWindowOptions?: MentionProtectionBurstWindowOptions,
+): MentionProtectionStore {
   const cached = storeCache.get(database);
   if (cached) return cached;
   const db = createD1DrizzleDatabase(database);
+  const burstWindow = createMentionProtectionBurstWindow(burstWindowOptions);
 
   const store: MentionProtectionStore = {
     async readConfig(guildId) {
@@ -78,37 +85,11 @@ export function createSqliteMentionProtectionStore(database: D1Database): Mentio
     },
 
     async clearBurstWindow(guildId) {
-      await db
-        .delete(mentionProtectionBurstEvents)
-        .where(eq(mentionProtectionBurstEvents.guildId, guildId))
-        .run();
+      burstWindow.clearBurstWindow(guildId);
     },
 
     async recordBurstMessage(input) {
-      const cutoff = input.messageTimestampMs - input.windowMs;
-      await database.batch([
-        database
-          .prepare(
-            "INSERT OR IGNORE INTO mention_protection_burst_events " +
-              "(guild_id, user_id, message_id, message_timestamp_ms) VALUES (?, ?, ?, ?)",
-          )
-          .bind(input.guildId, input.userId, input.messageId, input.messageTimestampMs),
-        database
-          .prepare(
-            "DELETE FROM mention_protection_burst_events " +
-              "WHERE guild_id = ? AND user_id = ? AND message_timestamp_ms < ?",
-          )
-          .bind(input.guildId, input.userId, cutoff),
-      ]);
-      const row = await database
-        .prepare(
-          "SELECT COUNT(*) AS count FROM mention_protection_burst_events " +
-            "WHERE guild_id = ? AND user_id = ? AND message_timestamp_ms >= ? " +
-            "AND message_timestamp_ms <= ?",
-        )
-        .bind(input.guildId, input.userId, cutoff, input.messageTimestampMs)
-        .first<{ count?: unknown }>();
-      return typeof row?.count === "number" ? row.count : Number(row?.count ?? 0);
+      return burstWindow.recordBurstMessage(input);
     },
 
     async claimMessageBreaches(input) {

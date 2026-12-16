@@ -48,20 +48,4 @@ export const crossCuttingClient = {
     body: z.input<NonNullable<typeof crossCuttingContracts.profilePatch.body>>,
     signal?: AbortSignal,
   ) => callAdminContract(crossCuttingContracts.profilePatch, { body, signal }),
-  workspaceGuilds: (
-    query: z.input<NonNullable<typeof crossCuttingContracts.workspaceGuildsGet.query>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(crossCuttingContracts.workspaceGuildsGet, { query, signal }),
-  linkWorkspaceGuild: (
-    body: z.input<NonNullable<typeof crossCuttingContracts.workspaceGuildsPost.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(crossCuttingContracts.workspaceGuildsPost, { body, signal }),
-  unlinkWorkspaceGuild: (
-    body: z.input<NonNullable<typeof crossCuttingContracts.workspaceGuildsDelete.body>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(crossCuttingContracts.workspaceGuildsDelete, { body, signal }),
-  workspaces: (
-    query: z.input<NonNullable<typeof crossCuttingContracts.workspaces.query>>,
-    signal?: AbortSignal,
-  ) => callAdminContract(crossCuttingContracts.workspaces, { query, signal }),
 };

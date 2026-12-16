@@ -12,7 +12,6 @@ import {
   buildLfgPermissionChecks,
   buildMarketplacePermissionChecks,
   buildPlayerCountPermissionChecks,
-  buildServerLevelsPermissionChecks,
   buildSteamLinkPermissionChecks,
   buildEvidenceVaultPermissionChecks,
   buildTicketPermissionChecks,
@@ -52,7 +51,6 @@ const ADMIN_PERMISSION_FEATURES = [
   "marketplace",
   "lfg",
   "player-count",
-  "server-levels",
   "evidence-vault",
   "mention-protection",
   "managed-messages",
@@ -68,13 +66,11 @@ const ADMIN_PERMISSION_FEATURES = [
 
 const permissionsQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().min(1).optional(),
   feature: z.string().min(1).optional(),
 });
 
 const diagnosticsQuerySchema = z.object({
   guildId: z.string().min(1).optional(),
-  workspaceId: z.string().min(1).optional(),
 });
 
 export interface PermissionsAdminRoutesOptions {
@@ -184,7 +180,7 @@ export function createPermissionsAdminRoutes(
       path: "/admin/api/permissions/diagnostics",
       query: diagnosticsQuerySchema,
       access: ({ query }) => {
-        const queryRecord = query as { guildId?: unknown; workspaceId?: unknown } | undefined;
+        const queryRecord = query as { guildId?: unknown } | undefined;
         const guildId =
           typeof queryRecord?.guildId === "string" && queryRecord.guildId.length > 0
             ? queryRecord.guildId
@@ -192,11 +188,7 @@ export function createPermissionsAdminRoutes(
         if (!guildId) {
           return Response.json({ error: "guildId is required" }, { status: 400 });
         }
-        const workspaceId =
-          typeof queryRecord?.workspaceId === "string" && queryRecord.workspaceId.length > 0
-            ? queryRecord.workspaceId
-            : undefined;
-        return workspaceId ? { mode: "read", guildId, workspaceId } : { mode: "read", guildId };
+        return { mode: "read", guildId };
       },
       handler: async ({ query, url }) => {
         const { guildId } = query;
@@ -342,15 +334,6 @@ async function buildAdminPermissionResponse(
         context,
         servers.map((s) => s.channelId).filter((id): id is string => id !== null),
       ),
-    };
-  }
-
-  if (feature === "server-levels") {
-    const config = await stores.serverLevels?.readConfig(guildId);
-    return {
-      guildId,
-      feature,
-      checks: buildServerLevelsPermissionChecks(context, config?.announcementChannelId ?? null),
     };
   }
 
@@ -511,7 +494,6 @@ async function buildAdminPermissionDiagnosticsResponse(
     marketplaceConfig,
     lfgConfig,
     playerCountServers,
-    serverLevelConfig,
     steamLinkConfig,
     evidenceVaultConfig,
     mentionProtectionConfig,
@@ -532,7 +514,6 @@ async function buildAdminPermissionDiagnosticsResponse(
     stores.marketplace.readMarketplaceConfig(guildId),
     stores.lfg.readLfgConfig(guildId),
     stores.playerCount.listPlayerCountServers(guildId),
-    stores.serverLevels?.readConfig(guildId) ?? Promise.resolve(null),
     stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
     stores.evidenceVault.readConfig(guildId),
     stores.mentionProtection.readConfig(guildId),
@@ -566,12 +547,6 @@ async function buildAdminPermissionDiagnosticsResponse(
             playerCountServers
               .map((server) => server.channelId)
               .filter((id): id is string => id !== null),
-          )
-        : [],
-      "server-levels": features.serverLevels
-        ? buildServerLevelsPermissionChecks(
-            context,
-            serverLevelConfig?.announcementChannelId ?? null,
           )
         : [],
       "evidence-vault": features.evidenceVault

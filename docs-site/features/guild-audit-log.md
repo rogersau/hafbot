@@ -39,7 +39,7 @@ The dashboard groups events so they can be enabled, disabled, or routed together
 | Identity and verification | Player links and Member Verification results                 |
 | Moderation                | Reaction Rules, Image Rules, Bot Defense, Mention Protection |
 | Cases and evidence        | Evidence Vault access and changes, Ban Cases                 |
-| Community workflows       | Clan Management, Events, Tickets where supported             |
+| Community workflows       | Events, Tickets where supported                              |
 | Automation                | Timed Roles, Managed Messages, Player Count failures         |
 | Resource setup            | HAF-created or repaired feature resources                    |
 

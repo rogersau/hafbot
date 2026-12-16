@@ -1,10 +1,5 @@
 import type { QueueProducer } from "../../runtime/queue-types";
-import type {
-  BlocklistStore,
-  GuildEntitlementStore,
-  MessageTemplateStore,
-  TicketStore,
-} from "../../runtime/contracts";
+import type { BlocklistStore, GuildEntitlementStore, TicketStore } from "../../runtime/contracts";
 import { allowUserMentions, formatUserMention } from "../../discord";
 import { DISCORD_BUTTON_COMPONENT, DISCORD_MESSAGE_COMPONENT_ROW } from "../../discord/constants";
 import {
@@ -18,7 +13,6 @@ import {
   getGuildEntitlementLimits,
   type TicketAnswer,
   type TicketInstance,
-  type MessageTemplate,
   type TicketPanelConfig,
   type TicketTypeConfig,
 } from "../../types";
@@ -95,34 +89,10 @@ export type CloseTicketResult =
       message: string;
       recovery?: CloseTicketRecovery;
     };
-export type TicketTemplateReplyResult =
-  | { ok: true; ticket: TicketInstance; template: MessageTemplate; duplicate?: boolean }
-  | {
-      ok: false;
-      code:
-        | "unavailable"
-        | "missing"
-        | "permission"
-        | "stale"
-        | "provider-failure"
-        | "partial-success";
-      message: string;
-      recovery?: TicketTemplateReplyRecovery;
-    };
-export interface TicketTemplateReplyRecovery {
-  interactionId: string;
-  botMessageId: string;
-  ticket: TicketInstance;
-  template: MessageTemplate;
-}
 export type TicketRecoveryEnvelope =
   | { kind: "panel-recovery"; recovery: TicketPanelRecovery }
   | { kind: "open-cleanup"; recovery: OpenTicketRecovery }
-  | { kind: "close-cleanup"; recovery: CloseTicketRecovery }
-  | { kind: "template-reply-completion"; recovery: TicketTemplateReplyRecovery };
-export type TicketTemplateLookupResult =
-  | { ok: true; template: MessageTemplate }
-  | { ok: false; code: "unavailable" | "missing"; message: string };
+  | { kind: "close-cleanup"; recovery: CloseTicketRecovery };
 export interface TicketParticipantAdapters {
   readAccess(channelId: string, userId: string): Promise<{ allow: string; deny: string } | null>;
   grantAccess(channelId: string, userId: string): Promise<void>;
@@ -149,7 +119,6 @@ export function createTicketLifecycle(options: {
   tickets: TicketStore;
   blocklist: BlocklistStore;
   entitlements: GuildEntitlementStore;
-  messageTemplates?: MessageTemplateStore;
   recoveryQueue?: Pick<QueueProducer<TicketRecoveryEnvelope>, "send">;
   productAnalytics?: import("../../product-analytics").ProductAnalyticsReporter;
 }) {
@@ -690,160 +659,6 @@ export function createTicketLifecycle(options: {
         if (!notification.ok) return notification;
       }
       return { ok: true, ticket, ...(removalResult.removed ? {} : { duplicate: true }) };
-    },
-
-    async authorizeTemplateReply(command: {
-      guildId: string;
-      channelId: string;
-      actorRoleIds: string[];
-      isAdmin: boolean;
-    }): Promise<TicketAuthorizationResult> {
-      const ticket =
-        (await options.tickets.readOpenTicketByChannel(command.guildId, command.channelId)) ??
-        (await options.tickets.readOpenTicketByStaffThread(command.guildId, command.channelId));
-      if (!ticket) {
-        return { ok: false, code: "missing", message: "This Ticket is closed or missing." };
-      }
-      const isSupport =
-        ticket.supportRoleId !== null && command.actorRoleIds.includes(ticket.supportRoleId);
-      return isSupport || command.isAdmin
-        ? { ok: true, ticket }
-        : {
-            ok: false,
-            code: "permission",
-            message:
-              "Only ticket support staff or a server admin can send Ticket Template Replies.",
-          };
-    },
-
-    async readTemplateReply(command: {
-      guildId: string;
-      templateId: string;
-    }): Promise<TicketTemplateLookupResult> {
-      if (!options.messageTemplates) {
-        return {
-          ok: false,
-          code: "unavailable",
-          message: "Message Templates are temporarily unavailable.",
-        };
-      }
-      const template = await options.messageTemplates.readById(command.guildId, command.templateId);
-      if (!template?.availableForTicketReplies) {
-        return {
-          ok: false,
-          code: "missing",
-          message: "That Message Template is no longer available for Ticket Replies.",
-        };
-      }
-      return { ok: true, template };
-    },
-
-    async deliverTemplateReply(
-      adapters: { deliver(ticketChannelId: string, template: MessageTemplate): Promise<string> },
-      command: {
-        guildId: string;
-        channelId: string;
-        actorRoleIds: string[];
-        isAdmin: boolean;
-        templateId: string;
-        templateUpdatedAtMs: number;
-        interactionId: string;
-        staffUserId: string;
-        nowMs: number;
-      },
-    ): Promise<TicketTemplateReplyResult> {
-      const authorization = await this.authorizeTemplateReply({
-        guildId: command.guildId,
-        channelId: command.channelId,
-        actorRoleIds: command.actorRoleIds,
-        isAdmin: command.isAdmin,
-      });
-      if (!authorization.ok) return authorization;
-      const { ticket } = authorization;
-      const templateResult = await this.readTemplateReply({
-        guildId: command.guildId,
-        templateId: command.templateId,
-      });
-      if (!templateResult.ok) return templateResult;
-      const { template } = templateResult;
-      if (template.updatedAtMs !== command.templateUpdatedAtMs) {
-        return {
-          ok: false,
-          code: "stale",
-          message:
-            "This Message Template changed after the preview. Run `/ticket reply` again to review the latest content.",
-        };
-      }
-      const claim = {
-        interactionId: command.interactionId,
-        guildId: command.guildId,
-        ticketChannelId: ticket.channelId,
-        templateId: template.id,
-        templateInternalName: template.internalName,
-        staffUserId: command.staffUserId,
-        botMessageId: null,
-        status: "pending" as const,
-        createdAtMs: command.nowMs,
-      };
-      let claimed: boolean;
-      try {
-        claimed = await options.tickets.claimTicketTemplateReply(claim);
-      } catch (error) {
-        console.error("Failed to claim Ticket Template Reply", error);
-        return {
-          ok: false,
-          code: "provider-failure",
-          message: "Failed to send this Ticket Template Reply.",
-        };
-      }
-      if (!claimed) return { ok: true, ticket, template, duplicate: true };
-      let delivered = false;
-      try {
-        const botMessageId = await adapters.deliver(ticket.channelId, template);
-        delivered = true;
-        try {
-          await options.tickets.completeTicketTemplateReply({
-            interactionId: command.interactionId,
-            botMessageId,
-          });
-        } catch (error) {
-          console.error("Failed to persist Ticket Template Reply completion", error);
-          return {
-            ok: false,
-            code: "partial-success",
-            message: "The Ticket Template Reply was sent, but its delivery record is incomplete.",
-            recovery: { interactionId: command.interactionId, botMessageId, ticket, template },
-          };
-        }
-        return { ok: true, ticket, template };
-      } catch (error) {
-        if (!delivered) await options.tickets.releaseTicketTemplateReply(command.interactionId);
-        console.error("Failed to send Ticket Template Reply", error);
-        return {
-          ok: false,
-          code: "provider-failure",
-          message: "Failed to send this Ticket Template Reply.",
-        };
-      }
-    },
-
-    async resumeTemplateReplyCompletion(
-      recovery: TicketTemplateReplyRecovery,
-    ): Promise<TicketTemplateReplyResult> {
-      try {
-        await options.tickets.completeTicketTemplateReply({
-          interactionId: recovery.interactionId,
-          botMessageId: recovery.botMessageId,
-        });
-        return { ok: true, ticket: recovery.ticket, template: recovery.template };
-      } catch {
-        return {
-          ok: false,
-          code: "partial-success",
-          message: "The Ticket Template Reply delivery record is still incomplete.",
-          recovery,
-        };
-      }
     },
 
     async authorize(command: {

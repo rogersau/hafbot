@@ -27,7 +27,6 @@ const TICKET_CLOSE_DECLINE_CUSTOM_ID_PREFIX = "ticket:close-decline:";
 const TICKET_HISTORY_OPEN_CUSTOM_ID_PREFIX = "ticket:history-open:";
 const TICKET_HISTORY_PAGE_CUSTOM_ID_PREFIX = "ticket:history-page:";
 const TICKET_HISTORY_PROMPT_CUSTOM_ID_PREFIX = "ticket:history-prompt:";
-const TICKET_TEMPLATE_REPLY_CUSTOM_ID_PREFIX = "ticket:template-reply:";
 
 export interface TicketModalResponse {
   type: typeof DISCORD_MODAL_RESPONSE;
@@ -179,14 +178,6 @@ export function buildTicketHistoryPromptCustomId(
   return `${TICKET_HISTORY_PROMPT_CUSTOM_ID_PREFIX}${targetUserId}:${ticketChannelId}`;
 }
 
-export function buildTicketTemplateReplyCustomId(
-  ticketChannelId: string,
-  templateId: string,
-  templateUpdatedAtMs: number,
-): string {
-  return `${TICKET_TEMPLATE_REPLY_CUSTOM_ID_PREFIX}${ticketChannelId}:${templateId}:${templateUpdatedAtMs}`;
-}
-
 export function parseTicketCustomId(customId: string):
   | { action: "open"; ticketTypeId: string; panelId?: string }
   | { action: "claim"; channelId: string }
@@ -208,12 +199,6 @@ export function parseTicketCustomId(customId: string):
       beforeOpenedAtMs: number;
     }
   | { action: "history-prompt"; targetUserId: string; ticketChannelId: string }
-  | {
-      action: "template-reply";
-      ticketChannelId: string;
-      templateId: string;
-      templateUpdatedAtMs: number;
-    }
   | null {
   if (customId.startsWith(TICKET_OPEN_CUSTOM_ID_PREFIX)) {
     const value = customId.slice(TICKET_OPEN_CUSTOM_ID_PREFIX.length);
@@ -278,16 +263,6 @@ export function parseTicketCustomId(customId: string):
         targetUserId,
         excludeChannelId: excludeChannelId === "~" ? null : excludeChannelId,
       };
-    }
-  }
-
-  if (customId.startsWith(TICKET_TEMPLATE_REPLY_CUSTOM_ID_PREFIX)) {
-    const [ticketChannelId, templateId, updatedAt] = customId
-      .slice(TICKET_TEMPLATE_REPLY_CUSTOM_ID_PREFIX.length)
-      .split(":");
-    const templateUpdatedAtMs = Number(updatedAt);
-    if (ticketChannelId && templateId && Number.isSafeInteger(templateUpdatedAtMs)) {
-      return { action: "template-reply", ticketChannelId, templateId, templateUpdatedAtMs };
     }
   }
 
@@ -1538,7 +1513,7 @@ function normalizeStoredTicketResponseCondition(value: unknown): TicketResponseC
 }
 
 function isTicketLinkPlatform(value: unknown): value is TicketLinkPlatform {
-  return value === "steam" || value === "xbox" || value === "playstation";
+  return value === "steam" || value === "xbox";
 }
 
 function asStoredNullableString(value: unknown): string | null {

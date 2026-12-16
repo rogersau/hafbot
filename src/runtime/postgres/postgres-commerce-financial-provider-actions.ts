@@ -298,7 +298,7 @@ async function failAction(
              FROM commerce_financial_provider_actions
             WHERE id=$7 AND status='quarantined' AND lease_token=$8
            ON CONFLICT(guild_id,incident_key) DO UPDATE SET status='open',
-             occurrence_count=occurrence_count+1,last_seen_at_ms=excluded.last_seen_at_ms,
+             occurrence_count=commerce_incidents.occurrence_count+1,last_seen_at_ms=excluded.last_seen_at_ms,
              updated_at_ms=excluded.updated_at_ms`,
       values: [incidentId, incidentId, nowMs, nowMs, nowMs, nowMs, action.id, leaseToken],
     });

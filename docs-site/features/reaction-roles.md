@@ -34,7 +34,7 @@ Eligibility roles must be separate from selectable roles, and the same role cann
 
 ## Role Safety
 
-Selectable roles must be below HAF Bot in Discord's hierarchy. `@everyone`, integration-managed roles, and roles with staff or management permissions are rejected. HAF also rejects roles used for its staff, verification, linked-account, Clan, ticket, timed-role, or paid-role workflows. Chat Moderation moderator roles are protected even when they have no Discord permission bits. Previously configured panels and rewards are checked against the current moderator roles before granting access.
+Selectable roles must be below HAF Bot in Discord's hierarchy. `@everyone`, integration-managed roles, and roles with staff or management permissions are rejected. HAF also rejects roles used for its staff, verification, linked-account, ticket, timed-role, or paid-role workflows. Previously configured panels and rewards are checked against the current moderator roles before granting access.
 
 Use dedicated game roles.
 
@@ -57,8 +57,6 @@ Appended choices saved only as a draft remain editable until HAF writes them to 
 **Pause** stops processing selections for the selected panel. Existing member roles and other panels are retained. Publish the panel again to resume. Selections changed while processing was paused or unavailable are not backfilled; members should remove and re-add the relevant reaction afterward.
 
 **Delete panel** removes the Discord message and configuration. It leaves existing member roles in place. Remove those roles separately if access should be revoked.
-
-After switching between the standard bot and a White-Label Bot, use **Delete panel** to reset a panel owned by the previous identity, then publish a replacement. HAF removes the saved configuration; delete the previous bot's Discord message manually. Existing member roles remain in place.
 
 Bulk clearing reactions does not remove existing member roles. Use individual reaction removal or manage affected roles separately. Reaction Roles is an opt-in convenience, not a membership or payment verification system.
 

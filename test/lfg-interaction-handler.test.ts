@@ -80,12 +80,12 @@ function activePost(overrides: Partial<LfgPost> = {}): LfgPost {
   };
 }
 
-for (const scope of ["public", "clan"] as const) {
+for (const scope of ["public"] as const) {
   test(`LFG ${scope} active-post blocker links to the existing post's channel`, async (t) => {
     const fixture = await configuredFixture();
     try {
-      const channelId = scope === "clan" ? "private-clan-text" : "post-channel";
-      await fixture.stores.lfg.createLfgPost(activePost({ channelId, scope }));
+      const channelId = "post-channel";
+      await fixture.stores.lfg.createLfgPost(activePost({ channelId }));
       const fetch = t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
         assert.equal(
           String(input),
@@ -94,7 +94,7 @@ for (const scope of ["public", "clan"] as const) {
         return Response.json({ id: "post-message", channel_id: channelId });
       });
       const response = await handleLfgComponentInteraction(
-        interaction(scope === "clan" ? "lfg:create-clan" : "lfg:create"),
+        interaction("lfg:create"),
         fixture.stores,
         "token",
         new LfgService(fixture.stores.lfg, createDiscord()),
@@ -117,36 +117,19 @@ for (const scope of ["public", "clan"] as const) {
   test(`LFG ${scope} creation links to the published post`, async () => {
     const fixture = await configuredFixture();
     try {
-      const service = new LfgService(fixture.stores.lfg, createDiscord(), undefined, {
-        async readMembership() {
-          return { clanId: "clan-1", rank: "member" };
-        },
-        async readClan() {
-          return {
-            id: "clan-1",
-            tag: "CLAN",
-            lifecycleState: "active",
-            textChannelId: "private-clan-text",
-            voiceChannelId: "private-clan-voice",
-            clanLfgLeadershipOnly: false,
-          };
-        },
-        async isPublicAttributionEnabled() {
-          return false;
-        },
-      });
+      const service = new LfgService(fixture.stores.lfg, createDiscord());
       await fixture.stores.lfg.upsertLfgConfig({
         ...(await service.getConfig("guild-1")),
         serverOptions: [{ id: "dayz", label: "DayZ", emoji: null }],
       });
 
       const response = await handleLfgModalSubmitInteraction(
-        interaction(scope === "clan" ? "lfg:modal-clan:dayz" : "lfg:modal:dayz", 5),
+        interaction("lfg:modal:dayz", 5),
         fixture.stores,
         service,
       );
       const post = await fixture.stores.lfg.readActiveLfgPostByOwner("guild-1", "owner-1");
-      assert.equal(post?.channelId, scope === "clan" ? "private-clan-text" : "noticeboard");
+      assert.equal(post?.channelId, "noticeboard");
       assert.equal(post?.messageId, "published-message");
       assert.deepEqual(await response.json(), {
         type: 4,
@@ -268,23 +251,10 @@ interface CloseResponse {
 
 async function closeFixture(postOverrides: Partial<LfgPost> = {}, signer?: ComponentIdSigner) {
   const fixture = await configuredFixture();
-  const deletedChannels: string[] = [];
   const editedMessages: string[] = [];
   const post = activePost(postOverrides);
   await fixture.stores.lfg.createLfgPost(post);
-  if (post.scope !== "clan") {
-    await fixture.stores.lfg.upsertLfgVoiceChannel({
-      guildId: post.guildId,
-      postId: post.id,
-      channelId: "temporary-voice",
-      createdAtMs: Date.now(),
-      updatedAtMs: Date.now(),
-    });
-  }
   const discord = createDiscord();
-  discord.deleteChannel = async (channelId) => {
-    deletedChannels.push(channelId);
-  };
   discord.editChannelMessage = async (channelId, messageId) => {
     editedMessages.push(messageId);
     return { id: messageId, channel_id: channelId, content: "" };
@@ -318,7 +288,7 @@ async function closeFixture(postOverrides: Partial<LfgPost> = {}, signer?: Compo
     assert.equal(response.status, 200);
     return response.json() as Promise<CloseResponse>;
   }
-  return { ...fixture, post, dispatch, componentIdSigner, deletedChannels, editedMessages };
+  return { ...fixture, post, dispatch, componentIdSigner, editedMessages };
 }
 
 function closeButton(body: CloseResponse, label: string) {
@@ -329,16 +299,15 @@ function closeButton(body: CloseResponse, label: string) {
   return button.custom_id;
 }
 
-test("LFG Close asks privately, routes signed confirmation, and deletes the temporary voice channel only once", async () => {
+test("LFG Close asks privately, routes signed confirmation, and closes the post only once", async () => {
   const fixture = await closeFixture();
   try {
     const prompt = await fixture.dispatch(`lfg:close:${fixture.post.id}`);
     assert.equal(prompt.type, 4);
     assert.equal(prompt.data.flags, 64);
-    assert.match(prompt.data.content, /temporary private voice room.*deleted, disconnecting/);
+    assert.doesNotMatch(prompt.data.content, /voice channel/i);
     assert.match(prompt.data.content, /Cancel/);
     assert.equal((await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id))?.active, true);
-    assert.deepEqual(fixture.deletedChannels, []);
     assert.deepEqual(fixture.editedMessages, []);
     const confirm = closeButton(prompt, "Close post");
     const cancel = closeButton(prompt, "Cancel");
@@ -359,17 +328,14 @@ test("LFG Close asks privately, routes signed confirmation, and deletes the temp
     const closed = await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id);
     assert.equal(closed?.active, false);
     assert.equal(closed?.closedByUserId, "owner-1");
-    assert.deepEqual(fixture.deletedChannels, ["temporary-voice"]);
     assert.deepEqual(fixture.editedMessages, ["post-message"]);
-    assert.equal(await fixture.stores.lfg.readLfgVoiceChannel("guild-1", fixture.post.id), null);
     assert.match((await fixture.dispatch(confirm)).data.content, /already closed/);
-    assert.deepEqual(fixture.deletedChannels, ["temporary-voice"]);
   } finally {
     fixture.close();
   }
 });
 
-test("LFG Cancel dismisses the private prompt without closing the post or deleting its voice channel", async () => {
+test("LFG Cancel dismisses the private prompt without closing the post", async () => {
   const fixture = await closeFixture();
   try {
     const prompt = await fixture.dispatch(`lfg:close:${fixture.post.id}`);
@@ -379,8 +345,6 @@ test("LFG Cancel dismisses the private prompt without closing the post or deleti
       data: { content: "Cancelled. The LFG post is still open.", components: [] },
     });
     assert.equal((await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id))?.active, true);
-    assert.ok(await fixture.stores.lfg.readLfgVoiceChannel("guild-1", fixture.post.id));
-    assert.deepEqual(fixture.deletedChannels, []);
     assert.deepEqual(fixture.editedMessages, []);
   } finally {
     fixture.close();
@@ -413,7 +377,6 @@ test("LFG close confirmation rejects another actor, another Guild, tampering, an
       );
     }
     assert.equal((await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id))?.active, true);
-    assert.deepEqual(fixture.deletedChannels, []);
   } finally {
     fixture.close();
   }
@@ -430,7 +393,6 @@ test("LFG confirmation rechecks the current owner before closing", async (t) => 
     }));
     const denied = await fixture.dispatch(closeButton(prompt, "Close post"));
     assert.match(denied.data.content, /Only the original poster or admins/);
-    assert.deepEqual(fixture.deletedChannels, []);
     assert.deepEqual(fixture.editedMessages, []);
   } finally {
     fixture.close();
@@ -446,17 +408,15 @@ test("LFG confirmation rechecks current staff permission before closing", async 
       member: { permissions: "0", user: { id: "staff-1" } },
     });
     assert.match(denied.data.content, /Only the original poster or admins/);
-    assert.deepEqual(fixture.deletedChannels, []);
     assert.equal((await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id))?.active, true);
     const confirmed = await fixture.dispatch(closeButton(prompt, "Close post"), staff);
     assert.equal(confirmed.type, 7);
-    assert.deepEqual(fixture.deletedChannels, ["temporary-voice"]);
   } finally {
     fixture.close();
   }
 });
 
-test("LFG confirmation rechecks active state and does not delete voice resources for a stale click", async () => {
+test("LFG confirmation rechecks active state and does not edit the post for a stale click", async () => {
   const fixture = await closeFixture();
   try {
     const prompt = await fixture.dispatch(`lfg:close:${fixture.post.id}`);
@@ -472,15 +432,13 @@ test("LFG confirmation rechecks active state and does not delete voice resources
         /already closed/,
       );
     }
-    assert.ok(await fixture.stores.lfg.readLfgVoiceChannel("guild-1", fixture.post.id));
-    assert.deepEqual(fixture.deletedChannels, []);
     assert.deepEqual(fixture.editedMessages, []);
   } finally {
     fixture.close();
   }
 });
 
-test("LFG confirmation expires without deleting the temporary voice channel", async () => {
+test("LFG confirmation expires without closing the post", async () => {
   let now = Date.now();
   const signer = createComponentIdSigner(
     { currentSecret: "lfg-test-component-signing-secret-32" },
@@ -495,28 +453,6 @@ test("LFG confirmation expires without deleting the temporary voice channel", as
       /no longer available/,
     );
     assert.equal((await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id))?.active, true);
-    assert.deepEqual(fixture.deletedChannels, []);
-  } finally {
-    fixture.close();
-  }
-});
-
-test("Clan-only LFG confirmation preserves the Clan's persistent private voice channel", async () => {
-  const fixture = await closeFixture({
-    scope: "clan",
-    clanId: "clan-1",
-    persistentVoiceChannelId: "clan-voice",
-  });
-  try {
-    const prompt = await fixture.dispatch(`lfg:close:${fixture.post.id}`);
-    assert.match(prompt.data.content, /Clan's persistent private voice room will stay available/);
-    assert.doesNotMatch(prompt.data.content, /will be deleted/);
-    const result = await fixture.dispatch(closeButton(prompt, "Close post"));
-    assert.equal(result.type, 7);
-    const post = await fixture.stores.lfg.readLfgPost("guild-1", fixture.post.id);
-    assert.equal(post?.active, false);
-    assert.equal(post?.persistentVoiceChannelId, "clan-voice");
-    assert.deepEqual(fixture.deletedChannels, []);
   } finally {
     fixture.close();
   }
@@ -527,13 +463,7 @@ test("disabled LFG rejects stale creation buttons and modal submissions", async 
   try {
     const service = new LfgService(fixture.stores.lfg, createDiscord());
     await service.disable("guild-1");
-    for (const id of [
-      "lfg:create",
-      "lfg:create-clan",
-      "lfg:server:dayz",
-      "lfg:server-clan:dayz",
-      "lfg:toggle-alerts",
-    ]) {
+    for (const id of ["lfg:create", "lfg:server:dayz", "lfg:toggle-alerts"]) {
       const response = await handleLfgComponentInteraction(
         interaction(id),
         fixture.stores,
@@ -545,7 +475,7 @@ test("disabled LFG rejects stale creation buttons and modal submissions", async 
         "LFG is disabled in this server.",
       );
     }
-    for (const id of ["lfg:modal:dayz", "lfg:modal-clan:dayz"]) {
+    for (const id of ["lfg:modal:dayz"]) {
       const response = await handleLfgModalSubmitInteraction(
         interaction(id, 5),
         fixture.stores,

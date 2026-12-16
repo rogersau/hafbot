@@ -17,36 +17,6 @@ CREATE TABLE "Account" (
     CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-CREATE TABLE "Invitation" (
-    "id" TEXT NOT NULL PRIMARY KEY,
-    "organizationId" TEXT NOT NULL,
-    "email" TEXT NOT NULL,
-    "role" TEXT,
-    "status" TEXT NOT NULL,
-    "expiresAt" DATETIME NOT NULL,
-    "inviterId" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT '1970-01-01T00:00:00.000Z',
-    CONSTRAINT "Invitation_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "Member" (
-    "id" TEXT NOT NULL PRIMARY KEY,
-    "organizationId" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
-    "role" TEXT NOT NULL,
-    "createdAt" DATETIME NOT NULL,
-    CONSTRAINT "Member_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "Member_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "Organization" (
-    "id" TEXT NOT NULL PRIMARY KEY,
-    "name" TEXT NOT NULL,
-    "slug" TEXT NOT NULL,
-    "logo" TEXT,
-    "metadata" TEXT,
-    "createdAt" DATETIME NOT NULL
-);
-
 CREATE TABLE "Session" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "token" TEXT NOT NULL,
@@ -55,7 +25,7 @@ CREATE TABLE "Session" (
     "ipAddress" TEXT,
     "userAgent" TEXT,
     "createdAt" DATETIME NOT NULL,
-    "updatedAt" DATETIME NOT NULL, "activeOrganizationId" TEXT,
+    "updatedAt" DATETIME NOT NULL,
     CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
@@ -79,59 +49,6 @@ CREATE TABLE "Verification" (
     "updatedAt" DATETIME
 );
 
-CREATE TABLE "WorkspaceEntitlement" (
-    "workspaceId" TEXT NOT NULL PRIMARY KEY,
-    "plan" TEXT NOT NULL,
-    "status" TEXT NOT NULL,
-    "enabledFlagsJson" TEXT NOT NULL,
-    "updatedAtMs" INTEGER NOT NULL,
-    CONSTRAINT "WorkspaceEntitlement_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "WorkspaceGuild" (
-    "workspaceId" TEXT NOT NULL,
-    "guildId" TEXT NOT NULL,
-    "linkedByUserId" TEXT NOT NULL,
-    "linkedAtMs" INTEGER NOT NULL,
-
-    PRIMARY KEY ("workspaceId", "guildId"),
-    CONSTRAINT "WorkspaceGuild_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Organization" ("id") ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE "WorkspaceGuildAuditEvent" (
-    "id" TEXT PRIMARY KEY NOT NULL,
-    "workspaceId" TEXT NOT NULL,
-    "guildId" TEXT NOT NULL,
-    "action" TEXT NOT NULL CHECK ("action" IN ('linked', 'unlinked')),
-    "actorUserId" TEXT NOT NULL,
-    "occurredAtMs" INTEGER NOT NULL,
-    "previousWorkspaceId" TEXT,
-    CONSTRAINT "WorkspaceGuildAuditEvent_workspaceId_fkey"
-      FOREIGN KEY ("workspaceId") REFERENCES "Organization" ("id")
-      ON DELETE CASCADE
-);
-
-CREATE TABLE admin_feedback (
-  id TEXT PRIMARY KEY NOT NULL,
-  reference TEXT NOT NULL UNIQUE,
-  category TEXT NOT NULL CHECK (category IN ('problem', 'suggestion', 'other')),
-  summary TEXT NOT NULL,
-  description TEXT NOT NULL,
-  reporter_user_id TEXT NOT NULL,
-  guild_id TEXT,
-  workspace_id TEXT,
-  route TEXT NOT NULL,
-  correlation_id TEXT,
-  ray_id TEXT,
-  worker_version TEXT NOT NULL,
-  environment TEXT NOT NULL,
-  diagnostics_included INTEGER NOT NULL CHECK (diagnostics_included IN (0, 1)),
-  browser TEXT,
-  os TEXT,
-  notification_state TEXT NOT NULL DEFAULT 'pending' CHECK (notification_state IN ('pending', 'sent', 'failed')),
-  notification_error_code TEXT,
-  created_at_ms INTEGER NOT NULL
-, page_label TEXT, error_code TEXT);
 
 CREATE TABLE app_config (
   key TEXT PRIMARY KEY,
@@ -325,13 +242,6 @@ CREATE TABLE bot_defense_configs (
   updated_at_ms INTEGER NOT NULL
 , honeypot_warn_user INTEGER NOT NULL DEFAULT 0, honeypot_delete_message INTEGER NOT NULL DEFAULT 0, rate_warn_user INTEGER NOT NULL DEFAULT 0, rate_delete_message INTEGER NOT NULL DEFAULT 0);
 
-CREATE TABLE bot_defense_rate_window_events (
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  message_timestamp_ms INTEGER NOT NULL
-, message_fingerprint TEXT NOT NULL DEFAULT '');
-
 CREATE TABLE bot_flags (
   guild_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -344,193 +254,6 @@ CREATE TABLE bot_flags (
   created_at_ms INTEGER NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   PRIMARY KEY (guild_id, user_id)
-);
-
-CREATE TABLE clan_applications (
-  id TEXT PRIMARY KEY NOT NULL,
-  clan_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  applicant_id TEXT NOT NULL,
-  message TEXT NOT NULL,
-  experience TEXT,
-  availability TEXT,
-  play_style TEXT,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'accepting', 'accepted', 'rejected', 'expired', 'cancelled')),
-  decided_by_user_id TEXT,
-  decision_reason TEXT,
-  expires_at_ms INTEGER NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  FOREIGN KEY (clan_id) REFERENCES clans(id)
-);
-
-CREATE TABLE clan_change_requests (
-  id TEXT PRIMARY KEY NOT NULL,
-  clan_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('identity', 'deletion', 'restoration', 'owner-recovery')),
-  status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
-  payload_json TEXT NOT NULL,
-  requested_by_user_id TEXT NOT NULL,
-  reviewed_by_user_id TEXT,
-  review_reason TEXT,
-  revision INTEGER NOT NULL DEFAULT 1,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  retention_expires_at_ms INTEGER,
-  FOREIGN KEY (clan_id) REFERENCES clans(id)
-);
-
-CREATE TABLE clan_history (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  clan_id TEXT,
-  request_id TEXT,
-  event TEXT NOT NULL,
-  actor_user_id TEXT NOT NULL,
-  reason TEXT,
-  before_json TEXT,
-  after_json TEXT,
-  created_at_ms INTEGER NOT NULL,
-  retention_expires_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE clan_invitations (
-  id TEXT PRIMARY KEY NOT NULL,
-  clan_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  invitee_id TEXT NOT NULL,
-  invited_by_user_id TEXT NOT NULL,
-  intended_rank TEXT NOT NULL CHECK (intended_rank IN ('officer', 'member')),
-  status TEXT NOT NULL CHECK (status IN ('pending', 'accepting', 'accepted', 'rejected', 'expired', 'cancelled')),
-  expires_at_ms INTEGER NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  FOREIGN KEY (clan_id) REFERENCES clans(id)
-);
-
-CREATE TABLE clan_management_configs (
-  guild_id TEXT PRIMARY KEY NOT NULL,
-  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
-  reviewer_role_ids_json TEXT NOT NULL DEFAULT '[]',
-  staff_access_role_ids_json TEXT NOT NULL DEFAULT '[]',
-  eligibility_allowed_role_ids_json TEXT NOT NULL DEFAULT '[]',
-  eligibility_required_role_ids_json TEXT NOT NULL DEFAULT '[]',
-  minimum_account_age_days INTEGER NOT NULL DEFAULT 0 CHECK (minimum_account_age_days >= 0),
-  minimum_guild_tenure_days INTEGER NOT NULL DEFAULT 0 CHECK (minimum_guild_tenure_days >= 0),
-  request_cooldown_days INTEGER NOT NULL DEFAULT 7 CHECK (request_cooldown_days >= 0),
-  invitation_expiry_days INTEGER NOT NULL DEFAULT 7 CHECK (invitation_expiry_days > 0),
-  application_expiry_days INTEGER NOT NULL DEFAULT 7 CHECK (application_expiry_days > 0),
-  local_clans_max INTEGER CHECK (local_clans_max IS NULL OR local_clans_max > 0),
-  local_members_max INTEGER CHECK (local_members_max IS NULL OR local_members_max > 0),
-  local_officers_max INTEGER CHECK (local_officers_max IS NULL OR local_officers_max >= 0),
-  category_id TEXT,
-  request_panel_channel_id TEXT,
-  request_panel_message_id TEXT,
-  board_enabled INTEGER NOT NULL DEFAULT 0 CHECK (board_enabled IN (0, 1)),
-  board_channel_id TEXT,
-  board_channel_type TEXT CHECK (board_channel_type IS NULL OR board_channel_type IN ('forum', 'text')),
-  role_name_template TEXT NOT NULL DEFAULT '[{tag}] {name}',
-  text_channel_name_template TEXT NOT NULL DEFAULT '{tag}-chat',
-  voice_channel_name_template TEXT NOT NULL DEFAULT '{tag} Voice',
-  inactivity_enabled INTEGER NOT NULL DEFAULT 0 CHECK (inactivity_enabled IN (0, 1)),
-  inactivity_warning_days INTEGER NOT NULL DEFAULT 60 CHECK (inactivity_warning_days > 0),
-  inactivity_archive_days INTEGER NOT NULL DEFAULT 90 CHECK (inactivity_archive_days > inactivity_warning_days),
-  public_lfg_attribution_enabled INTEGER NOT NULL DEFAULT 1 CHECK (public_lfg_attribution_enabled IN (0, 1)),
-  updated_at_ms INTEGER NOT NULL
-, request_review_category_id TEXT, request_panel_title TEXT NOT NULL DEFAULT 'Create a Clan', request_panel_description TEXT NOT NULL DEFAULT 'Submit a Clan creation request for staff review. A private review ticket will be created for you and the Clan review team.', request_panel_button_label TEXT NOT NULL DEFAULT 'Create Clan', request_panel_color INTEGER NOT NULL DEFAULT 5793266 CHECK (request_panel_color BETWEEN 0 AND 16777215));
-
-CREATE TABLE clan_membership_blocks (
-  id TEXT PRIMARY KEY NOT NULL,
-  clan_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  reason TEXT NOT NULL,
-  created_by_user_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  expires_at_ms INTEGER NOT NULL,
-  lifted_at_ms INTEGER,
-  lifted_by_user_id TEXT,
-  FOREIGN KEY (clan_id) REFERENCES clans(id)
-);
-
-CREATE TABLE clan_memberships (
-  clan_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  rank TEXT NOT NULL CHECK (rank IN ('owner', 'officer', 'member')),
-  joined_at_ms INTEGER NOT NULL,
-  left_at_ms INTEGER,
-  PRIMARY KEY (clan_id, user_id, joined_at_ms),
-  FOREIGN KEY (clan_id) REFERENCES clans(id)
-);
-
-CREATE TABLE clan_ownership_transfers (
-  id TEXT PRIMARY KEY NOT NULL,
-  clan_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  from_user_id TEXT NOT NULL,
-  to_user_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'cancelled', 'expired')),
-  created_at_ms INTEGER NOT NULL,
-  expires_at_ms INTEGER NOT NULL,
-  resolved_at_ms INTEGER,
-  FOREIGN KEY (clan_id) REFERENCES clans(id)
-);
-
-CREATE TABLE clan_requests (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  requester_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  normalized_name TEXT NOT NULL,
-  tag TEXT NOT NULL,
-  normalized_tag TEXT NOT NULL,
-  description TEXT NOT NULL,
-  focus TEXT NOT NULL,
-  recruitment_state TEXT NOT NULL CHECK (recruitment_state IN ('applications-open', 'invite-only', 'closed')),
-  proposed_officer_ids_json TEXT NOT NULL DEFAULT '[]',
-  status TEXT NOT NULL CHECK (status IN ('pending', 'changes-requested', 'approved', 'rejected', 'cancelled')),
-  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
-  reviewer_id TEXT,
-  review_reason TEXT,
-  clan_id TEXT,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  terminal_at_ms INTEGER,
-  retention_expires_at_ms INTEGER
-, review_channel_id TEXT, review_message_id TEXT, review_ticket_state TEXT NOT NULL DEFAULT 'pending' CHECK (review_ticket_state IN ('pending', 'creating', 'open', 'decision-pending', 'closed')), review_ticket_error TEXT);
-
-CREATE TABLE clans (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  request_id TEXT NOT NULL UNIQUE,
-  name TEXT NOT NULL,
-  normalized_name TEXT NOT NULL,
-  tag TEXT NOT NULL,
-  normalized_tag TEXT NOT NULL,
-  description TEXT NOT NULL,
-  focus TEXT NOT NULL,
-  icon TEXT,
-  recruitment_state TEXT NOT NULL CHECK (recruitment_state IN ('applications-open', 'invite-only', 'closed')),
-  lifecycle_state TEXT NOT NULL CHECK (lifecycle_state IN ('provisioning', 'active', 'degraded', 'archived', 'deletion-recovery', 'plan-dormant', 'permanently-deleted')),
-  role_id TEXT,
-  text_channel_id TEXT,
-  voice_channel_id TEXT,
-  board_projection_id TEXT,
-  board_projection_channel_id TEXT,
-  operation TEXT,
-  degraded_reason TEXT,
-  sensitive_management_frozen INTEGER NOT NULL DEFAULT 0 CHECK (sensitive_management_frozen IN (0, 1)),
-  clan_lfg_leadership_only INTEGER NOT NULL DEFAULT 0 CHECK (clan_lfg_leadership_only IN (0, 1)),
-  latest_activity_at_ms INTEGER,
-  latest_activity_type TEXT CHECK (latest_activity_type IS NULL OR latest_activity_type IN ('text', 'voice', 'clan-lfg', 'membership', 'management')),
-  inactivity_warned_at_ms INTEGER,
-  deletion_due_at_ms INTEGER,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  permanently_deleted_at_ms INTEGER,
-  FOREIGN KEY (request_id) REFERENCES clan_requests(id)
 );
 
 CREATE TABLE commerce_authority_grants (
@@ -1434,26 +1157,8 @@ CREATE TABLE configuration_revisions (
   created_at_ms INTEGER NOT NULL
 );
 
-CREATE TABLE considered_replies (
-  id TEXT PRIMARY KEY NOT NULL, suggestion_id TEXT NOT NULL, thread_id TEXT, guild_id TEXT NOT NULL,
-  author_id TEXT NOT NULL, perspective TEXT NOT NULL, reasoning TEXT NOT NULL, improvement TEXT,
-  state TEXT NOT NULL, flag_count INTEGER DEFAULT 0 NOT NULL, webhook_message_id TEXT,
-  queue_message_id TEXT, collapsed_at_ms INTEGER, resolved_at_ms INTEGER,
-  resolved_by_user_id TEXT, resolution_reason TEXT, created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL
-);
 
-CREATE TABLE considered_reply_flags (
-  reply_id TEXT NOT NULL, guild_id TEXT NOT NULL, member_id TEXT NOT NULL,
-  active INTEGER DEFAULT 1 NOT NULL, created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY(reply_id,member_id)
-);
 
-CREATE TABLE donor_claims (
-  guild_id TEXT PRIMARY KEY,
-  claimed_by_user_id TEXT NOT NULL,
-  claimed_at_ms INTEGER NOT NULL,
-  suspended_at_ms INTEGER
-);
 
 CREATE TABLE event_lifecycle_history (
   guild_id TEXT NOT NULL,
@@ -1466,46 +1171,6 @@ CREATE TABLE event_lifecycle_history (
   PRIMARY KEY (guild_id, event_id, history_id)
 );
 
-CREATE TABLE event_lifecycle_transition_guards (
-  guard_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  expected_status TEXT NOT NULL,
-  expected_state_version INTEGER NOT NULL
-);
-
-CREATE TABLE event_recurrence_series (
-  guild_id TEXT NOT NULL,
-  series_id TEXT NOT NULL,
-  source_event_id TEXT NOT NULL,
-  snapshot_json TEXT NOT NULL,
-  frequency TEXT NOT NULL,
-  until_at_ms INTEGER,
-  next_starts_at_ms INTEGER NOT NULL,
-  next_publishes_at_ms INTEGER NOT NULL,
-  status TEXT NOT NULL,
-  pending_event_id TEXT,
-  publication_attempted_at_ms INTEGER,
-  last_event_id TEXT NOT NULL,
-  failure_reason TEXT,
-  created_by_user_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  lease_token TEXT,
-  lease_until_ms INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (guild_id, series_id),
-  UNIQUE (guild_id, source_event_id)
-);
-
-CREATE TABLE event_signup_mutation_guards (
-  guard_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  group_id TEXT NOT NULL,
-  operation TEXT NOT NULL CHECK (operation IN ('upsert', 'delete'))
-);
-
 CREATE TABLE event_signups (
   guild_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
@@ -1515,56 +1180,6 @@ CREATE TABLE event_signups (
   created_at_ms INTEGER NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   PRIMARY KEY (guild_id, event_id, user_id, group_id)
-);
-
-CREATE TABLE event_team_audit_records (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  audit_id TEXT NOT NULL,
-  actor_user_id TEXT NOT NULL,
-  action TEXT NOT NULL,
-  target_type TEXT NOT NULL,
-  target_id TEXT NOT NULL,
-  prior_json TEXT NOT NULL,
-  result_json TEXT NOT NULL,
-  occurred_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, audit_id)
-);
-
-CREATE TABLE event_team_bulk_commit_guards (
-  guard_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  expected_state_version INTEGER NOT NULL
-);
-
-CREATE TABLE event_team_delivery_outbox (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  outbox_id TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('notification', 'canonical_refresh')),
-  dedupe_key TEXT NOT NULL,
-  payload_json TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'processing', 'delivered', 'failed')),
-  attempt_count INTEGER NOT NULL DEFAULT 0,
-  max_attempts INTEGER NOT NULL DEFAULT 5,
-  last_error TEXT,
-  terminal_failure_reason TEXT,
-  next_attempt_at_ms INTEGER NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  delivered_at_ms INTEGER,
-  PRIMARY KEY (guild_id, event_id, outbox_id),
-  UNIQUE (guild_id, event_id, dedupe_key)
-);
-
-CREATE TABLE event_team_invitation_blocks (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  team_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, team_id, user_id)
 );
 
 CREATE TABLE event_team_memberships (
@@ -1579,58 +1194,6 @@ CREATE TABLE event_team_memberships (
   PRIMARY KEY (guild_id, event_id, membership_id)
 );
 
-CREATE TABLE event_team_proposal_acceptance_guards (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  proposal_id TEXT NOT NULL,
-  expected_updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, proposal_id)
-);
-
-CREATE TABLE event_team_proposals (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  proposal_id TEXT NOT NULL,
-  team_id TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('join_request', 'invitation')),
-  requester_user_id TEXT NOT NULL,
-  target_user_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'declined', 'rejected', 'withdrawn', 'cancelled', 'expired')),
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  resolved_at_ms INTEGER,
-  PRIMARY KEY (guild_id, event_id, proposal_id)
-);
-
-CREATE TABLE event_team_rate_limits (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  action TEXT NOT NULL,
-  scope_type TEXT NOT NULL CHECK (scope_type IN ('user', 'event')),
-  scope_id TEXT NOT NULL,
-  window_started_at_ms INTEGER NOT NULL,
-  attempt_count INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, action, scope_type, scope_id)
-);
-
-CREATE TABLE event_team_roster_snapshots (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  team_id TEXT NOT NULL,
-  required_team_size INTEGER NOT NULL,
-  members_json TEXT NOT NULL,
-  captured_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, event_id, team_id)
-);
-
-CREATE TABLE event_team_state_versions (
-  guild_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  version INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (guild_id, event_id)
-);
-
 CREATE TABLE event_teams (
   guild_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
@@ -1639,7 +1202,6 @@ CREATE TABLE event_teams (
   name TEXT NOT NULL,
   normalized_name TEXT NOT NULL,
   captain_user_id TEXT NOT NULL,
-  open_to_requests INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL CHECK (status IN ('active', 'disbanded')),
   created_by_user_id TEXT NOT NULL,
   created_at_ms INTEGER NOT NULL,
@@ -1648,27 +1210,9 @@ CREATE TABLE event_teams (
   PRIMARY KEY (guild_id, event_id, team_id)
 );
 
-CREATE TABLE event_templates (
-  guild_id TEXT NOT NULL,
-  template_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  description TEXT NOT NULL,
-  signup_mode TEXT NOT NULL,
-  thread_enabled INTEGER NOT NULL DEFAULT 0,
-  waitlisted_members_join_thread INTEGER NOT NULL DEFAULT 0,
-  groups_json TEXT NOT NULL,
-  reminders_json TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL, participation_mode TEXT NOT NULL
-CHECK (participation_mode IN ('individual', 'team')) DEFAULT 'individual', required_team_size INTEGER
-CHECK (required_team_size IS NULL OR required_team_size BETWEEN 2 AND 50),
-  PRIMARY KEY (guild_id, template_id)
-);
-
 CREATE TABLE events (
   guild_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
-  template_id TEXT,
   title TEXT NOT NULL,
   description TEXT NOT NULL,
   status TEXT NOT NULL,
@@ -1690,7 +1234,7 @@ CREATE TABLE events (
   ended_at_ms INTEGER,
   archived_at_ms INTEGER, participation_mode TEXT NOT NULL
 CHECK (participation_mode IN ('individual', 'team')) DEFAULT 'individual', required_team_size INTEGER
-CHECK (required_team_size IS NULL OR required_team_size BETWEEN 2 AND 50), recurrence_series_id TEXT,
+CHECK (required_team_size IS NULL OR required_team_size BETWEEN 2 AND 50) ,
   PRIMARY KEY (guild_id, event_id)
 );
 
@@ -1918,7 +1462,7 @@ CREATE TABLE lfg_configs (
   expiry_duration_hours INTEGER NOT NULL DEFAULT 24,
   server_options_json TEXT NOT NULL,
   updated_at_ms INTEGER NOT NULL
-, approval_flow_enabled INTEGER NOT NULL DEFAULT 0, approval_audit_channel_id TEXT, approval_voice_category_id TEXT, notice_color INTEGER NOT NULL DEFAULT 2829617, enabled INTEGER NOT NULL DEFAULT 1);
+, approval_flow_enabled INTEGER NOT NULL DEFAULT 0, approval_audit_channel_id TEXT, notice_color INTEGER NOT NULL DEFAULT 2829617, enabled INTEGER NOT NULL DEFAULT 1);
 
 CREATE TABLE lfg_posts (
   guild_id TEXT NOT NULL,
@@ -1939,29 +1483,11 @@ CREATE TABLE lfg_posts (
   renewed_at_ms INTEGER,
   renewals_count INTEGER NOT NULL DEFAULT 0,
   closed_at_ms INTEGER,
-  closed_by_user_id TEXT, scope TEXT NOT NULL DEFAULT 'public' CHECK (scope IN ('public', 'clan')), clan_id TEXT, clan_tag TEXT, persistent_voice_channel_id TEXT,
+  closed_by_user_id TEXT,
   PRIMARY KEY (guild_id, post_id)
 );
 
-CREATE TABLE lfg_voice_channels (
-  guild_id TEXT NOT NULL,
-  post_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, post_id)
-);
 
-CREATE TABLE managed_message_audit_outbox (
-  event_key TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  message_id TEXT NOT NULL,
-  internal_name TEXT NOT NULL,
-  claimed_at_ms INTEGER,
-  delivered_at_ms INTEGER,
-  created_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE managed_message_drafts (
   id TEXT PRIMARY KEY NOT NULL,
@@ -2127,14 +1653,6 @@ CREATE TABLE mention_protection_breaches (
   PRIMARY KEY (guild_id, message_id, protection)
 );
 
-CREATE TABLE mention_protection_burst_events (
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  message_id TEXT NOT NULL,
-  message_timestamp_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, user_id, message_id)
-);
-
 CREATE TABLE mention_protection_configs (
   guild_id TEXT PRIMARY KEY NOT NULL,
   admin_enabled INTEGER NOT NULL DEFAULT 0,
@@ -2164,15 +1682,6 @@ CREATE TABLE mention_protection_escalations (
   PRIMARY KEY (guild_id, user_id, protection)
 );
 
-CREATE TABLE message_templates (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  internal_name TEXT NOT NULL,
-  embeds_json TEXT NOT NULL,
-  available_for_ticket_replies INTEGER NOT NULL DEFAULT 0,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE one_time_tokens (
   nonce TEXT PRIMARY KEY NOT NULL,
@@ -2227,10 +1736,6 @@ CREATE TABLE pending_platform_links (
   created_at_ms INTEGER NOT NULL
 );
 
-CREATE TABLE pending_suggestion_submissions (
-  id TEXT PRIMARY KEY NOT NULL, guild_id TEXT NOT NULL, author_id TEXT NOT NULL, title TEXT NOT NULL,
-  answers_json TEXT NOT NULL, category TEXT, likely_duplicate_ids_json TEXT NOT NULL, expires_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE platform_link_configs (
   guild_id TEXT NOT NULL,
@@ -2328,11 +1833,6 @@ CREATE TABLE reaction_limit_user_message_reaction_counts (
   PRIMARY KEY (guild_id, channel_id, message_id, user_id)
 );
 
-CREATE TABLE reaction_role_leases (
-  guild_id TEXT PRIMARY KEY NOT NULL,
-  token TEXT NOT NULL,
-  expires_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE reaction_role_panels (
   guild_id TEXT NOT NULL,
@@ -2355,215 +1855,11 @@ CREATE TABLE reaction_role_panels (
   UNIQUE (guild_id, channel_id, message_id)
 );
 
-CREATE TABLE server_level_announcement_outbox (
-  announcement_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  channel_id TEXT NOT NULL,
-  level INTEGER NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  delivered_at_ms INTEGER,
-  terminal_reason TEXT
-);
 
-CREATE TABLE server_level_awards (
-  award_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  configured_game_server_id TEXT,
-  source_inbox_id TEXT,
-  kind TEXT NOT NULL CHECK (kind IN ('interval', 'overlap_delta', 'support_adjustment')),
-  interval_started_at_ms INTEGER,
-  interval_ended_at_ms INTEGER,
-  qualifying_seconds INTEGER NOT NULL DEFAULT 0,
-  multiplier INTEGER,
-  xp_units INTEGER NOT NULL,
-  scoring_policy_version INTEGER NOT NULL,
-  actor_user_id TEXT,
-  reason TEXT,
-  created_at_ms INTEGER NOT NULL,
-  projection_applied_at_ms INTEGER
-);
 
-CREATE TABLE server_level_configs (
-  guild_id TEXT PRIMARY KEY NOT NULL,
-  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
-  announcement_channel_id TEXT,
-  removed_at_ms INTEGER,
-  updated_at_ms INTEGER NOT NULL
-);
 
-CREATE TABLE server_level_credentials (
-  credential_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  configured_game_server_id TEXT NOT NULL,
-  purpose TEXT NOT NULL CHECK (purpose IN ('webhook_secret', 'data_api')),
-  key_version TEXT NOT NULL,
-  nonce TEXT NOT NULL,
-  ciphertext TEXT NOT NULL,
-  fingerprint TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL
-);
 
-CREATE TABLE server_level_current_presence (
-  configured_game_server_id TEXT NOT NULL,
-  steam_id64 TEXT NOT NULL,
-  lifecycle_generation INTEGER NOT NULL,
-  joined_at_ms INTEGER NOT NULL,
-  last_confirmed_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (configured_game_server_id, steam_id64)
-);
 
-CREATE TABLE server_level_daily_summaries (
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  day_utc TEXT NOT NULL,
-  xp_units INTEGER NOT NULL,
-  qualifying_seconds INTEGER NOT NULL,
-  scoring_policy_version INTEGER NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, user_id, day_utc, scoring_policy_version)
-);
-
-CREATE TABLE server_level_earning_sessions (
-  session_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  configured_game_server_id TEXT NOT NULL,
-  steam_id64 TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  lifecycle_generation INTEGER NOT NULL,
-  started_at_ms INTEGER NOT NULL,
-  last_confirmed_at_ms INTEGER NOT NULL,
-  checkpoint_at_ms INTEGER NOT NULL,
-  closed_at_ms INTEGER,
-  close_reason TEXT,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE server_level_ingress_outbox (
-  inbox_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  published_at_ms INTEGER
-);
-
-CREATE TABLE server_level_member_totals (
-  guild_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  total_xp_units INTEGER NOT NULL DEFAULT 0 CHECK (total_xp_units >= 0),
-  current_member INTEGER NOT NULL DEFAULT 1 CHECK (current_member IN (0, 1)),
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, user_id)
-);
-
-CREATE TABLE server_level_processing_cursors (
-  configured_game_server_id TEXT PRIMARY KEY NOT NULL,
-  latest_seen_at_ms INTEGER NOT NULL,
-  watermark_at_ms INTEGER NOT NULL,
-  last_delivery_id TEXT NOT NULL,
-  population INTEGER,
-  queue_size INTEGER,
-  lifecycle_generation INTEGER NOT NULL DEFAULT 0,
-  updated_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE server_level_processing_leases (
-  configured_game_server_id TEXT PRIMARY KEY NOT NULL,
-  lease_id TEXT NOT NULL,
-  expires_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE server_level_servers (
-  id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  display_name TEXT NOT NULL CHECK (length(display_name) BETWEEN 1 AND 100),
-  provider_server_id TEXT NOT NULL CHECK (length(provider_server_id) BETWEEN 1 AND 200),
-  max_slots INTEGER NOT NULL CHECK (max_slots BETWEEN 1 AND 10000),
-  endpoint_id TEXT NOT NULL,
-  webhook_credential_id TEXT NOT NULL,
-  webhook_verified_at_ms INTEGER,
-  subscribed_events_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(subscribed_events_json)),
-  capacity_proposal_json TEXT CHECK (capacity_proposal_json IS NULL OR json_valid(capacity_proposal_json)),
-  last_roster_reconciled_at_ms INTEGER,
-  last_capacity_checked_at_ms INTEGER,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE server_level_webhook_inbox (
-  inbox_id TEXT PRIMARY KEY NOT NULL,
-  delivery_id TEXT NOT NULL,
-  configured_game_server_id TEXT NOT NULL,
-  guild_id TEXT NOT NULL,
-  event_type TEXT NOT NULL CHECK (
-    event_type IN ('player.join', 'player.leave', 'server.restart', 'server.shutdown')
-  ),
-  occurred_at_ms INTEGER NOT NULL,
-  steam_id64 TEXT,
-  population INTEGER,
-  queue_size INTEGER,
-  status TEXT NOT NULL DEFAULT 'accepted' CHECK (
-    status IN ('accepted', 'processed', 'late', 'rejected', 'failed')
-  ),
-  reason_code TEXT,
-  received_at_ms INTEGER NOT NULL,
-  body_sha256 TEXT CHECK (body_sha256 IS NULL OR length(body_sha256) = 64),
-  processed_at_ms INTEGER
-);
-
-CREATE TABLE suggestion_action_rate_limits (
-  guild_id TEXT NOT NULL, actor_user_id TEXT NOT NULL, action TEXT NOT NULL,
-  window_start_ms INTEGER NOT NULL, count INTEGER DEFAULT 1 NOT NULL, updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY(guild_id,actor_user_id,action,window_start_ms)
-);
-
-CREATE TABLE suggestion_digest_runs (
-  guild_id TEXT NOT NULL, period_key TEXT NOT NULL, status TEXT NOT NULL, delivered_message_id TEXT,
-  created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL, PRIMARY KEY(guild_id,period_key)
-);
-
-CREATE TABLE suggestion_revisions (
-  id TEXT PRIMARY KEY NOT NULL, suggestion_id TEXT NOT NULL, guild_id TEXT NOT NULL,
-  revision INTEGER NOT NULL, title TEXT NOT NULL, answers_json TEXT NOT NULL, category TEXT,
-  edited_by_user_id TEXT NOT NULL, created_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE suggestion_status_events (
-  id TEXT PRIMARY KEY NOT NULL, suggestion_id TEXT NOT NULL, guild_id TEXT NOT NULL,
-  from_status TEXT NOT NULL, to_status TEXT NOT NULL, actor_user_id TEXT NOT NULL,
-  reason TEXT, created_at_ms INTEGER NOT NULL
-, outcome_json TEXT);
-
-CREATE TABLE suggestion_votes (
-  suggestion_id TEXT NOT NULL, guild_id TEXT NOT NULL, member_id TEXT NOT NULL, value TEXT NOT NULL,
-  active INTEGER DEFAULT 1 NOT NULL, created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY(suggestion_id,member_id)
-);
-
-CREATE TABLE suggestions (
-  id TEXT PRIMARY KEY NOT NULL, guild_id TEXT NOT NULL, author_id TEXT NOT NULL, title TEXT NOT NULL,
-  normalized_search_text TEXT NOT NULL, answers_json TEXT NOT NULL, category TEXT, status TEXT NOT NULL,
-  revision INTEGER DEFAULT 1 NOT NULL, thread_id TEXT, starter_message_id TEXT, projection_error TEXT,
-  support_count INTEGER DEFAULT 0 NOT NULL, oppose_count INTEGER DEFAULT 0 NOT NULL, outcome_json TEXT,
-  created_at_ms INTEGER NOT NULL, edited_at_ms INTEGER, updated_at_ms INTEGER NOT NULL
-);
-
-CREATE TABLE suggestions_configs (
-  guild_id TEXT PRIMARY KEY NOT NULL, enabled INTEGER DEFAULT 0 NOT NULL,
-  forum_channel_id TEXT, panel_channel_id TEXT, panel_message_id TEXT,
-  panel_title TEXT NOT NULL, panel_body TEXT NOT NULL, panel_button_text TEXT NOT NULL,
-  prompts_json TEXT NOT NULL, categories_json TEXT DEFAULT '[]' NOT NULL,
-  status_tag_ids_json TEXT DEFAULT '{}' NOT NULL, category_tag_ids_json TEXT DEFAULT '{}' NOT NULL,
-  reply_webhook_id TEXT, reply_webhook_credential_id TEXT,
-  mod_role_ids_json TEXT DEFAULT '[]' NOT NULL, mod_queue_channel_id TEXT, voter_role_id TEXT,
-  minimum_tenure_days INTEGER DEFAULT 0 NOT NULL, collapse_threshold INTEGER DEFAULT 3 NOT NULL,
-  submission_cooldown_seconds INTEGER DEFAULT 300 NOT NULL,
-  active_suggestion_limit INTEGER DEFAULT 3 NOT NULL, digest_enabled INTEGER DEFAULT 0 NOT NULL,
-  digest_channel_id TEXT, digest_cadence_days INTEGER DEFAULT 7 NOT NULL, updated_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE ticket_claim_deliveries (
   guild_id TEXT NOT NULL,
@@ -2648,17 +1944,6 @@ CREATE TABLE ticket_staff_messages (
   created_at_ms INTEGER NOT NULL
 , delivery_status TEXT NOT NULL DEFAULT 'sent');
 
-CREATE TABLE ticket_template_replies (
-  interaction_id TEXT PRIMARY KEY NOT NULL,
-  guild_id TEXT NOT NULL,
-  ticket_channel_id TEXT NOT NULL,
-  template_id TEXT NOT NULL,
-  template_internal_name TEXT NOT NULL,
-  staff_user_id TEXT NOT NULL,
-  bot_message_id TEXT,
-  status TEXT NOT NULL DEFAULT 'pending',
-  created_at_ms INTEGER NOT NULL
-);
 
 CREATE TABLE ticket_transcript_capabilities (
   object_id TEXT PRIMARY KEY NOT NULL,
@@ -2748,20 +2033,6 @@ CREATE TABLE webhook_proxy_forward_logs (
   PRIMARY KEY (guild_id, log_id)
 );
 
-CREATE TABLE white_label_bots (
-  guild_id TEXT NOT NULL,
-  application_id TEXT NOT NULL,
-  bot_user_id TEXT NOT NULL,
-  display_name TEXT NOT NULL,
-  brand_footer_text TEXT,
-  status TEXT NOT NULL,
-  token_secret_ref TEXT NOT NULL,
-  created_at_ms INTEGER NOT NULL,
-  updated_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (guild_id, bot_user_id)
-);
-
-CREATE UNIQUE INDEX "Organization_slug_key" ON "Organization"("slug");
 
 CREATE UNIQUE INDEX "Session_token_key" ON "Session"("token");
 
@@ -2769,19 +2040,10 @@ CREATE UNIQUE INDEX "User_discordUserId_key" ON "User"("discordUserId");
 
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
-CREATE INDEX "WorkspaceGuildAuditEvent_guild_time_idx"
-  ON "WorkspaceGuildAuditEvent" ("guildId", "occurredAtMs");
 
-CREATE INDEX "WorkspaceGuildAuditEvent_workspace_time_idx"
-  ON "WorkspaceGuildAuditEvent" ("workspaceId", "occurredAtMs");
 
-CREATE UNIQUE INDEX "WorkspaceGuild_guildId_key" ON "WorkspaceGuild"("guildId");
 
-CREATE INDEX admin_feedback_created ON admin_feedback (created_at_ms);
 
-CREATE INDEX admin_feedback_notification_state ON admin_feedback (notification_state);
-
-CREATE INDEX admin_feedback_reporter_created ON admin_feedback (reporter_user_id, created_at_ms);
 
 
 
@@ -2813,69 +2075,8 @@ CREATE INDEX billing_operations_by_owner_created
 CREATE INDEX billing_webhooks_by_object
   ON billing_webhook_events(event_type, object_id, stripe_created_at_ms);
 
-CREATE INDEX bot_defense_rate_window_by_guild_user_channel
-  ON bot_defense_rate_window_events (guild_id, user_id, channel_id);
-
-CREATE INDEX bot_defense_rate_window_by_guild_user_time
-  ON bot_defense_rate_window_events (guild_id, user_id, message_timestamp_ms);
-
-CREATE INDEX bot_defense_rate_window_by_message
-  ON bot_defense_rate_window_events (
-    guild_id,
-    user_id,
-    message_fingerprint,
-    message_timestamp_ms,
-    channel_id
-  );
-
 CREATE INDEX bot_flags_by_guild_status
   ON bot_flags (guild_id, status, created_at_ms);
-
-CREATE INDEX clan_applications_due ON clan_applications (expires_at_ms) WHERE status = 'pending';
-
-CREATE UNIQUE INDEX clan_applications_one_pending ON clan_applications (clan_id, applicant_id) WHERE status = 'pending';
-
-CREATE UNIQUE INDEX clan_change_requests_one_pending_kind ON clan_change_requests (clan_id, kind) WHERE status = 'pending';
-
-CREATE INDEX clan_history_by_clan ON clan_history (guild_id, clan_id, created_at_ms DESC);
-
-CREATE INDEX clan_history_retention ON clan_history (retention_expires_at_ms);
-
-CREATE INDEX clan_invitations_due ON clan_invitations (expires_at_ms) WHERE status = 'pending';
-
-CREATE UNIQUE INDEX clan_invitations_one_pending ON clan_invitations (clan_id, invitee_id) WHERE status = 'pending';
-
-CREATE INDEX clan_membership_blocks_active ON clan_membership_blocks (clan_id, user_id, expires_at_ms) WHERE lifted_at_ms IS NULL;
-
-CREATE INDEX clan_memberships_active_by_clan ON clan_memberships (clan_id, rank, joined_at_ms) WHERE left_at_ms IS NULL;
-
-CREATE UNIQUE INDEX clan_memberships_one_active_per_guild ON clan_memberships (guild_id, user_id) WHERE left_at_ms IS NULL;
-
-CREATE UNIQUE INDEX clan_memberships_one_owner ON clan_memberships (clan_id) WHERE rank = 'owner' AND left_at_ms IS NULL;
-
-CREATE UNIQUE INDEX clan_ownership_transfers_one_pending ON clan_ownership_transfers (clan_id) WHERE status = 'pending';
-
-CREATE INDEX clan_requests_by_guild_status ON clan_requests (guild_id, status, created_at_ms);
-
-CREATE UNIQUE INDEX clan_requests_one_pending_per_member
-  ON clan_requests (guild_id, requester_id)
-  WHERE status IN ('pending', 'changes-requested');
-
-CREATE INDEX clan_requests_retention ON clan_requests (retention_expires_at_ms) WHERE retention_expires_at_ms IS NOT NULL;
-
-CREATE INDEX clan_requests_review_ticket_recovery
-  ON clan_requests (review_ticket_state, updated_at_ms)
-  WHERE review_ticket_state IN ('pending', 'creating', 'decision-pending');
-
-CREATE INDEX clans_by_guild_lifecycle ON clans (guild_id, lifecycle_state, created_at_ms);
-
-CREATE INDEX clans_due_deletion ON clans (deletion_due_at_ms) WHERE lifecycle_state = 'deletion-recovery';
-
-CREATE INDEX clans_due_inactivity ON clans (latest_activity_at_ms) WHERE lifecycle_state = 'active';
-
-CREATE UNIQUE INDEX clans_unique_active_name ON clans (guild_id, normalized_name) WHERE lifecycle_state != 'permanently-deleted';
-
-CREATE UNIQUE INDEX clans_unique_active_tag ON clans (guild_id, normalized_tag) WHERE lifecycle_state != 'permanently-deleted';
 
 CREATE INDEX commerce_authority_grants_active_user
   ON commerce_authority_grants (connected_account_id, discord_user_id, revoked_at_ms);
@@ -3071,15 +2272,11 @@ CREATE INDEX configuration_revisions_previous_idx
 CREATE INDEX configuration_revisions_restored_from_idx
   ON configuration_revisions (restored_from_revision_id);
 
-CREATE INDEX considered_replies_by_suggestion ON considered_replies(suggestion_id,created_at_ms);
 
-CREATE UNIQUE INDEX considered_replies_webhook_message_unique ON considered_replies(webhook_message_id);
 
-CREATE INDEX donor_claims_by_suspended_at
-  ON donor_claims(suspended_at_ms);
 
-CREATE INDEX donor_claims_by_user
-  ON donor_claims(claimed_by_user_id);
+
+
 
 CREATE INDEX event_lifecycle_history_by_event
 ON event_lifecycle_history (guild_id, event_id, occurred_at_ms DESC);
@@ -3087,25 +2284,11 @@ ON event_lifecycle_history (guild_id, event_id, occurred_at_ms DESC);
 CREATE INDEX event_lifecycle_history_retention
 ON event_lifecycle_history (retention_expires_at_ms);
 
-CREATE INDEX event_recurrence_due ON event_recurrence_series(status, next_publishes_at_ms);
-
 CREATE INDEX event_signups_by_event
   ON event_signups (guild_id, event_id, status, created_at_ms);
 
 CREATE INDEX event_signups_by_user
   ON event_signups (guild_id, event_id, user_id);
-
-CREATE INDEX event_team_audit_by_event_time
-ON event_team_audit_records (guild_id, event_id, occurred_at_ms DESC);
-
-CREATE INDEX event_team_delivery_outbox_due
-ON event_team_delivery_outbox (guild_id, event_id, status, next_attempt_at_ms);
-
-CREATE INDEX event_team_delivery_outbox_global_due
-ON event_team_delivery_outbox (status, next_attempt_at_ms);
-
-CREATE INDEX event_team_invitation_blocks_by_event_user
-ON event_team_invitation_blocks (guild_id, event_id, user_id);
 
 CREATE UNIQUE INDEX event_team_memberships_active_user_unique
 ON event_team_memberships (guild_id, event_id, user_id)
@@ -3114,42 +2297,17 @@ WHERE left_at_ms IS NULL;
 CREATE INDEX event_team_memberships_by_team
 ON event_team_memberships (guild_id, event_id, team_id, left_at_ms);
 
-CREATE INDEX event_team_proposals_by_event_status
-ON event_team_proposals (guild_id, event_id, status, created_at_ms);
-
-CREATE INDEX event_team_proposals_by_team
-ON event_team_proposals (guild_id, event_id, team_id);
-
-CREATE UNIQUE INDEX event_team_proposals_pending_invite_unique
-ON event_team_proposals (guild_id, event_id, team_id, target_user_id)
-WHERE kind = 'invitation' AND status = 'pending';
-
-CREATE UNIQUE INDEX event_team_proposals_pending_join_unique
-ON event_team_proposals (guild_id, event_id, requester_user_id)
-WHERE kind = 'join_request' AND status = 'pending';
-
-CREATE INDEX event_team_rate_limits_expiry
-ON event_team_rate_limits (updated_at_ms);
-
-CREATE INDEX event_team_roster_snapshots_by_event
-ON event_team_roster_snapshots (guild_id, event_id);
-
 CREATE INDEX event_teams_by_event_group
 ON event_teams (guild_id, event_id, group_id);
 
 CREATE UNIQUE INDEX event_teams_name_unique
 ON event_teams (guild_id, event_id, normalized_name);
 
-CREATE INDEX event_templates_by_guild_updated
-  ON event_templates (guild_id, updated_at_ms DESC);
-
 CREATE INDEX events_by_guild_status_start
   ON events (guild_id, status, starts_at_ms);
 
 CREATE INDEX events_by_lifecycle_due
   ON events (status, starts_at_ms, ends_at_ms);
-
-CREATE INDEX events_recurrence_series ON events(guild_id, recurrence_series_id);
 
 CREATE INDEX evidence_vault_records_guild_idx
   ON evidence_vault_records(guild_id, hidden_at_ms);
@@ -3211,16 +2369,10 @@ CREATE INDEX lfg_applications_by_post_status
 CREATE INDEX lfg_posts_by_expiry
   ON lfg_posts(active, expires_at_ms);
 
-CREATE INDEX lfg_posts_by_guild_clan_active ON lfg_posts (guild_id, clan_id, active);
-
 CREATE INDEX lfg_posts_by_owner_active
   ON lfg_posts(guild_id, owner_id, active);
 
-CREATE INDEX lfg_voice_channels_by_channel
-  ON lfg_voice_channels(channel_id);
 
-CREATE UNIQUE INDEX managed_message_audit_outbox_by_canonical_message
-  ON managed_message_audit_outbox (guild_id, channel_id, message_id);
 
 CREATE INDEX managed_message_drafts_by_guild_updated
   ON managed_message_drafts (guild_id, updated_at_ms DESC);
@@ -3258,15 +2410,6 @@ CREATE INDEX member_verification_states_by_guild
 CREATE INDEX mention_protection_breaches_by_member
   ON mention_protection_breaches (guild_id, user_id, breached_at_ms);
 
-CREATE INDEX mention_protection_burst_by_member_time
-  ON mention_protection_burst_events (guild_id, user_id, message_timestamp_ms);
-
-CREATE UNIQUE INDEX message_templates_by_guild_name
-  ON message_templates (guild_id, internal_name);
-
-CREATE INDEX message_templates_by_guild_updated
-  ON message_templates (guild_id, updated_at_ms DESC);
-
 CREATE INDEX one_time_tokens_expires_at ON one_time_tokens(expires_at_ms);
 
 CREATE INDEX operational_incident_events_incident_created
@@ -3300,64 +2443,12 @@ CREATE INDEX reaction_limit_message_counts_updated_at
 CREATE INDEX reaction_limit_user_message_counts_updated_at
   ON reaction_limit_user_message_reaction_counts(updated_at_ms);
 
-CREATE UNIQUE INDEX server_level_announcement_once
-  ON server_level_announcement_outbox(guild_id, user_id, level);
 
-CREATE INDEX server_level_announcement_pending
-  ON server_level_announcement_outbox(delivered_at_ms, created_at_ms);
 
-CREATE INDEX server_level_awards_compaction
-  ON server_level_awards(kind, created_at_ms);
 
-CREATE UNIQUE INDEX server_level_awards_interval_once
-  ON server_level_awards(source_inbox_id, user_id, configured_game_server_id, interval_started_at_ms, interval_ended_at_ms);
 
-CREATE INDEX server_level_awards_member_time
-  ON server_level_awards(guild_id, user_id, interval_started_at_ms, interval_ended_at_ms);
 
-CREATE UNIQUE INDEX server_level_credentials_owner
-  ON server_level_credentials(configured_game_server_id, purpose);
 
-CREATE INDEX server_level_earning_sessions_member_open
-  ON server_level_earning_sessions(guild_id, user_id, closed_at_ms, checkpoint_at_ms);
-
-CREATE INDEX server_level_earning_sessions_server_open
-  ON server_level_earning_sessions(configured_game_server_id, closed_at_ms, checkpoint_at_ms);
-
-CREATE INDEX server_level_ingress_outbox_pending
-  ON server_level_ingress_outbox(published_at_ms, created_at_ms);
-
-CREATE INDEX server_level_member_totals_leaderboard
-  ON server_level_member_totals(guild_id, current_member, total_xp_units DESC);
-
-CREATE UNIQUE INDEX server_level_servers_endpoint
-  ON server_level_servers(endpoint_id);
-
-CREATE INDEX server_level_servers_guild
-  ON server_level_servers(guild_id);
-
-CREATE UNIQUE INDEX server_level_servers_guild_provider
-  ON server_level_servers(guild_id, provider_server_id);
-
-CREATE UNIQUE INDEX server_level_webhook_inbox_delivery
-  ON server_level_webhook_inbox(configured_game_server_id, delivery_id);
-
-CREATE INDEX server_level_webhook_inbox_processing
-  ON server_level_webhook_inbox(configured_game_server_id, status, occurred_at_ms);
-
-CREATE INDEX suggestion_action_limits_expiry ON suggestion_action_rate_limits(updated_at_ms);
-
-CREATE UNIQUE INDEX suggestion_revisions_unique ON suggestion_revisions(suggestion_id,revision);
-
-CREATE INDEX suggestion_status_history ON suggestion_status_events(suggestion_id,created_at_ms);
-
-CREATE INDEX suggestion_votes_by_member ON suggestion_votes(guild_id,member_id,active);
-
-CREATE INDEX suggestions_by_author ON suggestions(guild_id,author_id,created_at_ms);
-
-CREATE INDEX suggestions_by_guild_status ON suggestions(guild_id,status,updated_at_ms);
-
-CREATE UNIQUE INDEX suggestions_thread_unique ON suggestions(thread_id);
 
 CREATE INDEX ticket_instances_by_opener_opened_at
 ON ticket_instances (guild_id, opener_user_id, opened_at_ms DESC);
@@ -3375,9 +2466,6 @@ CREATE INDEX ticket_participant_events_by_ticket
 
 CREATE INDEX ticket_participants_by_user
   ON ticket_participants (guild_id, user_id);
-
-CREATE INDEX ticket_template_replies_by_ticket
-  ON ticket_template_replies (guild_id, ticket_channel_id, created_at_ms DESC);
 
 CREATE UNIQUE INDEX ticket_transcript_capabilities_active_guild_channel
   ON ticket_transcript_capabilities (guild_id, channel_id)
@@ -3400,7 +2488,7 @@ CREATE INDEX webhook_proxy_configs_by_guild
 CREATE INDEX webhook_proxy_logs_by_webhook
   ON webhook_proxy_forward_logs(guild_id, public_id, timestamp_ms DESC);
 
-CREATE INDEX white_label_bots_guild_idx ON white_label_bots (guild_id);
+
 
 CREATE TRIGGER commerce_connected_accounts_retain_financial_history
 BEFORE DELETE ON commerce_connected_accounts
@@ -3522,159 +2610,6 @@ BEGIN
       AND feature = NEW.feature
       AND resource_key = NEW.resource_key
   ) AND NEW.previous_revision_id IS NOT NULL;
-END;
-
-CREATE TRIGGER event_lifecycle_transition_guard
-BEFORE INSERT ON event_lifecycle_transition_guards
-WHEN NOT EXISTS (
-  SELECT 1 FROM events
-  JOIN event_team_state_versions
-    ON event_team_state_versions.guild_id = events.guild_id
-   AND event_team_state_versions.event_id = events.event_id
-  WHERE events.guild_id = NEW.guild_id
-    AND events.event_id = NEW.event_id
-    AND events.status = NEW.expected_status
-    AND event_team_state_versions.version = NEW.expected_state_version
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event lifecycle state or Team roster changed concurrently');
-END;
-
-CREATE TRIGGER event_signup_mutation_guard
-BEFORE INSERT ON event_signup_mutation_guards
-WHEN (
-  NEW.operation = 'delete'
-  AND EXISTS (
-    SELECT 1 FROM event_team_memberships
-    WHERE event_team_memberships.guild_id = NEW.guild_id
-      AND event_team_memberships.event_id = NEW.event_id
-      AND event_team_memberships.user_id = NEW.user_id
-      AND event_team_memberships.group_id = NEW.group_id
-      AND event_team_memberships.left_at_ms IS NULL
-  )
-) OR (
-  NEW.operation = 'upsert'
-  AND EXISTS (
-    SELECT 1 FROM event_team_memberships
-    WHERE event_team_memberships.guild_id = NEW.guild_id
-      AND event_team_memberships.event_id = NEW.event_id
-      AND event_team_memberships.user_id = NEW.user_id
-      AND event_team_memberships.group_id <> NEW.group_id
-      AND event_team_memberships.left_at_ms IS NULL
-  )
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Active Event Team membership requires its compatible signup');
-END;
-
-CREATE TRIGGER event_team_bulk_commit_guard
-BEFORE INSERT ON event_team_bulk_commit_guards
-WHEN NOT EXISTS (
-  SELECT 1 FROM events
-  JOIN event_team_state_versions
-    ON event_team_state_versions.guild_id = events.guild_id
-   AND event_team_state_versions.event_id = events.event_id
-  WHERE events.guild_id = NEW.guild_id
-    AND events.event_id = NEW.event_id
-    AND events.status NOT IN ('ended', 'cancelled', 'archived')
-    AND event_team_state_versions.version = NEW.expected_state_version
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team bulk state is stale or terminal');
-END;
-
-CREATE TRIGGER event_team_memberships_group_guard
-BEFORE INSERT ON event_team_memberships
-WHEN NOT EXISTS (
-  SELECT 1
-  FROM event_teams
-  WHERE event_teams.guild_id = NEW.guild_id
-    AND event_teams.event_id = NEW.event_id
-    AND event_teams.team_id = NEW.team_id
-    AND event_teams.group_id = NEW.group_id
-)
-BEGIN
-  SELECT RAISE(ABORT, 'incompatible Event Team membership');
-END;
-
-CREATE TRIGGER event_team_memberships_signup_guard
-BEFORE INSERT ON event_team_memberships
-WHEN NEW.left_at_ms IS NULL AND NOT EXISTS (
-  SELECT 1
-  FROM event_signups
-  WHERE event_signups.guild_id = NEW.guild_id
-    AND event_signups.event_id = NEW.event_id
-    AND event_signups.user_id = NEW.user_id
-    AND event_signups.group_id = NEW.group_id
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team membership requires a compatible signup');
-END;
-
-CREATE TRIGGER event_team_memberships_size_guard
-BEFORE INSERT ON event_team_memberships
-WHEN NEW.left_at_ms IS NULL AND (
-  SELECT COUNT(*)
-  FROM event_team_memberships
-  WHERE event_team_memberships.guild_id = NEW.guild_id
-    AND event_team_memberships.event_id = NEW.event_id
-    AND event_team_memberships.team_id = NEW.team_id
-    AND event_team_memberships.left_at_ms IS NULL
-) >= COALESCE((
-  SELECT required_team_size
-  FROM events
-  WHERE events.guild_id = NEW.guild_id
-    AND events.event_id = NEW.event_id
-    AND events.participation_mode = 'team'
-), 0)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team roster is full');
-END;
-
-CREATE TRIGGER event_team_proposal_acceptance_guard
-BEFORE INSERT ON event_team_proposal_acceptance_guards
-WHEN NOT EXISTS (
-  SELECT 1 FROM event_team_proposals
-  WHERE event_team_proposals.guild_id = NEW.guild_id
-    AND event_team_proposals.event_id = NEW.event_id
-    AND event_team_proposals.proposal_id = NEW.proposal_id
-    AND event_team_proposals.status = 'pending'
-    AND event_team_proposals.updated_at_ms = NEW.expected_updated_at_ms
-)
-BEGIN
-  SELECT RAISE(ABORT, 'Event Team proposal is no longer pending at the expected version');
-END;
-
-CREATE TRIGGER managed_message_deleted_out_of_band_outbox
-AFTER UPDATE OF status ON managed_messages
-WHEN OLD.status = 'published' AND NEW.status = 'missing'
-BEGIN
-  INSERT OR IGNORE INTO managed_message_audit_outbox (
-    event_key,
-    guild_id,
-    channel_id,
-    message_id,
-    internal_name,
-    claimed_at_ms,
-    delivered_at_ms,
-    created_at_ms
-  ) VALUES (
-    'managed-message.deleted-out-of-band:' || NEW.guild_id || ':' || NEW.message_id,
-    NEW.guild_id,
-    NEW.channel_id,
-    NEW.message_id,
-    NEW.internal_name,
-    NULL,
-    NULL,
-    NEW.updated_at_ms
-  );
-END;
-
-CREATE TRIGGER server_level_servers_limit_before_insert
-BEFORE INSERT ON server_level_servers
-WHEN (SELECT COUNT(*) FROM server_level_servers WHERE guild_id = NEW.guild_id) >= 5
-BEGIN
-  SELECT RAISE(ABORT, 'A Guild may configure at most five Configured Game Servers.');
 END;
 
 INSERT INTO identity_patterns
