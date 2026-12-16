@@ -48,16 +48,6 @@ export type CommandInvocation =
   | { commandName: "ticket"; subcommandName: "history"; userId: string | null }
   | { commandName: "ticket"; subcommandName: "reply"; templateId: string }
   | { commandName: "ticket"; subcommandName: "add-user" | "remove-user"; userId: string }
-  | { commandName: "clan"; subcommandName: "manage" }
-  | {
-      commandName: "clan";
-      subcommandName: "request";
-      name: string;
-      tag: string;
-      description: string;
-      focus: string;
-      recruitmentState: "applications-open" | "invite-only" | "closed";
-    }
   | {
       commandName: "event";
       subcommandName:
@@ -130,8 +120,6 @@ export type CommandInvocation =
   | { commandName: "xboxlink"; subcommandName: "unlink"; userId: string | null }
   | { commandName: "xboxlink"; subcommandName: "linkedcount" }
   | { commandName: "xboxlink"; subcommandName: "request" }
-  | { commandName: "serverlevel"; subcommandName: "profile"; userId: string | null }
-  | { commandName: "serverlevel"; subcommandName: "leaderboard" }
   | {
       commandName: "evidence-vault";
       subcommandName: "search";
@@ -177,21 +165,6 @@ export type CommandInvocation =
       commandName: "haf-admin";
       subcommandName: "repair-verification-panel";
       guildId: string;
-    }
-  | {
-      commandName: "haf-admin";
-      subcommandName: "adjust-server-xp";
-      guildId: string;
-      userId: string;
-      amountXp: number;
-      reason: string;
-    }
-  | {
-      commandName: "haf-admin";
-      subcommandName: "erase-server-level-data";
-      guildId: string;
-      userId: string;
-      reason: string;
     };
 
 function getStringOptionValue(options: any[], name: string): string | null {
@@ -230,20 +203,6 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
   );
   if (!subDef) return null;
 
-  if (data.name === "serverlevel") {
-    if (sub.name === "leaderboard") {
-      return { commandName: "serverlevel", subcommandName: "leaderboard" };
-    }
-    if (sub.name === "profile") {
-      return {
-        commandName: "serverlevel",
-        subcommandName: "profile",
-        userId: getStringOptionValue(Array.isArray(sub.options) ? sub.options : [], "user"),
-      };
-    }
-    return null;
-  }
-
   if (sub.name === "list" && (data.name === "blocklist" || data.name === "timedrole")) {
     if (data.name === "blocklist") {
       return { commandName: "blocklist", subcommandName: "list" };
@@ -278,34 +237,6 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
     }
 
     return null;
-  }
-
-  if (data.name === "clan") {
-    if (sub.name === "manage") return { commandName: "clan", subcommandName: "manage" };
-    if (sub.name !== "request") return null;
-    const subOptions = Array.isArray(sub.options) ? sub.options : [];
-    const name = getStringOptionValue(subOptions, "name");
-    const tag = getStringOptionValue(subOptions, "tag");
-    const description = getStringOptionValue(subOptions, "description");
-    const focus = getStringOptionValue(subOptions, "focus");
-    const recruitmentState = getStringOptionValue(subOptions, "recruitment");
-    return name &&
-      tag &&
-      description &&
-      focus &&
-      (recruitmentState === "applications-open" ||
-        recruitmentState === "invite-only" ||
-        recruitmentState === "closed")
-      ? {
-          commandName: "clan",
-          subcommandName: "request",
-          name,
-          tag,
-          description,
-          focus,
-          recruitmentState,
-        }
-      : null;
   }
 
   if (data.name === "event") {
@@ -552,36 +483,6 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
         subcommandName: "repair-verification-panel",
         guildId,
       };
-    }
-
-    if (sub.name === "adjust-server-xp") {
-      const userId = getStringOptionValue(subOptions, "user_id");
-      const amountXp = getIntegerOptionValue(subOptions, "amount_xp");
-      const reason = getStringOptionValue(subOptions, "reason")?.trim();
-      return userId && amountXp !== null && amountXp !== 0 && reason
-        ? {
-            commandName: "haf-admin",
-            subcommandName: "adjust-server-xp",
-            guildId,
-            userId,
-            amountXp,
-            reason,
-          }
-        : null;
-    }
-
-    if (sub.name === "erase-server-level-data") {
-      const userId = getStringOptionValue(subOptions, "user_id");
-      const reason = getStringOptionValue(subOptions, "reason")?.trim();
-      return userId && reason
-        ? {
-            commandName: "haf-admin",
-            subcommandName: sub.name,
-            guildId,
-            userId,
-            reason,
-          }
-        : null;
     }
 
     if (sub.name === "suspend-guild") {

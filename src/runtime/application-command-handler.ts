@@ -48,13 +48,6 @@ import type { SubjectIdentifierPlatform } from "../types";
 import type { TicketTranscriptBlobStore, TicketTranscriptCapabilityAccess } from "./contracts";
 import type { AiTranscriptSummarizerEnv } from "../services/tickets/ai-transcript-summarizer-env";
 import type { ComponentIdSigner } from "../security/component-id-signer";
-import { fetchGuildMember } from "../discord/members";
-import {
-  SERVER_LEVEL_XP_UNITS_PER_XP,
-  SERVER_LEVEL_SCORING_POLICY_VERSION,
-  calculateServerLevelProgress,
-} from "../server-levels/policy";
-import { postMemberAuditEvent } from "../services/guild-audit-log-service";
 import type { SelfHostedSite } from "./self-hosted-site";
 
 const DISCORD_MESSAGE_CONTENT_LIMIT = 2_000;
@@ -143,67 +136,7 @@ export async function handleApplicationCommand(
     return Response.json(buildEphemeralMessage("Unsupported command."));
   }
 
-
   const services = options.services;
-
-  if (invocation.commandName === "serverlevel") {
-    if (features.serverLevels === false || !stores.serverLevels) {
-      return Response.json(buildEphemeralMessage("Server Levels is currently disabled."));
-    }
-    const entitlement = await assertGuildPremiumTier(
-      stores.guildEntitlements,
-      interaction.guild_id,
-    );
-    if (!entitlement.ok) {
-      return Response.json(buildEphemeralMessage("Server Levels requires a paid plan."));
-    }
-    const config = await stores.serverLevels.readConfig(interaction.guild_id);
-    if (!config?.enabled || config.removedAtMs !== null) {
-      return Response.json(buildEphemeralMessage("Server Levels is not enabled in this server."));
-    }
-    if (invocation.subcommandName === "leaderboard") {
-      const profiles = await listCurrentServerLevelLeaderboard(
-        stores.serverLevels,
-        interaction.guild_id,
-        10,
-        (userId) => fetchGuildMember(interaction.guild_id!, userId, discordBotToken),
-      );
-      if (profiles.length === 0) {
-        return Response.json(
-          buildEphemeralMessage("No current members have earned Server XP yet."),
-        );
-      }
-      const lines = profiles.map((profile, index) => {
-        const progress = calculateServerLevelProgress(profile.totalXpUnits);
-        return `${index + 1}. <@${profile.userId}> — Level ${progress.level} (${formatServerXp(profile.totalXpUnits)} XP)`;
-      });
-      return Response.json(
-        buildPublicServerLevelMessage(
-          ["**Server Levels leaderboard**", ...lines].join("\n"),
-          profiles.map((profile) => profile.userId),
-        ),
-      );
-    }
-    const userId =
-      invocation.userId ?? interaction.member?.user?.id ?? interaction.user?.id ?? null;
-    if (!userId || !(await fetchGuildMember(interaction.guild_id, userId, discordBotToken))) {
-      return Response.json(
-        buildEphemeralMessage("That user is not a current member of this server."),
-      );
-    }
-    const profile = await stores.serverLevels.readProfile(interaction.guild_id, userId);
-    const progress = calculateServerLevelProgress(profile?.totalXpUnits ?? 0);
-    return Response.json(
-      buildPublicServerLevelMessage(
-        [
-          `**Server Level for <@${userId}>**`,
-          `Level **${progress.level}** — ${formatServerXp(progress.totalXpUnits)} XP`,
-          `Progress: ${formatServerXp(progress.progressXpUnits)} / ${formatServerXp(progress.requiredXpUnits)} XP`,
-        ].join("\n"),
-        [userId],
-      ),
-    );
-  }
 
   if (invocation.commandName === "hide-evidence") {
     if (!features.evidenceVault) {
@@ -287,77 +220,6 @@ export async function handleApplicationCommand(
       ticketTranscriptCapabilities: options.ticketTranscriptCapabilities,
       componentIdSigner: options.componentIdSigner,
     });
-  }
-
-  if (invocation.commandName === "clan") {
-    if (features.clans === false || !services.clanService)
-      return Response.json(buildEphemeralMessage("Clan Management is currently unavailable."));
-    const userId = interaction.member?.user?.id ?? interaction.user?.id;
-    if (!userId)
-      return Response.json(buildEphemeralMessage("Unable to identify the requesting member."));
-    if (invocation.subcommandName === "manage") {
-      const membership = await stores.clans?.readActiveMembership(interaction.guild_id, userId);
-      if (!membership)
-        return Response.json(buildEphemeralMessage("You do not currently belong to a Clan."));
-      const clan = await stores.clans?.readClan(interaction.guild_id, membership.clanId);
-      const response: ReturnType<typeof buildEphemeralMessage> & {
-        data: ReturnType<typeof buildEphemeralMessage>["data"] & { components?: unknown[] };
-      } = buildEphemeralMessage(
-        clan
-          ? `**${clan.name}** [${clan.tag}]\nRank: ${membership.rank}\nRecruitment: ${clan.recruitmentState}`
-          : "Your Clan record is unavailable.",
-      );
-      if (clan?.lifecycleState === "active") {
-        response.data.components = [
-          {
-            type: 1,
-            components: [
-              {
-                type: 2,
-                custom_id: "lfg:create-clan",
-                label: "Create Clan LFG",
-                style: 1,
-              },
-            ],
-          },
-        ];
-      }
-      return Response.json(response);
-    }
-    try {
-      const rawMember = interaction.member as typeof interaction.member & {
-        joined_at?: string;
-        user?: { bot?: boolean };
-      };
-      const createdAtMs = Number(BigInt(userId) >> 22n) + 1_420_070_400_000;
-      const request = await services.clanService.submitRequest({
-        guildId: interaction.guild_id,
-        requesterId: userId,
-        name: invocation.name,
-        tag: invocation.tag,
-        description: invocation.description,
-        focus: invocation.focus,
-        recruitmentState: invocation.recruitmentState,
-        eligibility: {
-          isBot: rawMember?.user?.bot === true,
-          roleIds: Array.isArray(interaction.member?.roles)
-            ? interaction.member.roles.filter((id): id is string => typeof id === "string")
-            : [],
-          accountCreatedAtMs: createdAtMs,
-          guildJoinedAtMs: rawMember?.joined_at ? Date.parse(rawMember.joined_at) : createdAtMs,
-        },
-      });
-      return Response.json(
-        buildEphemeralMessage(`Clan Request submitted for **${request.name}** [${request.tag}].`),
-      );
-    } catch (error) {
-      rethrowDiscordRateLimit(error);
-      return Response.json(
-        buildEphemeralMessage(
-          error instanceof Error ? error.message : "Unable to submit the Clan Request.",
-        ),
-      );
-    }
   }
 
   if (invocation.commandName === "event") {
@@ -919,55 +781,6 @@ export async function handleApplicationCommand(
   return Response.json(buildEphemeralMessage("Unsupported command."));
 }
 
-export async function listCurrentServerLevelLeaderboard(
-  store: NonNullable<RuntimeStores["serverLevels"]>,
-  guildId: string,
-  limit: number,
-  fetchCurrentMember: (userId: string) => Promise<unknown | null>,
-  nowMs = Date.now(),
-) {
-  const profiles: Awaited<ReturnType<typeof store.listLeaderboard>> = [];
-  let after: { totalXpUnits: number; userId: string } | undefined;
-  while (profiles.length < limit) {
-    const page = await store.listLeaderboard(guildId, 25, after);
-    if (page.length === 0) break;
-    const memberships = await Promise.all(
-      page.map(async (profile) => ({
-        profile,
-        current: (await fetchCurrentMember(profile.userId)) !== null,
-      })),
-    );
-    await Promise.all(
-      memberships
-        .filter(({ current }) => !current)
-        .map(({ profile }) => store.setCurrentMembership(guildId, profile.userId, false, nowMs)),
-    );
-    for (const membership of memberships) {
-      if (membership.current) profiles.push(membership.profile);
-      if (profiles.length === limit) break;
-    }
-    const last = page.at(-1)!;
-    after = { totalXpUnits: last.totalXpUnits, userId: last.userId };
-    if (page.length < 25) break;
-  }
-  return profiles;
-}
-
-function formatServerXp(units: number): string {
-  const xp = units / SERVER_LEVEL_XP_UNITS_PER_XP;
-  return Number.isInteger(xp) ? String(xp) : xp.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-}
-
-function buildPublicServerLevelMessage(content: string, userIds: string[]) {
-  return {
-    type: DISCORD_CHANNEL_MESSAGE_RESPONSE,
-    data: {
-      content,
-      allowed_mentions: { parse: [], users: [...new Set(userIds)] },
-    },
-  };
-}
-
 function deferSlowApplicationCommand(
   interaction: DiscordInteraction,
   waitUntil: ((promise: Promise<unknown>) => void) | undefined,
@@ -1058,100 +871,6 @@ async function handleHafAdminCommand(
           ? `Could not repair the Member Verification panel for guild ${invocation.guildId} because its saved configuration is not eligible for channel panel delivery.`
           : `Could not repair the Member Verification panel for guild ${invocation.guildId} because Discord publication failed. Check bot permissions and try again.`;
     return Response.json(buildEphemeralMessage(message));
-  }
-
-  if (invocation.subcommandName === "adjust-server-xp") {
-    if (!stores.serverLevels) {
-      return Response.json(buildEphemeralMessage("Server Levels storage is unavailable."));
-    }
-    const actorUserId = interaction.member?.user?.id;
-    if (!actorUserId) {
-      return Response.json(buildEphemeralMessage("The support actor could not be identified."));
-    }
-    const currentMember =
-      (await fetchGuildMember(invocation.guildId, invocation.userId, discordBotToken)) !== null;
-    const now = Date.now();
-    await stores.serverLevels.setCurrentMembership(
-      invocation.guildId,
-      invocation.userId,
-      currentMember,
-      now,
-    );
-    const result = await stores.serverLevels.appendAward({
-      awardId: `server-level-support:${interaction.id}`,
-      guildId: invocation.guildId,
-      userId: invocation.userId,
-      configuredGameServerId: null,
-      sourceInboxId: null,
-      kind: "support_adjustment",
-      intervalStartedAtMs: null,
-      intervalEndedAtMs: null,
-      qualifyingSeconds: 0,
-      multiplier: null,
-      xpUnits: invocation.amountXp * SERVER_LEVEL_XP_UNITS_PER_XP,
-      scoringPolicyVersion: SERVER_LEVEL_SCORING_POLICY_VERSION,
-      actorUserId,
-      reason: invocation.reason.slice(0, 500),
-      createdAtMs: now,
-    });
-    const previousLevel = calculateServerLevelProgress(result.previousTotalXpUnits).level;
-    const level = calculateServerLevelProgress(result.totalXpUnits).level;
-    if (currentMember && level > previousLevel) {
-      const config = await stores.serverLevels.readConfig(invocation.guildId);
-      if (config?.announcementChannelId) {
-        await stores.serverLevels.enqueueLevelAnnouncement({
-          announcementId: `server-level:${invocation.guildId}:${invocation.userId}:${level}`,
-          guildId: invocation.guildId,
-          userId: invocation.userId,
-          channelId: config.announcementChannelId,
-          level,
-          createdAtMs: now,
-        });
-      }
-    }
-    await postMemberAuditEvent(
-      "server-level.support-adjustment",
-      {
-        guildId: invocation.guildId,
-        user: { id: actorUserId },
-        reason: invocation.reason.slice(0, 500),
-        context: {
-          "Target member": invocation.userId,
-          "XP adjustment": invocation.amountXp,
-          "Resulting XP": formatServerXp(result.totalXpUnits),
-        },
-      },
-      stores.guildAuditLog,
-      discordBotToken,
-    );
-    return Response.json(
-      buildEphemeralMessage(
-        `Server XP adjusted by ${formatServerXp(result.totalXpUnits - result.previousTotalXpUnits)} XP; total is ${formatServerXp(result.totalXpUnits)} XP.`,
-      ),
-    );
-  }
-
-  if (invocation.subcommandName === "erase-server-level-data") {
-    if (!stores.serverLevels) {
-      return Response.json(buildEphemeralMessage("Server Levels storage is unavailable."));
-    }
-    const actorUserId = interaction.member?.user?.id;
-    if (!actorUserId) {
-      return Response.json(buildEphemeralMessage("The support actor could not be identified."));
-    }
-    await stores.serverLevels.eraseMemberProgression(invocation.guildId, invocation.userId);
-    await postMemberAuditEvent(
-      "server-level.personal-erasure",
-      {
-        guildId: invocation.guildId,
-        user: { id: actorUserId },
-        reason: invocation.reason.slice(0, 500),
-        context: { "Erased member": invocation.userId },
-      },
-      stores.guildAuditLog,
-      discordBotToken,
-    );
-    return Response.json(buildEphemeralMessage("Server Levels personal data erased."));
   }
 
   if (invocation.subcommandName === "list-guilds") {

@@ -10,8 +10,7 @@ export type DashboardAnalyticsFeature =
   | "tickets"
   | "lfg"
   | "member_verification"
-  | "player_link"
-  | "server_levels";
+  | "player_link";
 
 export async function reportDashboardMilestone(input: {
   guildId: string;

@@ -786,7 +786,6 @@ const FEATURE_DESCRIPTIONS: Record<string, string> = {
   "player-count": "Display live game server player counts in Discord channels.",
   playercount: "Display live game server player counts in Discord channels.",
   "ban-cases": "Track cross-channel ban cases, reasons, and staff records.",
-  clans: "Give members persistent teams with private channels and managed roles.",
   "white-label-bot": "Operate a dedicated branded bot identity for this community.",
 };
 

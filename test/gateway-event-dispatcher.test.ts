@@ -119,7 +119,6 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
   MESSAGE_UPDATE: ["mention-protection", "tickets", "message-audit"],
   MESSAGE_DELETE: ["tickets", "managed-message-delete", "message-audit"],
   GUILD_MEMBER_ADD: [
-    "server-level-membership",
     "platform-link-restore",
     "timed-roles",
     "commerce-paid-role-membership",
@@ -128,9 +127,7 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
   ],
   GUILD_MEMBER_UPDATE: ["timed-roles", "member-audit"],
   GUILD_MEMBER_REMOVE: [
-    "server-level-membership",
     "platform-link-deactivate",
-    "clan-reconciliation",
     "commerce-paid-role-membership",
     "member-audit",
   ],
@@ -139,8 +136,8 @@ const EXPECTED_HANDLER_CALLS: Readonly<Record<string, readonly string[]>> = {
   INVITE_CREATE: ["structure-audit"],
   CHANNEL_CREATE: ["structure-audit"],
   CHANNEL_UPDATE: ["structure-audit"],
-  CHANNEL_DELETE: ["clan-reconciliation", "structure-audit"],
-  GUILD_ROLE_DELETE: ["clan-reconciliation"],
+  CHANNEL_DELETE: ["structure-audit"],
+  GUILD_ROLE_DELETE: [],
   GUILD_CREATE: ["guild-lifecycle"],
   GUILD_DELETE: ["guild-lifecycle", "commerce-paid-role-membership"],
   VOICE_STATE_UPDATE: ["lfg-voice-cleanup"],
@@ -164,8 +161,6 @@ test("production Gateway feature gates remove only their characterized handlers"
     timedRoles: ["timed-roles"],
     memberVerification: ["member-verification"],
     lfg: ["lfg-voice-cleanup"],
-    clans: ["clan-reconciliation"],
-    serverLevels: ["server-level-membership"],
     reactionRoles: ["reaction-roles"],
   };
   for (const [feature, removedKeys] of Object.entries(handlerKeysByFeature) as Array<
@@ -235,10 +230,6 @@ test("every production handler declares its least-capability scope", () => {
     tickets: scope(["env", "features", "discord", "operations"], ["guildRbac", "ticket"]),
     "platform-link-deactivate": scope(["env", "botEnv", "operations"], ["platformLink"]),
     "platform-link-restore": scope(["env", "botEnv", "operations", "discord"], ["platformLink"]),
-    "server-level-membership": scope(
-      ["env", "features", "operations"],
-      ["entitlement", "platformLink", "serverLevel"],
-    ),
     "timed-roles": scope(
       ["env", "botEnv", "features", "operations", "discord"],
       ["blocklist", "timedRole"],
@@ -252,9 +243,8 @@ test("every production handler declares its least-capability scope", () => {
     "structure-audit": scope(["env", "botEnv", "operations"], ["audit"]),
     "guild-lifecycle": scope(
       ["env", "operations", "discord", "standardDiscord", "productAnalytics"],
-      ["knownGuild", "guildServiceSuspensions", "serverLevel"],
+      ["knownGuild", "guildServiceSuspensions"],
     ),
-    "clan-reconciliation": scope(["env", "features", "operations", "clanService"], []),
     "lfg-voice-cleanup": scope(["env", "features", "discord", "operations"], ["lfg"]),
   });
 });
@@ -280,7 +270,6 @@ function registryCapabilities(features: FeatureFlags): GatewayEventCapabilities 
     features,
     stores: {},
     commerceLifecycle: {},
-    clanService: {},
     memberVerificationService: {},
   } as unknown as GatewayEventCapabilities;
 }

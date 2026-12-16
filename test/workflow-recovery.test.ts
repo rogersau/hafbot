@@ -29,10 +29,6 @@ import {
   eventLifecycleTarget,
   dueEventLifecycleAction,
 } from "../src/services/event-lifecycle-workflow";
-import {
-  nextClanProvisioningStep,
-  nextClanCleanupStep,
-} from "../src/services/clan-resource-workflow";
 import { platformLinkFailure } from "../src/services/platform-link-workflow";
 import {
   transitionPublicIngress,
@@ -62,23 +58,6 @@ test("missed Event deadlines end the Event without reopening signup", () => {
   assert.equal(eventLifecycleTarget("archived", "publish"), null);
   assert.equal(eventLifecycleTarget("live", "archive"), null);
   assert.equal(eventLifecycleTarget("ended", "archive"), "archived");
-});
-
-test("Clan recovery skips saved resources and removes channels before the role", () => {
-  const resources = { roleId: "role-1", textChannelId: "text-1", voiceChannelId: null };
-  assert.equal(nextClanProvisioningStep(resources, "category-1"), "create-voice-channel");
-  assert.deepEqual(nextClanCleanupStep(resources), {
-    kind: "delete-text-channel",
-    resourceId: "text-1",
-  });
-  assert.deepEqual(nextClanCleanupStep({ ...resources, textChannelId: null }), {
-    kind: "delete-role",
-    resourceId: "role-1",
-  });
-  assert.equal(
-    nextClanCleanupStep({ roleId: null, textChannelId: null, voiceChannelId: null }).kind,
-    "resources-removed",
-  );
 });
 
 test("committed Platform Links report finalization failure rather than a failed save", () => {

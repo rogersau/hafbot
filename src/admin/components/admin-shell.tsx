@@ -398,11 +398,6 @@ const DEFAULT_PAGE_METADATA: Record<string, AdminPageMetadata> = {
     description: "Manage looking-for-group notices and community coordination.",
     icon: <UsersIcon className="h-6 w-6" />,
   },
-  clans: {
-    title: "Clan Management",
-    description: "Configure managed Clans and review Clan creation requests.",
-    icon: <UsersIcon className="h-6 w-6" />,
-  },
   playercount: {
     title: "Player Count",
     description: "Keep live player counts in sync with Discord channel names.",

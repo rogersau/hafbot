@@ -57,11 +57,6 @@ import {
   parseMemberVerificationCustomId,
 } from "../services/member-verification-service";
 import {
-  handleClanComponentInteraction,
-  handleClanModalSubmitInteraction,
-  isClanInteraction,
-} from "./clan-interaction-handler";
-import {
   GUILD_BOUND_INTERACTION_DENIAL_MESSAGE,
   isInteractionBoundToGuild,
 } from "./interaction-guild-binding";
@@ -217,16 +212,6 @@ export async function handleInteractionRequest(
       );
     }
 
-    if (features.clans !== false && services.clanService && isClanInteraction(interaction)) {
-      return handleClanComponentInteraction(
-        interaction,
-        options.stores,
-        services.clanService,
-        options.waitUntil,
-        options.componentIdSigner,
-      );
-    }
-
     if (features.lfg && lfgCustomIdParts) {
       return handleLfgComponentInteraction(
         interaction,
@@ -319,15 +304,6 @@ export async function handleInteractionRequest(
 
     if (features.marketplace && isMarketplaceInteraction(interaction)) {
       return handleMarketplaceModalSubmitInteraction(interaction, services.marketplaceService);
-    }
-
-    if (features.clans !== false && services.clanService && isClanInteraction(interaction)) {
-      return handleClanModalSubmitInteraction(
-        interaction,
-        options.stores,
-        services.clanService,
-        options.waitUntil,
-      );
     }
 
     if (features.lfg && isLfgInteraction(interaction)) {

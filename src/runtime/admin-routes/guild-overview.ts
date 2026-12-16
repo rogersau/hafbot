@@ -33,13 +33,11 @@ import type {
   RecommendedNextStep,
 } from "../admin-types";
 import type { RuntimeStores } from "../app-types";
-import type { ClanManagementConfig } from "../../clans";
-import type { FeatureReadiness, SetupRun } from "../../feature-setup";
+import type { FeatureReadiness } from "../../feature-setup";
 import { bindAdminContract } from "../admin-contract-route";
 import { getGuildOverview } from "../../contracts/admin/cross-cutting";
 import { toIncidentView, type OperationalIncident } from "../../operations/incidents";
 import type { CommerceAdminServices } from "./commerce";
-import type { ConfiguredGameServer, ServerLevelConfig } from "../../server-levels/model";
 
 export interface GuildOverviewAdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
@@ -61,14 +59,11 @@ export interface GuildOverviewSummaryInput {
   };
   tickets: TicketPanelConfig[];
   lfg: LfgConfig | null;
-  clans?: ClanManagementConfig | null;
-  clanSetupReadiness?: FeatureReadiness;
   marketplace: MarketplaceConfig | null;
   platformLinks: Partial<Record<PlatformLinkPlatform, PlatformLinkConfig | null>>;
   evidenceVault: EvidenceVaultConfig | null;
   imageRules: ImageRulesConfig | null;
   playerCount: PlayerCountServer[];
-  serverLevels?: { config: ServerLevelConfig | null; servers: ConfiguredGameServer[] };
   webhooks: WebhookProxyConfig[];
   whiteLabelBot: WhiteLabelBot | null;
   guildAuditLog: GuildAuditLogConfig | null;
@@ -104,12 +99,10 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "managed-messages",
   "commerce",
   "lfg",
-  "clans",
   "marketplace",
   "events",
   "evidence-vault",
   "player-link",
-  "server-levels",
   "image-rules",
   "bot-defense",
   "member-verification",
@@ -322,23 +315,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
     },
   },
   {
-    id: "clans",
-    label: "Clan Management",
-    path: "/admin/clans",
-    premiumGated: false,
-    summarize: (input) => {
-      const readiness = input.clanSetupReadiness;
-      if (!readiness || readiness === "not_setup") {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      return {
-        status: "configured",
-        detail: clanReadinessDetail(readiness),
-        readiness,
-      };
-    },
-  },
-  {
     id: "marketplace",
     label: "Marketplace",
     path: "/admin/marketplace",
@@ -419,34 +395,6 @@ const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
         status: "configured",
         detail: hasPublishedLink(input) ? "Link panel published" : "Link panel configured",
         readiness: hasPublishedLink(input) ? "enabled" : "ready_disabled",
-      };
-    },
-  },
-  {
-    id: "server-levels",
-    label: "Server Levels (Beta)",
-    path: "/admin/server-levels",
-    premiumGated: true,
-    summarize: (input) => {
-      const serverLevels = input.serverLevels;
-      if (!serverLevels || (!serverLevels.config && serverLevels.servers.length === 0)) {
-        return { status: "not-set-up", detail: null, readiness: "not_setup" };
-      }
-      const steamLinkConfigured = Boolean(input.platformLinks.steam);
-      const allVerified =
-        Boolean(serverLevels?.servers.length) &&
-        serverLevels!.servers.every((server) => server.webhookVerifiedAtMs !== null);
-      if (!steamLinkConfigured || !serverLevels?.servers.length || !allVerified) {
-        return {
-          status: "configured",
-          detail: "Setup needs attention",
-          readiness: "needs_attention",
-        };
-      }
-      return {
-        status: "configured",
-        detail: pluralize(serverLevels.servers.length, "server", "servers"),
-        readiness: serverLevels.config?.enabled ? "enabled" : "ready_disabled",
       };
     },
   },
@@ -657,14 +605,12 @@ const RECOMMENDED_NEXT_STEP_DESCRIPTIONS: Record<string, string> = {
   tickets: "Publish a support panel so members can reach the right staff team.",
   "timed-roles": "Assign roles automatically for a fixed duration when members join or on demand.",
   lfg: "Set up a noticeboard channel so members can post looking-for-group requests.",
-  clans: "Create the HAF-managed Clan category and configure the request review workflow.",
   marketplace: "Set up a marketplace noticeboard so members can post and browse listings.",
   "managed-messages": "Draft and publish reusable Discord announcements.",
   events: "Create a scheduled community event with Discord-native signups.",
   commerce: "Connect an approved Stripe seller and publish a paid Discord role offering.",
   "evidence-vault": "Configure an audit channel for evidence vault submissions.",
   "player-link": "Set up a platform link panel so members can link their gaming accounts.",
-  "server-levels": "Award Server XP from verified DayZ attendance.",
   "image-rules": "Enable automated image classification for off-topic moderation.",
   "player-count": "Track and display live player counts from your game servers.",
   "bot-defense": "Enable the Honeypot Detector and staff review workflow.",
@@ -685,13 +631,11 @@ const RECOMMENDED_NEXT_STEP_PRIORITY = [
   "evidence-vault",
   "timed-roles",
   "lfg",
-  "clans",
   "marketplace",
   "managed-messages",
   "commerce",
   "events",
   "player-link",
-  "server-levels",
   "player-count",
   "webhooks",
   "ban-cases",
@@ -822,15 +766,12 @@ export function createGuildOverviewAdminRoutes(
           manualAssignmentTimedRoleConfig,
           ticketPanels,
           lfgConfig,
-          clansConfig,
           marketplaceConfig,
           steamLinkConfig,
           xboxLinkConfig,
           evidenceVaultConfig,
           imageRulesConfig,
           playerCountServers,
-          serverLevelConfig,
-          serverLevelServers,
           webhookProxyConfigs,
           whiteLabelBot,
           guildAuditLogConfig,
@@ -854,15 +795,12 @@ export function createGuildOverviewAdminRoutes(
             .then((roles) => ({ guildId, roles })),
           options.stores.tickets.listTicketPanelConfigs(guildId),
           options.stores.lfg.readLfgConfig(guildId),
-          options.stores.clans?.readConfig(guildId) ?? Promise.resolve(null),
           options.stores.marketplace.readMarketplaceConfig(guildId),
           options.stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
           options.stores.platformLink.readPlatformLinkConfig(guildId, "xbox"),
           options.stores.evidenceVault.readConfig(guildId),
           options.stores.imageRules.readConfig(guildId),
           options.stores.playerCount.listPlayerCountServers(guildId),
-          options.stores.serverLevels?.readConfig(guildId) ?? Promise.resolve(null),
-          options.stores.serverLevels?.listConfiguredGameServers(guildId) ?? Promise.resolve([]),
           options.stores.webhookProxy.listWebhookProxyConfigs(guildId),
           options.stores.whiteLabelBots.readWhiteLabelBot(guildId),
           options.stores.guildAuditLog.readConfig(guildId),
@@ -875,13 +813,6 @@ export function createGuildOverviewAdminRoutes(
           options.stores.banCases?.readConfig(guildId) ?? Promise.resolve(null),
           options.stores.banCases?.listBanCaseSources(guildId) ?? Promise.resolve([]),
         ]);
-
-        const [activeClanSetupRun, latestClanSetupRun] = options.stores.featureSetup
-          ? await Promise.all([
-              options.stores.featureSetup.readActiveRun(guildId, "clan_management"),
-              options.stores.featureSetup.readLatestRun(guildId, "clan_management"),
-            ])
-          : [null, null];
 
         const openIncidents = options.stores.operationalIncidents
           ? await options.stores.operationalIncidents.listByGuild({
@@ -918,12 +849,6 @@ export function createGuildOverviewAdminRoutes(
           },
           tickets: ticketPanels,
           lfg: lfgConfig,
-          clans: clansConfig,
-          clanSetupReadiness: resolveClanSetupReadiness(
-            clansConfig,
-            activeClanSetupRun,
-            latestClanSetupRun,
-          ),
           marketplace: marketplaceConfig,
           platformLinks: {
             steam: steamLinkConfig,
@@ -932,7 +857,6 @@ export function createGuildOverviewAdminRoutes(
           evidenceVault: evidenceVaultConfig,
           imageRules: imageRulesConfig,
           playerCount: playerCountServers,
-          serverLevels: { config: serverLevelConfig, servers: serverLevelServers },
           webhooks: webhookProxyConfigs,
           whiteLabelBot,
           guildAuditLog: guildAuditLogConfig,
@@ -962,37 +886,4 @@ export function createGuildOverviewAdminRoutes(
       },
     }),
   ];
-}
-
-export function resolveClanSetupReadiness(
-  config: ClanManagementConfig | null,
-  activeRun: SetupRun | null,
-  latestRun: SetupRun | null,
-): FeatureReadiness {
-  if (activeRun) return "setup_incomplete";
-  const ready = Boolean(
-    config?.categoryId &&
-    config.requestPanelChannelId &&
-    config.requestReviewCategoryId &&
-    config.reviewerRoleIds.length > 0,
-  );
-  if (ready) return config?.enabled ? "enabled" : "ready_disabled";
-  return latestRun?.status === "completed" ? "needs_attention" : "not_setup";
-}
-
-function clanReadinessDetail(readiness: FeatureReadiness): string {
-  switch (readiness) {
-    case "setup_incomplete":
-      return "Setup incomplete";
-    case "ready_disabled":
-      return "Ready but disabled";
-    case "enabled":
-      return "Enabled";
-    case "needs_attention":
-      return "Setup needs attention";
-    case "dormant":
-      return "Dormant";
-    default:
-      return "Not set up";
-  }
 }

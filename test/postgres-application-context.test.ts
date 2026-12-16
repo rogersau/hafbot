@@ -67,7 +67,6 @@ test(
         ["marketplace", () => app.stores.marketplace.readMarketplaceConfig(guildId)],
         ["events", () => app.stores.events.listEvents(guildId)],
         ["LFG", () => app.stores.lfg.readLfgConfig(guildId)],
-        ["clans", () => app.stores.clans!.readConfig(guildId)],
         ["webhook proxy", () => app.stores.webhookProxy.listWebhookProxyConfigs(guildId)],
         ["player count", () => app.stores.playerCount.listPlayerCountServers(guildId)],
         ["platform links", () => app.stores.platformLink.listPlatformLinks(guildId)],

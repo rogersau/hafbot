@@ -81,9 +81,6 @@ const entitlementLimitsSchema = z.object({
   ticketsMaxTypesPerPanel: z.number().int().nullable(),
   platformLinkMaxLinks: z.number().int().nullable(),
   managedMessagesMax: z.number().int().nullable(),
-  clansMax: z.number().int().nullable(),
-  clanMembersMax: z.number().int().nullable(),
-  clanOfficersMax: z.number().int().nullable(),
   messageTemplatesMax: z.number().int().nullable(),
   evidenceVaultMaxRecords: z.number().int().nullable(),
   r2MaxBytes: z.number().int(),
@@ -434,7 +431,6 @@ const productFeatureSchema = z.enum([
   "lfg",
   "member_verification",
   "player_link",
-  "server_levels",
 ]);
 const productFailureCodeSchema = z.enum([
   "discord_rejected",
@@ -467,7 +463,6 @@ export const createDashboardProductAnalyticsEvent = defineAdminOperation({
           "lfg",
           "member_verification",
           "player_link",
-          "server_levels",
           "billing",
           "other",
         ]),

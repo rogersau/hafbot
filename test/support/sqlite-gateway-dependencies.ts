@@ -18,7 +18,6 @@ import { createSqliteGuildServiceSuspensionStore } from "./sqlite/runtime/sqlite
 import { createSqliteKnownGuildStore } from "./sqlite/runtime/sqlite-known-guild-store";
 import { createSqliteProductAnalyticsPreferenceStore } from "./sqlite/runtime/sqlite-product-analytics-preference-store";
 import { createSqliteLfgStore } from "./sqlite/runtime/sqlite-lfg-store";
-import { createSqliteClanStore } from "./sqlite/runtime/sqlite-clan-store";
 import { createSqliteManagedMessageStore } from "./sqlite/runtime/sqlite-managed-message-store";
 import { createSqliteMemberVerificationStore } from "./sqlite/runtime/sqlite-member-verification-store";
 import { createSqliteMentionProtectionStore } from "./sqlite/runtime/sqlite-mention-protection-store";
@@ -27,7 +26,6 @@ import { createSqliteReactionLimitStore } from "./sqlite/runtime/sqlite-reaction
 import { createSqliteReactionRoleStore } from "./sqlite/runtime/sqlite-reaction-role-store";
 import { createSqliteTicketStore } from "./sqlite/runtime/sqlite-ticket-store";
 import { createSqliteTimedRoleStore } from "./sqlite/runtime/sqlite-timed-role-store";
-import { createSqliteServerLevelStore } from "./sqlite/runtime/sqlite-server-level-store";
 import { createSqliteWebhookCredentialStore } from "./sqlite/security/webhook-credentials/sqlite-store";
 
 import { createGatewayEventOperationStore } from "./sqlite-gateway-operation-store";
@@ -48,7 +46,6 @@ export function sqliteGatewayDependencies(env: Env): GatewayEventDependencies {
       knownGuild: createSqliteKnownGuildStore(hafDb),
       productAnalyticsPreferences: createSqliteProductAnalyticsPreferenceStore(hafDb),
       lfg: createSqliteLfgStore(hafDb),
-      clan: createSqliteClanStore(hafDb),
       managedMessage: createSqliteManagedMessageStore(hafDb),
       memberVerification: createSqliteMemberVerificationStore(hafDb),
       mentionProtection: createSqliteMentionProtectionStore(hafDb),
@@ -62,7 +59,6 @@ export function sqliteGatewayDependencies(env: Env): GatewayEventDependencies {
       ticket: createSqliteTicketStore(hafDb),
       timedRole: createSqliteTimedRoleStore(hafDb),
       whiteLabel: whiteLabelStore!,
-      serverLevel: createSqliteServerLevelStore(hafDb),
       webhookCredential: createSqliteWebhookCredentialStore(hafDb),
     },
     operationStore: createGatewayEventOperationStore(hafDb),

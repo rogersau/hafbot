@@ -16,7 +16,6 @@ export const lfgGatewayHandler = defineGatewayEventHandler(
         stores.lfg,
         createLfgGatewayDiscordAdapters(discord),
         undefined,
-        undefined,
         discord.guildResources,
       );
       await operations.run("voice-state:delete-empty-lfg-channel", () =>

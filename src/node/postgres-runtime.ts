@@ -5,7 +5,6 @@ import { createEffectiveGuildPlanStore } from "../runtime/effective-guild-plan";
 import { createPostgresGatewayReactionStore } from "../runtime/postgres/postgres-gateway-reaction-store";
 import { createPostgresGatewayEventOperationStore } from "../runtime/postgres/postgres-gateway-event-operation-store";
 import { createPostgresWhiteLabelBotStore } from "../runtime/postgres/postgres-white-label-bot-store";
-import { createPostgresServerLevelStore } from "../runtime/postgres/postgres-server-level-store";
 import { createPostgresMentionProtectionStore } from "../runtime/postgres/postgres-mention-protection-store";
 import { createPostgresTicketStore } from "../runtime/postgres/postgres-ticket-store";
 import { createPostgresConfigurationRevisionStore } from "../runtime/postgres/postgres-configuration-revision-store";
@@ -17,7 +16,6 @@ import { createPostgresEventStore } from "../runtime/postgres/postgres-event-sto
 import { createPostgresOperationalIncidentStore } from "../runtime/postgres/postgres-operational-incident-store";
 import { createPostgresAdminFeedbackStore } from "../runtime/postgres/postgres-admin-feedback-store";
 import { createPostgresBanCaseStore } from "../runtime/postgres/postgres-ban-case-store";
-import { createPostgresClanStore } from "../runtime/postgres/postgres-clan-store";
 import { createPostgresFeatureSetupStore } from "../runtime/postgres/postgres-feature-setup-store";
 import { createPostgresGuildAuditLogStore } from "../runtime/postgres/postgres-guild-audit-log-store";
 import { createPostgresLfgStore } from "../runtime/postgres/postgres-lfg-store";
@@ -65,7 +63,6 @@ import {
 import { deliverR2Quota } from "../runtime/r2-quota-queue-consumer";
 import { deliverSteamBanLookup } from "../runtime/steam-ban-lookup-queue-consumer";
 import { deliverTicketRecovery } from "../runtime/ticket-recovery-queue-consumer";
-import { deliverServerLevel, maintainServerLevels } from "../runtime/server-level-queue-consumer";
 import { composeApplicationServices } from "../runtime/service-composition";
 import { deliverWebhookProxyDelivery } from "../runtime/webhook-proxy-delivery-queue-consumer";
 import { deliverBillingSync } from "../runtime/billing/postgres-runtime";
@@ -258,10 +255,6 @@ export async function createPostgresNodeRuntime(
       waitUntil,
       productAnalytics,
     });
-    const sweepServerLevels = () =>
-      maintainServerLevels(env, context.app, {
-        processor: writableServices.serverLevelProcessor!,
-      });
     const runtimeApp = createRuntimeApp({
       ...context.app,
       services: writableServices,
@@ -269,7 +262,6 @@ export async function createPostgresNodeRuntime(
       environment: env.STAGING_MODE === "true" ? "staging" : "production",
       ...(maintenanceMode ? {} : { productAnalytics }),
       waitUntil,
-      sweepServerLevels,
     });
     const jobWorker = jobsEnabled
       ? createPostgresJobWorker({
@@ -400,7 +392,6 @@ function createQueueBindings(
     "commerce-sync",
     "commerce-roles",
     "ticket-recovery",
-    "server-levels",
   ];
   return Object.fromEntries(
     names.map((queueName) => [
@@ -435,7 +426,6 @@ function createNodeEnvironment(
     COMMERCE_SYNC_QUEUE: queues["commerce-sync"],
     COMMERCE_ROLE_QUEUE: queues["commerce-roles"],
     TICKET_RECOVERY_QUEUE: queues["ticket-recovery"],
-    SERVER_LEVELS_QUEUE: queues["server-levels"],
     discordCache: createMemoryJsonCache<string>(),
     releaseVersion: environment.HAF_RELEASE_VERSION ?? "development",
   } as Env;
@@ -467,7 +457,6 @@ function createNodeContext(input: {
       projections: createPostgresGuildPlanProjectionStore(input.database),
     }),
     whiteLabelBots: createPostgresWhiteLabelBotStore(input.database),
-    serverLevels: createPostgresServerLevelStore(input.database),
     mentionProtection: createPostgresMentionProtectionStore(input.database),
     tickets: createPostgresTicketStore(input.database),
     configurationRevisions: createPostgresConfigurationRevisionStore(input.database),
@@ -478,7 +467,6 @@ function createNodeContext(input: {
     operationalIncidents: createPostgresOperationalIncidentStore(input.database),
     adminFeedback: createPostgresAdminFeedbackStore(input.database),
     banCases: createPostgresBanCaseStore(input.database),
-    clans: createPostgresClanStore(input.database),
     featureSetup: createPostgresFeatureSetupStore(input.database),
     guildAuditLog: createPostgresGuildAuditLogStore(input.database),
     lfg: createPostgresLfgStore(input.database),
@@ -571,7 +559,6 @@ function createJobHandlers(input: {
   const billingDelivery = input.selected.billingDelivery;
   const commerceSync = input.selected.commerce;
   const commerceRoles = input.selected.paidRoles;
-  const serverLevelProcessor = services.serverLevelProcessor;
   const policy = new GuildServicePolicy(input.context.stores.guildServiceSuspensions);
   const protectedHandler =
     (
@@ -629,15 +616,6 @@ function createJobHandlers(input: {
         services.ticketPanelService,
         input.env.DISCORD_BOT_TOKEN,
       ),
-    "server-levels": protectedHandler((payload, metadata) =>
-      deliverServerLevel(payload, metadata, {
-        serverLevels: input.context.stores.serverLevels,
-        // The maintenance processor selected by composition; the same instance
-        // serves Platform Link reconciliation and scheduled processing.
-        processor: serverLevelProcessor!,
-        now: Date.now,
-      }),
-    ),
   };
 }
 
@@ -845,7 +823,6 @@ function createGatewayDependencies(input: {
     knownGuild: context.stores.knownGuilds,
     productAnalyticsPreferences: context.stores.productAnalyticsPreferences!,
     lfg: context.stores.lfg,
-    clan: context.stores.clans!,
     managedMessage: context.stores.managedMessages,
     memberVerification: context.stores.memberVerification,
     mentionProtection: context.stores.mentionProtection,
@@ -856,7 +833,6 @@ function createGatewayDependencies(input: {
     ticket: context.stores.tickets,
     timedRole: context.stores.timedRoles,
     whiteLabel: context.stores.whiteLabelBots,
-    serverLevel: context.stores.serverLevels!,
     webhookCredential: createPostgresWebhookCredentialStore(input.database),
   };
   // The Gateway Commerce lifecycle uses the SAME selected Paid Role store and

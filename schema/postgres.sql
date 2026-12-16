@@ -1,20 +1,6 @@
 -- Current public schema for a new, empty PostgreSQL database.
 -- No private deployment state or upgrade history is part of this installation.
 
-CREATE FUNCTION public.enforce_server_level_server_limit() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  PERFORM pg_advisory_xact_lock(
-    hashtextextended('server-level-server-limit:' || NEW.guild_id, 0)
-  );
-  IF (SELECT COUNT(*) FROM server_level_servers WHERE guild_id = NEW.guild_id) >= 5 THEN
-    RAISE EXCEPTION 'A Guild may configure at most five Configured Game Servers.';
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
 CREATE FUNCTION public.haf_advance_configuration_revision_head() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -641,226 +627,6 @@ CREATE TABLE public.bot_flags (
     resolved_at_ms bigint,
     created_at_ms bigint NOT NULL,
     updated_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.clan_applications (
-    id text NOT NULL,
-    clan_id text NOT NULL,
-    guild_id text NOT NULL,
-    applicant_id text NOT NULL,
-    message text NOT NULL,
-    experience text,
-    availability text,
-    play_style text,
-    status text NOT NULL,
-    decided_by_user_id text,
-    decision_reason text,
-    expires_at_ms bigint NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    CONSTRAINT clan_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepting'::text, 'accepted'::text, 'rejected'::text, 'expired'::text, 'cancelled'::text])))
-);
-
-CREATE TABLE public.clan_change_requests (
-    id text NOT NULL,
-    clan_id text NOT NULL,
-    guild_id text NOT NULL,
-    kind text NOT NULL,
-    status text NOT NULL,
-    payload_json text NOT NULL,
-    requested_by_user_id text NOT NULL,
-    reviewed_by_user_id text,
-    review_reason text,
-    revision bigint DEFAULT 1 NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    retention_expires_at_ms bigint,
-    CONSTRAINT clan_change_requests_kind_check CHECK ((kind = ANY (ARRAY['identity'::text, 'deletion'::text, 'restoration'::text, 'owner-recovery'::text]))),
-    CONSTRAINT clan_change_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text])))
-);
-
-CREATE TABLE public.clan_history (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    clan_id text,
-    request_id text,
-    event text NOT NULL,
-    actor_user_id text NOT NULL,
-    reason text,
-    before_json text,
-    after_json text,
-    created_at_ms bigint NOT NULL,
-    retention_expires_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.clan_invitations (
-    id text NOT NULL,
-    clan_id text NOT NULL,
-    guild_id text NOT NULL,
-    invitee_id text NOT NULL,
-    invited_by_user_id text NOT NULL,
-    intended_rank text NOT NULL,
-    status text NOT NULL,
-    expires_at_ms bigint NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    CONSTRAINT clan_invitations_intended_rank_check CHECK ((intended_rank = ANY (ARRAY['officer'::text, 'member'::text]))),
-    CONSTRAINT clan_invitations_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepting'::text, 'accepted'::text, 'rejected'::text, 'expired'::text, 'cancelled'::text])))
-);
-
-CREATE TABLE public.clan_management_configs (
-    guild_id text NOT NULL,
-    enabled bigint DEFAULT 1 NOT NULL,
-    reviewer_role_ids_json text DEFAULT '[]'::text NOT NULL,
-    staff_access_role_ids_json text DEFAULT '[]'::text NOT NULL,
-    eligibility_allowed_role_ids_json text DEFAULT '[]'::text NOT NULL,
-    eligibility_required_role_ids_json text DEFAULT '[]'::text NOT NULL,
-    minimum_account_age_days bigint DEFAULT 0 NOT NULL,
-    minimum_guild_tenure_days bigint DEFAULT 0 NOT NULL,
-    request_cooldown_days bigint DEFAULT 7 NOT NULL,
-    invitation_expiry_days bigint DEFAULT 7 NOT NULL,
-    application_expiry_days bigint DEFAULT 7 NOT NULL,
-    local_clans_max bigint,
-    local_members_max bigint,
-    local_officers_max bigint,
-    category_id text,
-    request_panel_channel_id text,
-    request_panel_message_id text,
-    board_enabled bigint DEFAULT 0 NOT NULL,
-    board_channel_id text,
-    board_channel_type text,
-    role_name_template text DEFAULT '[{tag}] {name}'::text NOT NULL,
-    text_channel_name_template text DEFAULT '{tag}-chat'::text NOT NULL,
-    voice_channel_name_template text DEFAULT '{tag} Voice'::text NOT NULL,
-    inactivity_enabled bigint DEFAULT 0 NOT NULL,
-    inactivity_warning_days bigint DEFAULT 60 NOT NULL,
-    inactivity_archive_days bigint DEFAULT 90 NOT NULL,
-    public_lfg_attribution_enabled bigint DEFAULT 1 NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    request_review_category_id text,
-    request_panel_title text DEFAULT 'Create a Clan'::text NOT NULL,
-    request_panel_description text DEFAULT 'Submit a Clan creation request for staff review. A private review ticket will be created for you and the Clan review team.'::text NOT NULL,
-    request_panel_button_label text DEFAULT 'Create Clan'::text NOT NULL,
-    request_panel_color bigint DEFAULT 5793266 NOT NULL,
-    CONSTRAINT clan_management_configs_application_expiry_days_check CHECK ((application_expiry_days > 0)),
-    CONSTRAINT clan_management_configs_board_channel_type_check CHECK (((board_channel_type IS NULL) OR (board_channel_type = ANY (ARRAY['forum'::text, 'text'::text])))),
-    CONSTRAINT clan_management_configs_board_enabled_check CHECK ((board_enabled = ANY (ARRAY[(0)::bigint, (1)::bigint]))),
-    CONSTRAINT clan_management_configs_check CHECK ((inactivity_archive_days > inactivity_warning_days)),
-    CONSTRAINT clan_management_configs_enabled_check CHECK ((enabled = ANY (ARRAY[(0)::bigint, (1)::bigint]))),
-    CONSTRAINT clan_management_configs_inactivity_enabled_check CHECK ((inactivity_enabled = ANY (ARRAY[(0)::bigint, (1)::bigint]))),
-    CONSTRAINT clan_management_configs_inactivity_warning_days_check CHECK ((inactivity_warning_days > 0)),
-    CONSTRAINT clan_management_configs_invitation_expiry_days_check CHECK ((invitation_expiry_days > 0)),
-    CONSTRAINT clan_management_configs_local_clans_max_check CHECK (((local_clans_max IS NULL) OR (local_clans_max > 0))),
-    CONSTRAINT clan_management_configs_local_members_max_check CHECK (((local_members_max IS NULL) OR (local_members_max > 0))),
-    CONSTRAINT clan_management_configs_local_officers_max_check CHECK (((local_officers_max IS NULL) OR (local_officers_max >= 0))),
-    CONSTRAINT clan_management_configs_minimum_account_age_days_check CHECK ((minimum_account_age_days >= 0)),
-    CONSTRAINT clan_management_configs_minimum_guild_tenure_days_check CHECK ((minimum_guild_tenure_days >= 0)),
-    CONSTRAINT clan_management_configs_public_lfg_attribution_enabled_check CHECK ((public_lfg_attribution_enabled = ANY (ARRAY[(0)::bigint, (1)::bigint]))),
-    CONSTRAINT clan_management_configs_request_cooldown_days_check CHECK ((request_cooldown_days >= 0)),
-    CONSTRAINT clan_management_configs_request_panel_color_check CHECK (((request_panel_color >= 0) AND (request_panel_color <= 16777215)))
-);
-
-CREATE TABLE public.clan_membership_blocks (
-    id text NOT NULL,
-    clan_id text NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    reason text NOT NULL,
-    created_by_user_id text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    expires_at_ms bigint NOT NULL,
-    lifted_at_ms bigint,
-    lifted_by_user_id text
-);
-
-CREATE TABLE public.clan_memberships (
-    clan_id text NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    rank text NOT NULL,
-    joined_at_ms bigint NOT NULL,
-    left_at_ms bigint,
-    CONSTRAINT clan_memberships_rank_check CHECK ((rank = ANY (ARRAY['owner'::text, 'officer'::text, 'member'::text])))
-);
-
-CREATE TABLE public.clan_ownership_transfers (
-    id text NOT NULL,
-    clan_id text NOT NULL,
-    guild_id text NOT NULL,
-    from_user_id text NOT NULL,
-    to_user_id text NOT NULL,
-    status text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    expires_at_ms bigint NOT NULL,
-    resolved_at_ms bigint,
-    CONSTRAINT clan_ownership_transfers_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'cancelled'::text, 'expired'::text])))
-);
-
-CREATE TABLE public.clan_requests (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    requester_id text NOT NULL,
-    name text NOT NULL,
-    normalized_name text NOT NULL,
-    tag text NOT NULL,
-    normalized_tag text NOT NULL,
-    description text NOT NULL,
-    focus text NOT NULL,
-    recruitment_state text NOT NULL,
-    proposed_officer_ids_json text DEFAULT '[]'::text NOT NULL,
-    status text NOT NULL,
-    revision bigint DEFAULT 1 NOT NULL,
-    reviewer_id text,
-    review_reason text,
-    clan_id text,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    terminal_at_ms bigint,
-    retention_expires_at_ms bigint,
-    review_channel_id text,
-    review_message_id text,
-    review_ticket_state text DEFAULT 'pending'::text NOT NULL,
-    review_ticket_error text,
-    CONSTRAINT clan_requests_recruitment_state_check CHECK ((recruitment_state = ANY (ARRAY['applications-open'::text, 'invite-only'::text, 'closed'::text]))),
-    CONSTRAINT clan_requests_review_ticket_state_check CHECK ((review_ticket_state = ANY (ARRAY['pending'::text, 'creating'::text, 'open'::text, 'decision-pending'::text, 'closed'::text]))),
-    CONSTRAINT clan_requests_revision_check CHECK ((revision > 0)),
-    CONSTRAINT clan_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'changes-requested'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text])))
-);
-
-CREATE TABLE public.clans (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    request_id text NOT NULL,
-    name text NOT NULL,
-    normalized_name text NOT NULL,
-    tag text NOT NULL,
-    normalized_tag text NOT NULL,
-    description text NOT NULL,
-    focus text NOT NULL,
-    icon text,
-    recruitment_state text NOT NULL,
-    lifecycle_state text NOT NULL,
-    role_id text,
-    text_channel_id text,
-    voice_channel_id text,
-    board_projection_id text,
-    board_projection_channel_id text,
-    operation text,
-    degraded_reason text,
-    sensitive_management_frozen bigint DEFAULT 0 NOT NULL,
-    clan_lfg_leadership_only bigint DEFAULT 0 NOT NULL,
-    latest_activity_at_ms bigint,
-    latest_activity_type text,
-    inactivity_warned_at_ms bigint,
-    deletion_due_at_ms bigint,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    permanently_deleted_at_ms bigint,
-    CONSTRAINT clans_clan_lfg_leadership_only_check CHECK ((clan_lfg_leadership_only = ANY (ARRAY[(0)::bigint, (1)::bigint]))),
-    CONSTRAINT clans_latest_activity_type_check CHECK (((latest_activity_type IS NULL) OR (latest_activity_type = ANY (ARRAY['text'::text, 'voice'::text, 'clan-lfg'::text, 'membership'::text, 'management'::text])))),
-    CONSTRAINT clans_lifecycle_state_check CHECK ((lifecycle_state = ANY (ARRAY['provisioning'::text, 'active'::text, 'degraded'::text, 'archived'::text, 'deletion-recovery'::text, 'plan-dormant'::text, 'permanently-deleted'::text]))),
-    CONSTRAINT clans_recruitment_state_check CHECK ((recruitment_state = ANY (ARRAY['applications-open'::text, 'invite-only'::text, 'closed'::text]))),
-    CONSTRAINT clans_sensitive_management_frozen_check CHECK ((sensitive_management_frozen = ANY (ARRAY[(0)::bigint, (1)::bigint])))
 );
 
 CREATE TABLE public.commerce_authority_grants (
@@ -2409,12 +2175,7 @@ CREATE TABLE public.lfg_posts (
     renewed_at_ms bigint,
     renewals_count bigint DEFAULT 0 NOT NULL,
     closed_at_ms bigint,
-    closed_by_user_id text,
-    scope text DEFAULT 'public'::text NOT NULL,
-    clan_id text,
-    clan_tag text,
-    persistent_voice_channel_id text,
-    CONSTRAINT lfg_posts_scope_check CHECK ((scope = ANY (ARRAY['public'::text, 'clan'::text])))
+    closed_by_user_id text
 );
 
 CREATE TABLE public.lfg_voice_channels (
@@ -2866,162 +2627,6 @@ CREATE TABLE public.scheduler_task_state (
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE TABLE public.server_level_announcement_outbox (
-    announcement_id text NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    channel_id text NOT NULL,
-    level integer NOT NULL,
-    created_at_ms bigint NOT NULL,
-    delivered_at_ms bigint,
-    terminal_reason text
-);
-
-CREATE TABLE public.server_level_awards (
-    award_id text NOT NULL,
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    configured_game_server_id text,
-    source_inbox_id text,
-    kind text NOT NULL,
-    interval_started_at_ms bigint,
-    interval_ended_at_ms bigint,
-    qualifying_seconds integer DEFAULT 0 NOT NULL,
-    multiplier integer,
-    xp_units bigint NOT NULL,
-    scoring_policy_version integer NOT NULL,
-    actor_user_id text,
-    reason text,
-    created_at_ms bigint NOT NULL,
-    projection_applied_at_ms bigint
-);
-
-CREATE TABLE public.server_level_configs (
-    guild_id text NOT NULL,
-    enabled boolean DEFAULT false NOT NULL,
-    announcement_channel_id text,
-    removed_at_ms bigint,
-    updated_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.server_level_credentials (
-    credential_id text NOT NULL,
-    guild_id text NOT NULL,
-    configured_game_server_id text NOT NULL,
-    purpose text NOT NULL,
-    key_version text NOT NULL,
-    nonce text NOT NULL,
-    ciphertext text NOT NULL,
-    fingerprint text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    CONSTRAINT server_level_credentials_purpose_check CHECK ((purpose = ANY (ARRAY['webhook_secret'::text, 'data_api'::text])))
-);
-
-CREATE TABLE public.server_level_current_presence (
-    configured_game_server_id text NOT NULL,
-    steam_id64 text NOT NULL,
-    lifecycle_generation integer NOT NULL,
-    joined_at_ms bigint NOT NULL,
-    last_confirmed_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.server_level_daily_summaries (
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    day_utc text NOT NULL,
-    xp_units bigint NOT NULL,
-    qualifying_seconds integer NOT NULL,
-    scoring_policy_version integer NOT NULL,
-    created_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.server_level_earning_sessions (
-    session_id text NOT NULL,
-    guild_id text NOT NULL,
-    configured_game_server_id text NOT NULL,
-    steam_id64 text NOT NULL,
-    user_id text NOT NULL,
-    lifecycle_generation integer NOT NULL,
-    started_at_ms bigint NOT NULL,
-    last_confirmed_at_ms bigint NOT NULL,
-    checkpoint_at_ms bigint NOT NULL,
-    closed_at_ms bigint,
-    close_reason text,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.server_level_ingress_outbox (
-    inbox_id text NOT NULL,
-    guild_id text NOT NULL,
-    created_at_ms bigint NOT NULL,
-    published_at_ms bigint
-);
-
-CREATE TABLE public.server_level_member_totals (
-    guild_id text NOT NULL,
-    user_id text NOT NULL,
-    total_xp_units bigint DEFAULT 0 NOT NULL,
-    current_member boolean DEFAULT true NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    CONSTRAINT server_level_member_totals_total_xp_units_check CHECK ((total_xp_units >= 0))
-);
-
-CREATE TABLE public.server_level_processing_cursors (
-    configured_game_server_id text NOT NULL,
-    latest_seen_at_ms bigint NOT NULL,
-    watermark_at_ms bigint NOT NULL,
-    last_delivery_id text NOT NULL,
-    population integer,
-    queue_size integer,
-    lifecycle_generation integer DEFAULT 0 NOT NULL,
-    updated_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.server_level_processing_leases (
-    configured_game_server_id text NOT NULL,
-    lease_id text NOT NULL,
-    expires_at_ms bigint NOT NULL
-);
-
-CREATE TABLE public.server_level_servers (
-    id text NOT NULL,
-    guild_id text NOT NULL,
-    display_name text NOT NULL,
-    provider_server_id text NOT NULL,
-    max_slots integer NOT NULL,
-    endpoint_id text NOT NULL,
-    webhook_credential_id text NOT NULL,
-    webhook_verified_at_ms bigint,
-    subscribed_events_json text DEFAULT '[]'::text NOT NULL,
-    capacity_proposal_json text,
-    last_roster_reconciled_at_ms bigint,
-    last_capacity_checked_at_ms bigint,
-    created_at_ms bigint NOT NULL,
-    updated_at_ms bigint NOT NULL,
-    CONSTRAINT server_level_servers_max_slots_check CHECK (((max_slots >= 1) AND (max_slots <= 10000)))
-);
-
-CREATE TABLE public.server_level_webhook_inbox (
-    inbox_id text NOT NULL,
-    delivery_id text NOT NULL,
-    configured_game_server_id text NOT NULL,
-    guild_id text NOT NULL,
-    event_type text NOT NULL,
-    occurred_at_ms bigint NOT NULL,
-    steam_id64 text,
-    population integer,
-    queue_size integer,
-    status text DEFAULT 'accepted'::text NOT NULL,
-    reason_code text,
-    received_at_ms bigint NOT NULL,
-    body_sha256 text,
-    processed_at_ms bigint,
-    CONSTRAINT server_level_webhook_inbox_body_sha256_check CHECK (((body_sha256 IS NULL) OR (length(body_sha256) = 64)))
-);
-
 CREATE TABLE public.steam_ban_lookup_cache (
     steam_id64 text NOT NULL,
     entry_json jsonb NOT NULL,
@@ -3393,39 +2998,6 @@ ALTER TABLE ONLY public.bot_defense_rate_window_events
 
 ALTER TABLE ONLY public.bot_flags
     ADD CONSTRAINT bot_flags_pkey PRIMARY KEY (guild_id, user_id);
-
-ALTER TABLE ONLY public.clan_applications
-    ADD CONSTRAINT clan_applications_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clan_change_requests
-    ADD CONSTRAINT clan_change_requests_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clan_history
-    ADD CONSTRAINT clan_history_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clan_invitations
-    ADD CONSTRAINT clan_invitations_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clan_management_configs
-    ADD CONSTRAINT clan_management_configs_pkey PRIMARY KEY (guild_id);
-
-ALTER TABLE ONLY public.clan_membership_blocks
-    ADD CONSTRAINT clan_membership_blocks_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clan_memberships
-    ADD CONSTRAINT clan_memberships_pkey PRIMARY KEY (clan_id, user_id, joined_at_ms);
-
-ALTER TABLE ONLY public.clan_ownership_transfers
-    ADD CONSTRAINT clan_ownership_transfers_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clan_requests
-    ADD CONSTRAINT clan_requests_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clans
-    ADD CONSTRAINT clans_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.clans
-    ADD CONSTRAINT clans_request_id_key UNIQUE (request_id);
 
 ALTER TABLE ONLY public.commerce_authority_grants
     ADD CONSTRAINT commerce_authority_grants_pkey PRIMARY KEY (connected_account_id, discord_user_id, capability);
@@ -3984,60 +3556,6 @@ ALTER TABLE ONLY public.scheduler_leases
 ALTER TABLE ONLY public.scheduler_task_state
     ADD CONSTRAINT scheduler_task_state_pkey PRIMARY KEY (name);
 
-ALTER TABLE ONLY public.server_level_announcement_outbox
-    ADD CONSTRAINT server_level_announcement_outbox_guild_id_user_id_level_key UNIQUE (guild_id, user_id, level);
-
-ALTER TABLE ONLY public.server_level_announcement_outbox
-    ADD CONSTRAINT server_level_announcement_outbox_pkey PRIMARY KEY (announcement_id);
-
-ALTER TABLE ONLY public.server_level_awards
-    ADD CONSTRAINT server_level_awards_pkey PRIMARY KEY (award_id);
-
-ALTER TABLE ONLY public.server_level_configs
-    ADD CONSTRAINT server_level_configs_pkey PRIMARY KEY (guild_id);
-
-ALTER TABLE ONLY public.server_level_credentials
-    ADD CONSTRAINT server_level_credentials_configured_game_server_id_purpose_key UNIQUE (configured_game_server_id, purpose);
-
-ALTER TABLE ONLY public.server_level_credentials
-    ADD CONSTRAINT server_level_credentials_pkey PRIMARY KEY (credential_id);
-
-ALTER TABLE ONLY public.server_level_current_presence
-    ADD CONSTRAINT server_level_current_presence_pkey PRIMARY KEY (configured_game_server_id, steam_id64);
-
-ALTER TABLE ONLY public.server_level_daily_summaries
-    ADD CONSTRAINT server_level_daily_summaries_pkey PRIMARY KEY (guild_id, user_id, day_utc, scoring_policy_version);
-
-ALTER TABLE ONLY public.server_level_earning_sessions
-    ADD CONSTRAINT server_level_earning_sessions_pkey PRIMARY KEY (session_id);
-
-ALTER TABLE ONLY public.server_level_ingress_outbox
-    ADD CONSTRAINT server_level_ingress_outbox_pkey PRIMARY KEY (inbox_id);
-
-ALTER TABLE ONLY public.server_level_member_totals
-    ADD CONSTRAINT server_level_member_totals_pkey PRIMARY KEY (guild_id, user_id);
-
-ALTER TABLE ONLY public.server_level_processing_cursors
-    ADD CONSTRAINT server_level_processing_cursors_pkey PRIMARY KEY (configured_game_server_id);
-
-ALTER TABLE ONLY public.server_level_processing_leases
-    ADD CONSTRAINT server_level_processing_leases_pkey PRIMARY KEY (configured_game_server_id);
-
-ALTER TABLE ONLY public.server_level_servers
-    ADD CONSTRAINT server_level_servers_endpoint_id_key UNIQUE (endpoint_id);
-
-ALTER TABLE ONLY public.server_level_servers
-    ADD CONSTRAINT server_level_servers_guild_id_provider_server_id_key UNIQUE (guild_id, provider_server_id);
-
-ALTER TABLE ONLY public.server_level_servers
-    ADD CONSTRAINT server_level_servers_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.server_level_webhook_inbox
-    ADD CONSTRAINT server_level_webhook_inbox_configured_game_server_id_delive_key UNIQUE (configured_game_server_id, delivery_id);
-
-ALTER TABLE ONLY public.server_level_webhook_inbox
-    ADD CONSTRAINT server_level_webhook_inbox_pkey PRIMARY KEY (inbox_id);
-
 ALTER TABLE ONLY public.steam_ban_lookup_cache
     ADD CONSTRAINT steam_ban_lookup_cache_pkey PRIMARY KEY (steam_id64);
 
@@ -4155,48 +3673,6 @@ CREATE INDEX bot_defense_rate_window_by_guild_user_time ON public.bot_defense_ra
 CREATE INDEX bot_defense_rate_window_by_message ON public.bot_defense_rate_window_events USING btree (guild_id, user_id, message_fingerprint, message_timestamp_ms, channel_id);
 
 CREATE INDEX bot_flags_by_guild_status ON public.bot_flags USING btree (guild_id, status, created_at_ms);
-
-CREATE INDEX clan_applications_due ON public.clan_applications USING btree (expires_at_ms) WHERE (status = 'pending'::text);
-
-CREATE UNIQUE INDEX clan_applications_one_pending ON public.clan_applications USING btree (clan_id, applicant_id) WHERE (status = 'pending'::text);
-
-CREATE UNIQUE INDEX clan_change_requests_one_pending_kind ON public.clan_change_requests USING btree (clan_id, kind) WHERE (status = 'pending'::text);
-
-CREATE INDEX clan_history_by_clan ON public.clan_history USING btree (guild_id, clan_id, created_at_ms DESC);
-
-CREATE INDEX clan_history_retention ON public.clan_history USING btree (retention_expires_at_ms);
-
-CREATE INDEX clan_invitations_due ON public.clan_invitations USING btree (expires_at_ms) WHERE (status = 'pending'::text);
-
-CREATE UNIQUE INDEX clan_invitations_one_pending ON public.clan_invitations USING btree (clan_id, invitee_id) WHERE (status = 'pending'::text);
-
-CREATE INDEX clan_membership_blocks_active ON public.clan_membership_blocks USING btree (clan_id, user_id, expires_at_ms) WHERE (lifted_at_ms IS NULL);
-
-CREATE INDEX clan_memberships_active_by_clan ON public.clan_memberships USING btree (clan_id, rank, joined_at_ms) WHERE (left_at_ms IS NULL);
-
-CREATE UNIQUE INDEX clan_memberships_one_active_per_guild ON public.clan_memberships USING btree (guild_id, user_id) WHERE (left_at_ms IS NULL);
-
-CREATE UNIQUE INDEX clan_memberships_one_owner ON public.clan_memberships USING btree (clan_id) WHERE ((rank = 'owner'::text) AND (left_at_ms IS NULL));
-
-CREATE UNIQUE INDEX clan_ownership_transfers_one_pending ON public.clan_ownership_transfers USING btree (clan_id) WHERE (status = 'pending'::text);
-
-CREATE INDEX clan_requests_by_guild_status ON public.clan_requests USING btree (guild_id, status, created_at_ms);
-
-CREATE UNIQUE INDEX clan_requests_one_pending_per_member ON public.clan_requests USING btree (guild_id, requester_id) WHERE (status = ANY (ARRAY['pending'::text, 'changes-requested'::text]));
-
-CREATE INDEX clan_requests_retention ON public.clan_requests USING btree (retention_expires_at_ms) WHERE (retention_expires_at_ms IS NOT NULL);
-
-CREATE INDEX clan_requests_review_ticket_recovery ON public.clan_requests USING btree (review_ticket_state, updated_at_ms) WHERE (review_ticket_state = ANY (ARRAY['pending'::text, 'creating'::text, 'decision-pending'::text]));
-
-CREATE INDEX clans_by_guild_lifecycle ON public.clans USING btree (guild_id, lifecycle_state, created_at_ms);
-
-CREATE INDEX clans_due_deletion ON public.clans USING btree (deletion_due_at_ms) WHERE (lifecycle_state = 'deletion-recovery'::text);
-
-CREATE INDEX clans_due_inactivity ON public.clans USING btree (latest_activity_at_ms) WHERE (lifecycle_state = 'active'::text);
-
-CREATE UNIQUE INDEX clans_unique_active_name ON public.clans USING btree (guild_id, normalized_name) WHERE (lifecycle_state <> 'permanently-deleted'::text);
-
-CREATE UNIQUE INDEX clans_unique_active_tag ON public.clans USING btree (guild_id, normalized_tag) WHERE (lifecycle_state <> 'permanently-deleted'::text);
 
 CREATE INDEX commerce_authority_grants_active_user ON public.commerce_authority_grants USING btree (connected_account_id, discord_user_id, revoked_at_ms);
 
@@ -4437,8 +3913,6 @@ CREATE INDEX lfg_applications_by_post_status ON public.lfg_applications USING bt
 
 CREATE INDEX lfg_posts_by_expiry ON public.lfg_posts USING btree (active, expires_at_ms);
 
-CREATE INDEX lfg_posts_by_guild_clan_active ON public.lfg_posts USING btree (guild_id, clan_id, active);
-
 CREATE INDEX lfg_posts_by_owner_active ON public.lfg_posts USING btree (guild_id, owner_id, active);
 
 CREATE INDEX lfg_voice_channels_by_channel ON public.lfg_voice_channels USING btree (channel_id);
@@ -4504,24 +3978,6 @@ CREATE INDEX reaction_limit_user_message_counts_updated_at ON public.reaction_li
 
 
 
-
-CREATE INDEX server_level_announcement_pending ON public.server_level_announcement_outbox USING btree (delivered_at_ms, created_at_ms);
-
-CREATE UNIQUE INDEX server_level_awards_interval_once ON public.server_level_awards USING btree (source_inbox_id, user_id, configured_game_server_id, interval_started_at_ms, interval_ended_at_ms);
-
-CREATE INDEX server_level_awards_member_time ON public.server_level_awards USING btree (guild_id, user_id, interval_started_at_ms, interval_ended_at_ms);
-
-CREATE INDEX server_level_earning_sessions_member_open ON public.server_level_earning_sessions USING btree (guild_id, user_id, closed_at_ms, checkpoint_at_ms);
-
-CREATE INDEX server_level_earning_sessions_server_open ON public.server_level_earning_sessions USING btree (configured_game_server_id, closed_at_ms, checkpoint_at_ms);
-
-CREATE INDEX server_level_ingress_outbox_pending ON public.server_level_ingress_outbox USING btree (published_at_ms, created_at_ms);
-
-CREATE INDEX server_level_member_totals_leaderboard ON public.server_level_member_totals USING btree (guild_id, current_member, total_xp_units DESC);
-
-CREATE INDEX server_level_servers_guild ON public.server_level_servers USING btree (guild_id);
-
-CREATE INDEX server_level_webhook_inbox_processing ON public.server_level_webhook_inbox USING btree (configured_game_server_id, status, occurred_at_ms);
 
 CREATE INDEX steam_ban_lookup_cache_expiry_idx ON public.steam_ban_lookup_cache USING btree (expires_at);
 
@@ -4612,8 +4068,6 @@ CREATE TRIGGER event_team_proposal_acceptance_guard BEFORE INSERT ON public.even
 
 CREATE TRIGGER managed_message_deleted_out_of_band_outbox AFTER UPDATE OF status ON public.managed_messages FOR EACH ROW WHEN (((old.status = 'published'::text) AND (new.status = 'missing'::text))) EXECUTE FUNCTION public.haf_enqueue_missing_managed_message();
 
-CREATE TRIGGER server_level_servers_limit_before_insert BEFORE INSERT ON public.server_level_servers FOR EACH ROW EXECUTE FUNCTION public.enforce_server_level_server_limit();
-
 ALTER TABLE ONLY public."Account"
     ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."User"(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
@@ -4655,27 +4109,6 @@ ALTER TABLE ONLY public.billing_subscriptions
 
 ALTER TABLE ONLY public.billing_sync_outbox
     ADD CONSTRAINT billing_sync_outbox_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.billing_webhook_events(event_id);
-
-ALTER TABLE ONLY public.clan_applications
-    ADD CONSTRAINT clan_applications_clan_id_fkey FOREIGN KEY (clan_id) REFERENCES public.clans(id);
-
-ALTER TABLE ONLY public.clan_change_requests
-    ADD CONSTRAINT clan_change_requests_clan_id_fkey FOREIGN KEY (clan_id) REFERENCES public.clans(id);
-
-ALTER TABLE ONLY public.clan_invitations
-    ADD CONSTRAINT clan_invitations_clan_id_fkey FOREIGN KEY (clan_id) REFERENCES public.clans(id);
-
-ALTER TABLE ONLY public.clan_membership_blocks
-    ADD CONSTRAINT clan_membership_blocks_clan_id_fkey FOREIGN KEY (clan_id) REFERENCES public.clans(id);
-
-ALTER TABLE ONLY public.clan_memberships
-    ADD CONSTRAINT clan_memberships_clan_id_fkey FOREIGN KEY (clan_id) REFERENCES public.clans(id);
-
-ALTER TABLE ONLY public.clan_ownership_transfers
-    ADD CONSTRAINT clan_ownership_transfers_clan_id_fkey FOREIGN KEY (clan_id) REFERENCES public.clans(id);
-
-ALTER TABLE ONLY public.clans
-    ADD CONSTRAINT clans_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.clan_requests(id);
 
 
 

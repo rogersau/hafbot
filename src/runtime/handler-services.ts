@@ -15,7 +15,6 @@ export type ApplicationCommandServices = Pick<
   | "platformLinkService"
   | "evidenceVaultService"
   | "eventsService"
-  | "clanService"
   | "ticketLifecycle"
   | "memberVerificationService"
   | "gatewayService"

@@ -45,10 +45,6 @@ const postSelect = {
   renewalsCount: lfgPosts.renewalsCount,
   closedAtMs: lfgPosts.closedAtMs,
   closedByUserId: lfgPosts.closedByUserId,
-  scope: lfgPosts.scope,
-  clanId: lfgPosts.clanId,
-  clanTag: lfgPosts.clanTag,
-  persistentVoiceChannelId: lfgPosts.persistentVoiceChannelId,
 } satisfies Record<keyof LfgPostRow, unknown>;
 
 export function createPostgresLfgStore(database: PostgresDatabaseCapability): LfgStore {
@@ -433,10 +429,6 @@ function postToDrizzlePost(post: LfgPost): LfgPostInsert {
     renewalsCount: post.renewalsCount,
     closedAtMs: post.closedAtMs,
     closedByUserId: post.closedByUserId,
-    scope: post.scope ?? "public",
-    clanId: post.clanId ?? null,
-    clanTag: post.clanTag ?? null,
-    persistentVoiceChannelId: post.persistentVoiceChannelId ?? null,
   };
 }
 
@@ -461,9 +453,5 @@ function drizzlePostToPost(row: LfgPostRow): LfgPost {
     renewalsCount: row.renewalsCount,
     closedAtMs: row.closedAtMs,
     closedByUserId: row.closedByUserId,
-    scope: row.scope as "public" | "clan",
-    clanId: row.clanId,
-    clanTag: row.clanTag,
-    persistentVoiceChannelId: row.persistentVoiceChannelId,
   };
 }

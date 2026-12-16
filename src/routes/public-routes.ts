@@ -58,7 +58,6 @@ export interface PublicRouteOptions {
   banCaseService?: BanCaseService;
   productAnalytics?: ProductAnalyticsReporter;
   waitUntil?: (promise: Promise<unknown>) => void;
-  serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
 }
 
 const PUBLIC_WEBHOOK_METHOD_HEADERS = {
@@ -95,12 +94,6 @@ function webhookIngressFailureResponse(
 
 export function createPublicEndpoints(options: PublicRouteOptions) {
   return {
-    serverLevelIngress: async (request: Request): Promise<Response | null> => {
-      if (!options.serverLevelIngressHandler) {
-        return Response.json({ error: "Not found" }, { status: 404 });
-      }
-      return options.serverLevelIngressHandler(request);
-    },
     health: () => new Response("OK", { status: 200 }),
     terms: (request: Request) => handleLegalPolicy(options, request, "terms"),
     privacy: (request: Request) => handleLegalPolicy(options, request, "privacy"),

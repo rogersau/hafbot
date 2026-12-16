@@ -16,7 +16,6 @@ import { createChannelMessage } from "../discord/messages";
 import { getChannelParent } from "../discord/channels";
 import { fetchGuildMember } from "../discord/members";
 import type { GuildAuditLogStore } from "../runtime/contracts";
-import type { ClanHistoryEvent } from "../clans";
 import type { GuildResourceValidator } from "../discord/guild-resource-validator";
 
 export interface MemberAuditEventData {
@@ -140,60 +139,6 @@ export interface ChannelPermissionsCopiedAuditEventData {
   memberOverwritesAffected: boolean;
   timestampMs: number;
   correlationId: string;
-}
-
-export async function postClanAuditEvent(
-  event: ClanHistoryEvent,
-  store: GuildAuditLogStore,
-  botToken: string,
-): Promise<void> {
-  try {
-    const config = await store.readConfig(event.guildId);
-    if (!config) return;
-    const eventId = clanAuditEventId(event.event);
-    const channelId = resolveAuditChannelIdFromConfig(config, eventId);
-    if (!channelId) return;
-    const fields: DiscordEmbedField[] = [
-      { name: "Action", value: event.event.slice(0, 1024) },
-      { name: "Actor", value: formatStaffUserReference(event.actorUserId) },
-    ];
-    if (event.clanId) fields.push({ name: "Clan ID", value: event.clanId });
-    if (event.requestId) fields.push({ name: "Request ID", value: event.requestId });
-    if (event.reason) fields.push({ name: "Reason", value: event.reason.slice(0, 1024) });
-    await createChannelMessage(
-      channelId,
-      {
-        embeds: [
-          buildAuditEmbed({
-            title: AUDIT_EVENT_LABELS[eventId],
-            color: EMBED_COLORS[eventId] ?? 0x5865f2,
-            fields,
-          }),
-        ],
-        allowed_mentions: suppressMentions(),
-        nonce: `clan:${event.id}`,
-        enforce_nonce: true,
-      },
-      botToken,
-    );
-  } catch (error) {
-    console.error("Failed to post Clan Management audit event", error);
-  }
-}
-
-function clanAuditEventId(event: string): AuditEventId {
-  if (event.startsWith("request.")) return "clan-management.request";
-  if (event.startsWith("provisioning.")) return "clan-management.provisioning";
-  if (event.startsWith("application.")) return "clan-management.application";
-  if (event.startsWith("invitation.")) return "clan-management.invitation";
-  if (event.startsWith("membership.")) return "clan-management.membership";
-  if (event.startsWith("leadership.")) return "clan-management.leadership";
-  if (event.startsWith("board.")) return "clan-management.board";
-  if (event.startsWith("dormancy.")) return "clan-management.dormancy";
-  if (event.startsWith("deletion.")) return "clan-management.deletion";
-  if (event.startsWith("resource.") || event.startsWith("reconciliation."))
-    return "clan-management.degradation";
-  return "clan-management.lifecycle";
 }
 
 export interface AuditExclusionPolicyChangeEventData {

@@ -1,5 +1,5 @@
 ---
-description: "HAF Bot's Discord command reference for members and staff, including player links, tickets, LFG, evidence, timed roles and server-level profiles."
+description: "HAF Bot's Discord command reference for members and staff, including player links, tickets, LFG, evidence, and timed roles."
 ---
 
 # Discord Commands
@@ -62,15 +62,6 @@ Ticket commands must be used inside an active Ticket channel.
 | `/ticket add-user`      | Staff           | `user`          | Grants a Guild member access to the current Ticket                                 |
 | `/ticket remove-user`   | Staff           | `user`          | Revokes access previously granted to an added participant                          |
 
-## Clan Management
-
-| Command         | Audience         | Parameters                                           | Result                                   |
-| --------------- | ---------------- | ---------------------------------------------------- | ---------------------------------------- |
-| `/clan request` | Eligible members | `name`, `tag`, `description`, `focus`, `recruitment` | Submits a Clan proposal for staff review |
-| `/clan manage`  | Clan members     | None                                                 | Opens the member's Clan controls         |
-
-Recruitment can be **Applications open**, **Invite only**, or **Closed**.
-
 ## Events and Event Teams
 
 Events require a paid plan. Participant and captain actions are private; Event Team IDs and proposal IDs are shown by `/event manage` and `/event list-teams`.
@@ -108,17 +99,6 @@ These commands require server-management access. Player Count requires a paid pl
 | `/playercount show`   | None                                                                                                                     | Shows the latest player counts |
 
 The query port must be between `1` and `65535`. Refresh intervals can be `5` to `60` minutes. The failure threshold can be `1` to `20` consecutive failed checks.
-
-## Server Levels
-
-Server Levels is a paid beta. Commands publish aggregate progression only; attendance history remains private.
-
-| Command                    | Parameters      | Result                                          |
-| -------------------------- | --------------- | ----------------------------------------------- |
-| `/serverlevel profile`     | Optional `user` | Shows Server XP, level, and next-level progress |
-| `/serverlevel leaderboard` | None            | Shows the current-member Server XP leaders      |
-
-Only members who are currently in the Discord server appear. A targeted profile also requires the target to be a current member.
 
 ## Player Link
 

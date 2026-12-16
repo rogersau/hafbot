@@ -9,7 +9,6 @@ import type {
   MarketplaceStore,
   EventStore,
   LfgStore,
-  ClanStore,
   WebhookProxyStore,
   PlayerCountStore,
   PlatformLinkStore,
@@ -36,7 +35,6 @@ import type {
   AdminFeedbackStore,
   OneTimeTokenStore,
   ProductAnalyticsPreferenceStore,
-  ServerLevelStore,
 } from "./contracts";
 import type { FeatureFlags } from "./features";
 import type { ServiceFactory } from "./service-factory";
@@ -68,7 +66,6 @@ import type { CommerceBrandingStore } from "../commerce/branding";
 import type { GuildResourceValidator } from "../discord/guild-resource-validator";
 import type { ComponentIdSigner } from "../security/component-id-signer";
 import type { ProductAnalyticsReporter } from "../product-analytics";
-import type { ServerLevelCredentialService } from "../server-levels/credentials";
 
 export interface DiscordInteraction {
   id?: string;
@@ -112,7 +109,6 @@ export interface RuntimeStores {
   marketplace: MarketplaceStore;
   events: EventStore;
   lfg: LfgStore;
-  clans?: ClanStore;
   webhookProxy: WebhookProxyStore;
   playerCount: PlayerCountStore;
   platformLink: PlatformLinkStore;
@@ -137,7 +133,6 @@ export interface RuntimeStores {
   adminFeedback?: AdminFeedbackStore;
   oneTimeTokens: OneTimeTokenStore;
   productAnalyticsPreferences?: ProductAnalyticsPreferenceStore;
-  serverLevels?: ServerLevelStore;
 }
 
 /**
@@ -175,7 +170,6 @@ export interface RuntimeAppOptions {
   reconcileCommerceRoles?: () => Promise<unknown>;
   reconcileBillingOwners?: () => Promise<unknown>;
   sweepBillingDeliveryOutbox?: () => Promise<unknown>;
-  sweepServerLevels?: () => Promise<unknown>;
   billingCheckoutService?: BillingCheckoutService;
   billingAssignmentStore?: BillingAssignmentStore;
   billingManagementService?: ReturnTypeBillingManagement;
@@ -218,9 +212,6 @@ export interface RuntimeAppOptions {
   evidenceMediaCapability?: EvidenceMediaCapability;
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
-  serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
-  serverLevelCredentialService?: ServerLevelCredentialService;
-  serverLevelProcessingAvailable?: boolean;
   publicWebhookSourceCaches?: {
     webhookProxy: WebhookProxyConfigCache;
     banCase: BanCaseSourceCache;

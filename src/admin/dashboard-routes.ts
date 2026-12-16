@@ -8,10 +8,8 @@ export const ADMIN_GUILD_FEATURE_ROUTES = [
   { id: "commerce", path: "/admin/commerce", label: "Commerce" },
   { id: "marketplace", path: "/admin/marketplace", label: "Marketplace" },
   { id: "lfg", path: "/admin/lfg", label: "LFG" },
-  { id: "clans", path: "/admin/clans", label: "Clan Management" },
   { id: "events", path: "/admin/events", label: "Events" },
   { id: "player-count", path: "/admin/playercount", label: "Player Count" },
-  { id: "server-levels", path: "/admin/server-levels", label: "Server Levels (Beta)" },
   { id: "player-link", path: "/admin/player-link", label: "Player Link" },
   { id: "evidence-vault", path: "/admin/evidence-vault", label: "Evidence Vault" },
   { id: "image-rules", path: "/admin/image-rules", label: "Image Rules" },
@@ -49,10 +47,8 @@ const ADMIN_GUIDE_BY_ROUTE: Record<string, string> = {
   "/admin/commerce": "https://docs.hafbot.xyz/features/commerce",
   "/admin/marketplace": "https://docs.hafbot.xyz/features/marketplace",
   "/admin/lfg": "https://docs.hafbot.xyz/features/lfg",
-  "/admin/clans": "https://docs.hafbot.xyz/features/clan-management",
   "/admin/events": "https://docs.hafbot.xyz/features/events",
   "/admin/playercount": "https://docs.hafbot.xyz/features/player-count",
-  "/admin/server-levels": "https://docs.hafbot.xyz/features/server-levels",
   "/admin/player-link": "https://docs.hafbot.xyz/features/player-link",
   "/admin/evidence-vault": "https://docs.hafbot.xyz/features/evidence-vault",
   "/admin/image-rules": "https://docs.hafbot.xyz/features/image-rules",
@@ -83,7 +79,6 @@ const PAID_ADMIN_FEATURES: Record<string, string> = {
   "/admin/ban-cases": "Ban Cases",
   "/admin/events": "Events",
   "/admin/playercount": "Player Count",
-  "/admin/server-levels": "Server Levels (Beta)",
 };
 
 export function getPaidAdminFeature(path: string): string | null {

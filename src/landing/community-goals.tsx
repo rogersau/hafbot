@@ -26,7 +26,6 @@ const goals = [
       ["Looking for Group", "features/lfg"],
       ["Marketplace", "features/marketplace"],
       ["Events", "features/events"],
-      ["Levels (Beta)", "features/server-levels"],
     ],
   },
   {

@@ -55,7 +55,6 @@ export interface Env {
   DISABLE_MEMBER_VERIFICATION?: string;
   DISABLE_BOT_DEFENSE?: string;
   DISABLE_MENTION_PROTECTION?: string;
-  DISABLE_SERVER_LEVELS?: string;
 
   BILLING_SYNC_QUEUE?: QueueProducer<unknown>;
   BILLING_DELIVERY_QUEUE?: QueueProducer<unknown>;
@@ -93,7 +92,6 @@ export interface Env {
   TICKET_RECOVERY_QUEUE?: QueueProducer<
     import("./services/tickets/ticket-lifecycle").TicketRecoveryEnvelope
   >;
-  SERVER_LEVELS_QUEUE?: QueueProducer<import("./server-levels/ingress").ServerLevelIngressMessage>;
   discordCache?: Cache<string>;
 
   // Sentry DSN for error tracking (optional)

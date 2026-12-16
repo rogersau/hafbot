@@ -17,8 +17,6 @@ export interface FeatureFlags {
   memberVerification: boolean;
   botDefense: boolean;
   mentionProtection: boolean;
-  clans?: boolean;
-  serverLevels?: boolean;
 }
 
 export const ALL_FEATURES_ENABLED: FeatureFlags = {
@@ -40,8 +38,6 @@ export const ALL_FEATURES_ENABLED: FeatureFlags = {
   memberVerification: true,
   botDefense: true,
   mentionProtection: true,
-  clans: true,
-  serverLevels: true,
 };
 
 function isDisabled(value: unknown): boolean {
@@ -69,8 +65,6 @@ export function parseFeatureFlags(env: {
   DISABLE_MEMBER_VERIFICATION?: string;
   DISABLE_BOT_DEFENSE?: string;
   DISABLE_MENTION_PROTECTION?: string;
-  DISABLE_CLANS?: string;
-  DISABLE_SERVER_LEVELS?: string;
   ENABLE_WEBHOOK_PROXY_LOGS?: string;
 }): FeatureFlags {
   return {
@@ -92,8 +86,6 @@ export function parseFeatureFlags(env: {
     memberVerification: !isDisabled(env.DISABLE_MEMBER_VERIFICATION),
     botDefense: !isDisabled(env.DISABLE_BOT_DEFENSE),
     mentionProtection: !isDisabled(env.DISABLE_MENTION_PROTECTION),
-    clans: !isDisabled(env.DISABLE_CLANS),
-    serverLevels: !isDisabled(env.DISABLE_SERVER_LEVELS),
   };
 }
 

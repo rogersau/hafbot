@@ -25,7 +25,7 @@ features:
     details: Connect Discord members to Steam or Xbox identities and give staff a consistent lookup during tickets, bans, and evidence reviews.
     link: /features/player-link
   - title: Help Members Find People
-    details: Run LFG posts, Marketplace listings, persistent Clans, and scheduled Events without staff manually coordinating every group.
+    details: Run LFG posts, Marketplace listings, and scheduled Events without staff manually coordinating every group.
     link: /features/lfg
   - title: Handle Reports and Appeals
     details: Create private Tickets, store sensitive Evidence Vault records, and turn game-server ban feeds into staff review threads.
@@ -49,7 +49,6 @@ features:
 ## Game Server Integrations
 
 - [Live Player Counts](/features/player-count) shows how to post server status and player counts in Discord.
-- [Server Levels (Beta)](/features/server-levels) connects DayZ attendance to Discord through CFTools.
 - [Webhooks](/features/webhook-proxy) routes updates from external services to a Discord channel.
 
 ## Explore the Documentation

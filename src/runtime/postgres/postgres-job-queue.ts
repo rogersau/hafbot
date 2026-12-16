@@ -17,7 +17,6 @@ export const PORTABLE_QUEUE_NAMES = [
   "commerce-sync",
   "commerce-roles",
   "ticket-recovery",
-  "server-levels",
 ] as const;
 
 export type PortableQueueName = (typeof PORTABLE_QUEUE_NAMES)[number];

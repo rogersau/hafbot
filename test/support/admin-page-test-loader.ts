@@ -5,7 +5,6 @@ import { AdminBanCasesPage } from "../../src/admin/components/admin-ban-cases-pa
 import { AdminBillingPage } from "../../src/admin/components/admin-billing-page";
 import { AdminBlocklistPage } from "../../src/admin/components/admin-blocklist-page";
 import { AdminBotDefensePage } from "../../src/admin/components/admin-bot-defense-page";
-import { AdminClansPage } from "../../src/admin/components/admin-clans-page";
 import { AdminEventsPage } from "../../src/admin/components/admin-events-page";
 import { AdminEvidenceVaultPage } from "../../src/admin/components/admin-evidence-vault-page";
 import { AdminGuildSettingsPage } from "../../src/admin/components/admin-guild-settings-page";
@@ -34,7 +33,6 @@ const pages = {
   AdminBillingPage,
   AdminBlocklistPage,
   AdminBotDefensePage,
-  AdminClansPage,
   AdminEventsPage,
   AdminEvidenceVaultPage,
   AdminGuildSettingsPage,

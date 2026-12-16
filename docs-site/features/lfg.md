@@ -72,8 +72,6 @@ The room is visible to:
 
 Accepting more applicants updates access to the same room. Closing or expiring the LFG post removes the temporary room.
 
-Clan-only LFG uses the Clan's existing private text and voice channels instead of creating a temporary room.
-
 ## Alerts and Active-Post Counter
 
 An optional notification role adds a **Join / Leave LFG Alerts** button to the noticeboard. New public LFG posts can mention that role.

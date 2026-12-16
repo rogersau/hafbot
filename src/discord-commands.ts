@@ -152,47 +152,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
     ],
   },
   {
-    name: "clan",
-    description: "Request or manage a persistent Clan",
-    options: [
-      {
-        type: 1,
-        name: "request",
-        description: "Submit a Clan Request",
-        options: [
-          { type: 3, name: "name", description: "Clan name", required: true, max_length: 100 },
-          { type: 3, name: "tag", description: "Short Clan tag", required: true, max_length: 12 },
-          {
-            type: 3,
-            name: "description",
-            description: "Clan description",
-            required: true,
-            max_length: 1000,
-          },
-          {
-            type: 3,
-            name: "focus",
-            description: "Game or platform focus",
-            required: true,
-            max_length: 200,
-          },
-          {
-            type: 3,
-            name: "recruitment",
-            description: "Initial recruitment state",
-            required: true,
-            choices: [
-              { name: "Applications open", value: "applications-open" },
-              { name: "Invite only", value: "invite-only" },
-              { name: "Closed", value: "closed" },
-            ],
-          },
-        ],
-      },
-      { type: 1, name: "manage", description: "Open your Clan management controls" },
-    ],
-  },
-  {
     name: "event",
     description: "Manage Event participation and Event Teams",
     options: [
@@ -598,30 +557,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
     ],
   },
   {
-    name: "serverlevel",
-    description: "View Server Levels earned from trusted game-server attendance",
-    options: [
-      {
-        type: 1,
-        name: "profile",
-        description: "Show your Server Level or another current member's aggregate profile",
-        options: [
-          {
-            type: 6,
-            name: "user",
-            description: "Current server member to view",
-            required: false,
-          },
-        ],
-      },
-      {
-        type: 1,
-        name: "leaderboard",
-        description: "Show the top Server Levels for current members",
-      },
-    ],
-  },
-  {
     name: "haf-admin",
     description: "Manage HAF from the private admin server",
     options: [
@@ -726,42 +661,6 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
       },
       {
         type: 1,
-        name: "adjust-server-xp",
-        description: "Append a reasoned Server XP support adjustment",
-        options: [
-          { type: 3, name: "guild_id", description: "Target Discord Guild ID", required: true },
-          { type: 3, name: "user_id", description: "Target Discord user ID", required: true },
-          {
-            type: 4,
-            name: "amount_xp",
-            description: "Whole Server XP amount; negative values correct XP",
-            required: true,
-          },
-          {
-            type: 3,
-            name: "reason",
-            description: "Required private support reason",
-            required: true,
-          },
-        ],
-      },
-      {
-        type: 1,
-        name: "erase-server-level-data",
-        description: "Complete a verified Server Levels personal-data erasure request",
-        options: [
-          { type: 3, name: "guild_id", description: "Target Discord Guild ID", required: true },
-          { type: 3, name: "user_id", description: "Target Discord user ID", required: true },
-          {
-            type: 3,
-            name: "reason",
-            description: "Required private erasure verification note",
-            required: true,
-          },
-        ],
-      },
-      {
-        type: 1,
         name: "identity-patterns",
         description: "List, add, or disable Evidence Vault identity patterns",
         options: [
@@ -801,8 +700,6 @@ export function getSlashCommandDefinitions(features: FeatureFlags) {
         return features.timedRoles;
       case "ticket":
         return features.tickets;
-      case "clan":
-        return features.clans !== false;
       case "event":
         return features.events;
       case "playercount":
@@ -815,8 +712,6 @@ export function getSlashCommandDefinitions(features: FeatureFlags) {
         return features.evidenceVault;
       case "Hide Evidence":
         return features.evidenceVault;
-      case "serverlevel":
-        return features.serverLevels !== false;
       default:
         return true;
     }

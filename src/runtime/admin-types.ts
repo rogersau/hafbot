@@ -63,7 +63,6 @@ export type AdminPermissionFeature =
   | "marketplace"
   | "lfg"
   | "player-count"
-  | "server-levels"
   | "evidence-vault"
   | "mention-protection"
   | "managed-messages"

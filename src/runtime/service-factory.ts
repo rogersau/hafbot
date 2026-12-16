@@ -19,7 +19,7 @@ import {
   deleteChannelMessage,
   editChannelMessage,
 } from "../discord/messages";
-import { fetchGuildSummary, getGuildPermissionResources, listGuildRoles } from "../discord/guilds";
+import { fetchGuildSummary, listGuildRoles } from "../discord/guilds";
 import {
   createDiscordGuildResourceValidator,
   type GuildResourceValidator,
@@ -62,34 +62,13 @@ import {
   type BanCaseSourceCache,
   type ForumTagIds,
 } from "../services/ban-case-service";
-import { ClanService } from "../services/clan-service";
-import { ClanFeatureSetupService } from "../services/clan-feature-setup";
 import { OperationalIncidentService } from "../operations/incidents";
-import { FeatureSetupRunner } from "../services/feature-setup-runner";
-import {
-  createClanCategory,
-  createClanRole,
-  createClanTextChannel,
-  createClanVoiceChannel,
-  deleteClanRole,
-  inspectClanResources,
-  setClanArchivedPermissions,
-  upsertClanRequestPanel,
-  createClanRequestReviewTicket,
-  updateClanRequestReviewTicket,
-} from "../discord/clans";
-import {
-  createSetupCategory,
-  createSetupRole,
-  createSetupTextChannel,
-} from "../discord/setup-resources";
 import {
   EvidenceVaultService,
   buildEvidenceVaultPlaceholderMessageWithOptions,
 } from "../evidence-vault";
 import {
   postMessageAuditEvent,
-  postClanAuditEvent,
   postPlayerCountAuditEvent,
 } from "../services/guild-audit-log-service";
 
@@ -104,12 +83,6 @@ import {
 } from "./admin-discord-cache";
 import type { WhiteLabelBotStore } from "./contracts";
 import { GuildServicePolicy } from "./guild-service-policy";
-import {
-  DISCORD_PERMISSION_FLAGS,
-  getBaseGuildPermissions,
-  getChannelPermissions,
-  hasPermission,
-} from "./admin-permissions";
 import type { GatewayService } from "../services/gateway-service";
 import {
   createDiscordTicketPanelAdapter,
@@ -122,8 +95,6 @@ import {
 import type { ComponentIdSigner } from "../security/component-id-signer";
 import type { ProductAnalyticsReporter } from "../product-analytics";
 import { signSensitiveMessageComponentIds } from "../security/sensitive-component-ids";
-import { ServerLevelProcessor } from "../server-levels/processor";
-import { logServerLevelTelemetry } from "../server-levels/telemetry";
 import type { reportOperationalEvent } from "../observability/operational-reporter";
 
 export interface ServiceFactory {
@@ -143,12 +114,9 @@ export interface ServiceFactory {
   managedMessageService: ManagedMessageService;
   managedMediaService: ManagedMediaService;
   messageTemplateService?: MessageTemplateService;
-  clanService?: ClanService;
-  clanFeatureSetupService?: ClanFeatureSetupService;
   operationalIncidentService: OperationalIncidentService;
   ticketPanelService: ReturnType<typeof createTicketPanelService>;
   ticketLifecycle: ReturnType<typeof createTicketLifecycle>;
-  serverLevelProcessor?: ServerLevelProcessor;
 }
 
 export interface ServiceFactoryOptions {
@@ -183,7 +151,6 @@ export interface ServiceFactoryOptions {
   };
   componentIdSigner?: ComponentIdSigner;
   productAnalytics?: ProductAnalyticsReporter;
-  serverLevelsEnabled?: boolean;
 }
 
 export function createServiceFactory(options: ServiceFactoryOptions): ServiceFactory {
@@ -193,18 +160,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       getCoalescedGuildTicketResources(guildId, options.discordBotToken),
     );
   const guildServicePolicy = new GuildServicePolicy(options.stores.guildServiceSuspensions);
-  const serverLevelLinkProcessor = options.stores.serverLevels
-    ? new ServerLevelProcessor({
-        store: options.stores.serverLevels,
-        platformLinks: options.stores.platformLink,
-        readEntitlementTier: async (guildId) =>
-          (await options.stores.guildEntitlements.readGuildEntitlement(guildId)).tier,
-        isCurrentGuildMember: async (guildId, userId) =>
-          (await fetchGuildMember(guildId, userId, options.discordBotToken)) !== null,
-        isKillSwitchEnabled: () => options.serverLevelsEnabled === false,
-        emitTelemetry: logServerLevelTelemetry,
-      })
-    : null;
   const evidenceViewCooldownCache = createJsonCache<{ expiresAtMs: number }>(options.discordCache);
   const brandingResolver = createGuildBrandingResolver(options.whiteLabelBotStore);
   const discordMessages = {
@@ -242,155 +197,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
     waitUntil: options.waitUntil,
   };
 
-  const clanService = options.stores.clans
-    ? new ClanService(
-        options.stores.clans,
-        {
-          createCategory: ({ guildId, name }) =>
-            createClanCategory(guildId, name, options.discordBotToken),
-          createRole: ({ guildId, name }) => createClanRole(guildId, name, options.discordBotToken),
-          createTextChannel: (input) => createClanTextChannel(input, options.discordBotToken),
-          createVoiceChannel: (input) => createClanVoiceChannel(input, options.discordBotToken),
-          addMemberRole: (guildId, userId, roleId) =>
-            addGuildMemberRole(guildId, userId, roleId, options.discordBotToken),
-          removeMemberRole: (guildId, userId, roleId) =>
-            removeGuildMemberRole(guildId, userId, roleId, options.discordBotToken),
-          deleteChannel: (channelId) => deleteChannel(channelId, options.discordBotToken),
-          deleteRole: (guildId, roleId) => deleteClanRole(guildId, roleId, options.discordBotToken),
-          setClanArchivedPermissions: (input) =>
-            setClanArchivedPermissions(input, options.discordBotToken),
-          inspectClanResources: (input) => inspectClanResources(input, options.discordBotToken),
-          upsertRequestPanel: ({ config }) =>
-            upsertClanRequestPanel(config, options.discordBotToken),
-          createRequestReviewTicket: (input) =>
-            createClanRequestReviewTicket(
-              input,
-              options.discordBotToken,
-              options.componentIdSigner,
-            ),
-          updateRequestReviewTicket: (input) =>
-            updateClanRequestReviewTicket(
-              input,
-              options.discordBotToken,
-              options.componentIdSigner,
-            ),
-          sendDm: (userId, message) =>
-            createUserDmMessage(
-              userId,
-              { content: message, allowed_mentions: { parse: [] } },
-              options.discordBotToken,
-            ).then(() => undefined),
-        },
-        {
-          getTier: async (guildId) =>
-            (await options.stores.guildEntitlements.readGuildEntitlement(guildId)).tier,
-        },
-        options.discordBotUserId ?? "",
-        Date.now,
-        () => crypto.randomUUID(),
-        (event) => postClanAuditEvent(event, options.stores.guildAuditLog, options.discordBotToken),
-      )
-    : undefined;
-  const setupPermissionResources = new Map<
-    string,
-    ReturnType<typeof getGuildPermissionResources>
-  >();
-  const readSetupPermissionResources = (guildId: string) => {
-    const cached = setupPermissionResources.get(guildId);
-    if (cached) return cached;
-    const pending = getGuildPermissionResources(
-      guildId,
-      options.discordBotUserId!,
-      options.discordBotToken,
-    );
-    setupPermissionResources.set(guildId, pending);
-    return pending;
-  };
-  const clanFeatureSetupService =
-    options.stores.clans && options.stores.featureSetup && options.discordBotUserId
-      ? new ClanFeatureSetupService(
-          options.stores.clans,
-          new FeatureSetupRunner(options.stores.featureSetup),
-          {
-            async preflight(input) {
-              const context = {
-                guildId: input.guildId,
-                botUserId: options.discordBotUserId!,
-                ...(await readSetupPermissionResources(input.guildId)),
-              };
-              const permissions = getBaseGuildPermissions(context);
-              if (
-                input.needsManageChannels &&
-                !hasPermission(permissions, DISCORD_PERMISSION_FLAGS.manageChannels)
-              ) {
-                throw new Error("HAF needs Manage Channels before it can create Clan resources.");
-              }
-              if (
-                input.needsManageRoles &&
-                !hasPermission(permissions, DISCORD_PERMISSION_FLAGS.manageRoles)
-              ) {
-                throw new Error(
-                  "HAF needs Manage Roles before it can create the Clan Reviewer role.",
-                );
-              }
-            },
-            async readResource(guildId, resourceId, kind) {
-              const permissionResources = await readSetupPermissionResources(guildId);
-              const resources = {
-                channels: permissionResources.channels,
-                roles: permissionResources.roles,
-              };
-              if (kind === "role") {
-                const role = resources.roles.find(
-                  (candidate) =>
-                    candidate.id === resourceId &&
-                    candidate.id !== guildId &&
-                    candidate.managed !== true,
-                );
-                if (!role)
-                  throw new Error("The selected role is missing, managed, or not in this Guild.");
-                return { id: role.id, name: role.name, kind };
-              }
-              const expectedType = kind === "category" ? 4 : 0;
-              const channel = resources.channels.find(
-                (candidate) => candidate.id === resourceId && candidate.type === expectedType,
-              );
-              if (!channel) {
-                throw new Error(
-                  `The selected ${kind === "category" ? "category" : "text channel"} is missing or has the wrong type.`,
-                );
-              }
-              const context = {
-                guildId,
-                botUserId: options.discordBotUserId!,
-                ...permissionResources,
-              };
-              const permissions = getChannelPermissions(context, channel);
-              if (!hasPermission(permissions, DISCORD_PERMISSION_FLAGS.viewChannel)) {
-                throw new Error("HAF cannot view the selected Discord resource.");
-              }
-              if (
-                kind === "text_channel" &&
-                !hasPermission(permissions, DISCORD_PERMISSION_FLAGS.sendMessages)
-              ) {
-                throw new Error("HAF cannot send messages in the selected panel channel.");
-              }
-              return { id: channel.id, name: channel.name, kind };
-            },
-            createCategory: (input) =>
-              createSetupCategory(
-                { ...input, botUserId: options.discordBotUserId! },
-                options.discordBotToken,
-              ),
-            createTextChannel: (input) => createSetupTextChannel(input, options.discordBotToken),
-            createRole: (input) => createSetupRole(input, options.discordBotToken),
-          },
-          Date.now,
-          () => crypto.randomUUID(),
-          (event) =>
-            postClanAuditEvent(event, options.stores.guildAuditLog, options.discordBotToken),
-        )
-      : undefined;
   const operationalIncidentService = new OperationalIncidentService(
     options.stores.operationalIncidents,
   );
@@ -411,11 +217,8 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
   });
 
   return {
-    serverLevelProcessor: serverLevelLinkProcessor ?? undefined,
     operationalIncidentService,
     eventTeamDeliveryService,
-    clanService,
-    clanFeatureSetupService,
     ticketPanelService: createTicketPanelService({
       store: options.stores.tickets,
       entitlements: options.stores.guildEntitlements,
@@ -502,16 +305,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       options.stores.lfg,
       discordMessages,
       options.stores.guildAuditLog,
-      options.stores.clans
-        ? {
-            readMembership: (guildId, userId) =>
-              options.stores.clans!.readActiveMembership(guildId, userId),
-            readClan: (guildId, clanId) => options.stores.clans!.readClan(guildId, clanId),
-            isPublicAttributionEnabled: async (guildId) =>
-              (await options.stores.clans!.readConfig(guildId))?.publicLfgAttributionEnabled ??
-              true,
-          }
-        : undefined,
       guildResources,
       options.productAnalytics,
     ),
@@ -594,23 +387,6 @@ export function createServiceFactory(options: ServiceFactoryOptions): ServiceFac
       },
       productAnalytics: options.productAnalytics,
       waitUntil: options.waitUntil,
-      onLinksReplacing: async (link, replaceLinks) => {
-        if (!serverLevelLinkProcessor || link.platform !== "steam") return replaceLinks();
-        await serverLevelLinkProcessor.replaceLinkedIdentities(link, replaceLinks);
-      },
-      onLinksRemoving: async (links, removedAtMs) => {
-        if (!serverLevelLinkProcessor) return;
-        const steamLinks = links.filter((link) => link.platform === "steam");
-        for (const link of steamLinks) {
-          await serverLevelLinkProcessor.stopEarningForLinkedIdentity({
-            guildId: link.guildId,
-            userId: link.userId,
-            steamId64: link.platformId,
-            removedAtMs,
-            linkSnapshot: link,
-          });
-        }
-      },
     }),
     evidenceVaultService: new EvidenceVaultService(
       options.stores,

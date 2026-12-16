@@ -158,9 +158,6 @@ export function createApi({
     entitlement.tier = tier;
     entitlement.limits = {
       ...entitlement.limits,
-      clansMax: tier === "free" ? 5 : 25,
-      clanMembersMax: tier === "free" ? 25 : null,
-      clanOfficersMax: 5,
       r2MaxBytes: 1024 * 1024 * 1024,
       ...(tier === "free" ? freeLimits : {}),
     };

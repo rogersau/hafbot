@@ -125,15 +125,6 @@ const DASHBOARD_MUTATIONS: Readonly<Record<string, DashboardMutation>> = {
     feature: "player_link",
     action: "configuration_saved",
   },
-  "POST /admin/api/server-levels/config": {
-    feature: "server_levels",
-    action: "configuration_saved",
-    useEnabledAction: true,
-  },
-  "POST /admin/api/server-levels/servers": {
-    feature: "server_levels",
-    action: "resource_setup_completed",
-  },
   "POST /admin/api/tickets/test-action": {
     feature: "tickets",
     action: "onboarding_verification_completed",
@@ -281,8 +272,7 @@ function analyticsFeatureForSurface(body: Record<string, unknown>): ProductFeatu
     surfaceKey === "tickets" ||
     surfaceKey === "lfg" ||
     surfaceKey === "member_verification" ||
-    surfaceKey === "player_link" ||
-    surfaceKey === "server_levels"
+    surfaceKey === "player_link"
   ) {
     return surfaceKey;
   }

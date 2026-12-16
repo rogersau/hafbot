@@ -3,7 +3,6 @@ import { createSqliteAppConfigStore } from "./sqlite/runtime/sqlite-app-config-s
 import { createSqliteBanCaseStore } from "./sqlite/runtime/sqlite-ban-case-store";
 import { createSqliteBlocklistStore } from "./sqlite/runtime/sqlite-blocklist-store";
 import { createSqliteBotDefenseStore } from "./sqlite/runtime/sqlite-bot-defense-store";
-import { createSqliteClanStore } from "./sqlite/runtime/sqlite-clan-store";
 import { createSqliteConfigurationRevisionStore } from "./sqlite/runtime/sqlite-configuration-revision-store";
 import { createSqliteEventStore } from "./sqlite/runtime/sqlite-event-store";
 import { createSqliteEvidenceVaultStore } from "./sqlite/runtime/sqlite-evidence-vault-store";
@@ -32,7 +31,6 @@ import { createSqliteUserPreferencesStore } from "./sqlite/runtime/sqlite-user-p
 import { createSqliteWebhookProxyStore } from "./sqlite/runtime/sqlite-webhook-proxy-store";
 import { createSqliteWhiteLabelBotStore } from "./sqlite/runtime/sqlite-white-label-bot-store";
 import { createSqliteOneTimeTokenStore } from "./sqlite/runtime/sqlite-one-time-token-store";
-import { createSqliteServerLevelStore } from "./sqlite/runtime/sqlite-server-level-store";
 import type { TestDatabase } from "./sqlite-d1-database";
 import { SqliteD1Database } from "./sqlite-d1-database";
 
@@ -66,7 +64,6 @@ export function createProductionRuntimeStores(
     marketplace: createSqliteMarketplaceStore(d1),
     events: createSqliteEventStore(d1),
     lfg: createSqliteLfgStore(d1),
-    clans: createSqliteClanStore(d1),
     webhookProxy: createSqliteWebhookProxyStore(d1),
     playerCount: createSqlitePlayerCountStore(d1),
     platformLink: createSqlitePlatformLinkStore(d1),
@@ -91,7 +88,6 @@ export function createProductionRuntimeStores(
     operationalIncidents: createSqliteOperationalIncidentStore(d1),
     adminFeedback: createSqliteAdminFeedbackStore(d1),
     oneTimeTokens: createSqliteOneTimeTokenStore(d1),
-    serverLevels: createSqliteServerLevelStore(d1),
     ...options.overrides,
   };
   return { database, stores, close: () => database.close() };

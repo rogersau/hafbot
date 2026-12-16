@@ -48,7 +48,7 @@ export function reactionRoleSafetyError(
   if (managementError) return managementError;
   const role = context.roles.find((entry) => entry.id === roleId)!;
   if (restricted.has(roleId))
-    return "This role is used by a staff, verification, linked-account, Clan, ticket, or paid-role workflow. Choose a separate game role.";
+    return "This role is used by a staff, verification, linked-account, ticket, or paid-role workflow. Choose a separate game role.";
   if (
     (BigInt(role.permissions) & STAFF_PERMISSIONS) !== 0n ||
     context.channels.some((channel) =>

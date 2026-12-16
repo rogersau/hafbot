@@ -5,11 +5,7 @@ import assert from "node:assert/strict";
 // @ts-ignore -- Runtime tests compile under tsconfig.tests.json.
 import test from "node:test";
 
-import {
-  buildLfgRenewalReminderMessage,
-  buildLfgServerResponse,
-  parseLfgCustomId,
-} from "../src/lfg";
+import { buildLfgRenewalReminderMessage, parseLfgCustomId } from "../src/lfg";
 import { parseLfgPost } from "../src/runtime/lfg-request-parsers";
 
 test("parseLfgPost accepts blank extra info for optional modal submissions", () => {
@@ -67,37 +63,5 @@ test("LFG renewal reminder button carries guild and post ids for DM interactions
     action: "renew",
     guildId: "guild-1",
     postId: "post-1",
-  });
-});
-
-test("Clan LFG server selection preserves trusted Clan scope through the modal", () => {
-  const response = buildLfgServerResponse(
-    {
-      guildId: "guild-1",
-      noticeChannelId: null,
-      noticeMessageId: null,
-      notificationRoleId: null,
-      noticeColor: 0x2b2d31,
-      counterVoiceChannelId: null,
-      counterDisplayFormat: "LFG ({count})",
-      approvalFlowEnabled: false,
-      approvalAuditChannelId: null,
-      approvalVoiceCategoryId: null,
-      expiryAction: "close",
-      expiryDurationHours: 24,
-      serverOptions: [{ id: "dayz", label: "DayZ", emoji: null }],
-      updatedAtMs: 1,
-    },
-    "clan",
-  );
-  const customId = response.data.components[0]?.components[0]?.custom_id;
-  assert.equal(customId, "lfg:server-clan:dayz");
-  assert.deepEqual(parseLfgCustomId(customId ?? ""), {
-    action: "server-clan",
-    serverId: "dayz",
-  });
-  assert.deepEqual(parseLfgCustomId("lfg:modal-clan:dayz"), {
-    action: "modal-clan",
-    serverId: "dayz",
   });
 });

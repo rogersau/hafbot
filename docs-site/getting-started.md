@@ -47,7 +47,6 @@ Start with the problem your server already has:
 - **Connect Discord members to game accounts:** [Player Link](/features/player-link)
 - **Verify new members:** [Member Verification](/features/member-verification)
 - **Help members find groups or trades:** [LFG](/features/lfg) or [Marketplace](/features/marketplace)
-- **Create persistent teams:** [Clan Management](/features/clan-management)
 - **Run scheduled rosters:** [Events](/features/events)
 - **Handle reports, appeals, or support:** [Tickets](/features/tickets)
 - **Store staff evidence:** [Evidence Vault](/features/evidence-vault)

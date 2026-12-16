@@ -12,7 +12,6 @@ import {
   buildLfgPermissionChecks,
   buildMarketplacePermissionChecks,
   buildPlayerCountPermissionChecks,
-  buildServerLevelsPermissionChecks,
   buildSteamLinkPermissionChecks,
   buildEvidenceVaultPermissionChecks,
   buildTicketPermissionChecks,
@@ -52,7 +51,6 @@ const ADMIN_PERMISSION_FEATURES = [
   "marketplace",
   "lfg",
   "player-count",
-  "server-levels",
   "evidence-vault",
   "mention-protection",
   "managed-messages",
@@ -345,15 +343,6 @@ async function buildAdminPermissionResponse(
     };
   }
 
-  if (feature === "server-levels") {
-    const config = await stores.serverLevels?.readConfig(guildId);
-    return {
-      guildId,
-      feature,
-      checks: buildServerLevelsPermissionChecks(context, config?.announcementChannelId ?? null),
-    };
-  }
-
   if (feature === "evidence-vault") {
     return {
       guildId,
@@ -511,7 +500,6 @@ async function buildAdminPermissionDiagnosticsResponse(
     marketplaceConfig,
     lfgConfig,
     playerCountServers,
-    serverLevelConfig,
     steamLinkConfig,
     evidenceVaultConfig,
     mentionProtectionConfig,
@@ -532,7 +520,6 @@ async function buildAdminPermissionDiagnosticsResponse(
     stores.marketplace.readMarketplaceConfig(guildId),
     stores.lfg.readLfgConfig(guildId),
     stores.playerCount.listPlayerCountServers(guildId),
-    stores.serverLevels?.readConfig(guildId) ?? Promise.resolve(null),
     stores.platformLink.readPlatformLinkConfig(guildId, "steam"),
     stores.evidenceVault.readConfig(guildId),
     stores.mentionProtection.readConfig(guildId),
@@ -566,12 +553,6 @@ async function buildAdminPermissionDiagnosticsResponse(
             playerCountServers
               .map((server) => server.channelId)
               .filter((id): id is string => id !== null),
-          )
-        : [],
-      "server-levels": features.serverLevels
-        ? buildServerLevelsPermissionChecks(
-            context,
-            serverLevelConfig?.announcementChannelId ?? null,
           )
         : [],
       "evidence-vault": features.evidenceVault

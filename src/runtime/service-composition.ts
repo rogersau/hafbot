@@ -79,7 +79,6 @@ export function composeApplicationServices(
     componentIdSigner: input.componentIdSigner,
     productAnalytics: input.productAnalytics,
     reportOperationalEvent: input.reportOperationalEvent ?? reportOperationalEvent,
-    serverLevelsEnabled: features.serverLevels,
     banCasesEnabled: features.banCases,
     playerCountEnabled: features.playerCount,
   });

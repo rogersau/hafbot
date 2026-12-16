@@ -42,12 +42,6 @@ For staff who need a separate record of a sensitive Discord message, [Evidence V
 
 Evidence Vault is a separate staff action, not an automatic archive of every Ticket. Records do not automatically expire, and its customer workflow does not include record deletion or bulk export. Read its access and privacy-request limitations before using it for sensitive records; test only with harmless content.
 
-## Recognise players who help populate the server
-
-[Server Levels](/features/server-levels) is a paid beta for DayZ communities using CFTools Hephaistos. It awards Server XP for confirmed attendance and gives higher scoring rates during quieter occupancy periods. It requires Steam Player Link and supports up to five configured DayZ servers per Discord server.
-
-This is not generic Discord chat XP or a guarantee of increased player numbers. Read the provider requirements, scoring limits and no-backfill behaviour before enabling it.
-
 ## What this setup does not do
 
 This guide covers Discord community administration. It does not set up a killfeed, remote game-server administration, in-game ban synchronisation or anti-cheat detection. Keep existing specialist tools for those requirements unless you have separately verified a supported HAF integration for your exact setup.

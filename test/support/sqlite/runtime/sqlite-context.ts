@@ -11,7 +11,6 @@ import { createSqliteBlocklistStore } from "./sqlite-blocklist-store";
 import { createSqliteGuildRbacStore } from "./sqlite-guild-rbac-store";
 import { createSqliteProductAnalyticsPreferenceStore } from "./sqlite-product-analytics-preference-store";
 import { createSqliteLfgStore } from "./sqlite-lfg-store";
-import { createSqliteClanStore } from "./sqlite-clan-store";
 import { createSqliteEventStore } from "./sqlite-event-store";
 import { createSqliteMarketplaceStore } from "./sqlite-marketplace-store";
 import { createSqlitePlatformLinkStore } from "./sqlite-platform-link-store";
@@ -45,10 +44,6 @@ import { createSqliteFeatureSetupStore } from "./sqlite-feature-setup-store";
 import { createSqliteOperationalIncidentStore } from "./sqlite-operational-incident-store";
 import { createSqliteAdminFeedbackStore } from "./sqlite-admin-feedback-store";
 import { createSqliteOneTimeTokenStore } from "./sqlite-one-time-token-store";
-import { createSqliteServerLevelStore } from "./sqlite-server-level-store";
-import { createSqliteServerLevelCredentialStore } from "./sqlite-server-level-credential-store";
-import { ServerLevelCredentialService } from "../../../../src/server-levels/credentials";
-import { handleServerLevelIngress } from "../../../../src/server-levels/ingress";
 import { createSqliteDiscordAccountStore } from "./sqlite-discord-account-store";
 import { createSqliteUserPreferencesStore } from "./sqlite-user-preferences-store";
 import { createSqliteWorkspaceStore } from "./sqlite-workspace-store";
@@ -122,8 +117,6 @@ import {
   createComponentIdSigner,
   type ComponentIdSigner,
 } from "../../../../src/security/component-id-signer";
-import { postMemberAuditEvent } from "../../../../src/services/guild-audit-log-service";
-import { logServerLevelTelemetry } from "../../../../src/server-levels/telemetry";
 
 interface CustomerAuthCacheEntry {
   betterAuthSecret: string;
@@ -157,7 +150,6 @@ export interface RuntimeAppContext {
   reconcileCommerceRoles?: () => Promise<unknown>;
   reconcileBillingOwners?: () => Promise<unknown>;
   sweepBillingDeliveryOutbox?: () => Promise<unknown>;
-  sweepServerLevels?: () => Promise<unknown>;
   billingCheckoutService?: import("../../../../src/runtime/billing/checkout").BillingCheckoutService;
   billingAssignmentStore?: import("../../../../src/runtime/billing/assignments").BillingAssignmentStore;
   billingManagementService?: import("../../../../src/runtime/billing/management-types").ReturnTypeBillingManagement;
@@ -196,10 +188,7 @@ export interface RuntimeAppContext {
   evidenceMediaCapability?: EvidenceMediaCapability;
   webhookCredentialService?: WebhookCredentialService;
   webhookIngressGuard?: WebhookIngressGuardNamespace;
-  serverLevelIngressHandler?: (request: Request) => Promise<Response | null>;
   banCasesEnabled?: boolean;
-  serverLevelCredentialService?: ServerLevelCredentialService;
-  serverLevelProcessingAvailable?: boolean;
   features: FeatureFlags;
   /** The single composed feature-service graph for this context. */
   services: ApplicationServices;
@@ -322,40 +311,6 @@ export function createSqliteContext(
     stores.operationalIncidents ?? createSqliteOperationalIncidentStore(hafDb);
   const adminFeedbackStore = stores.adminFeedback ?? createSqliteAdminFeedbackStore(hafDb);
   const oneTimeTokenStore = stores.oneTimeTokens ?? createSqliteOneTimeTokenStore(hafDb);
-  const serverLevelStore = stores.serverLevels ?? createSqliteServerLevelStore(hafDb);
-  const serverLevelCredentialService = env.WEBHOOK_CREDENTIAL_KEY_V1
-    ? new ServerLevelCredentialService(
-        createSqliteServerLevelCredentialStore(hafDb),
-        createWebhookCredentialKeyRing({
-          keyV1: env.WEBHOOK_CREDENTIAL_KEY_V1,
-          keyV2: env.WEBHOOK_CREDENTIAL_KEY_V2,
-        }),
-      )
-    : undefined;
-  const serverLevelIngressHandler =
-    features.serverLevels !== false && serverLevelCredentialService
-      ? async (request: Request): Promise<Response | null> => {
-          const match =
-            /^\/webhooks\/server-levels\/cftools\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(
-              new URL(request.url).pathname,
-            );
-          if (!match) return null;
-          return handleServerLevelIngress(request, match[1] ?? "", {
-            store: serverLevelStore,
-            credentials: serverLevelCredentialService,
-            queue: env.SERVER_LEVELS_QUEUE,
-            admissionGuard: env.WEBHOOK_INGRESS_GUARD_DO,
-            emitTelemetry: logServerLevelTelemetry,
-            onWebhookVerified: (server) =>
-              postMemberAuditEvent(
-                "server-level.webhook-verified",
-                { guildId: server.guildId, context: { Server: server.displayName } },
-                guildAuditLogStore,
-                env.DISCORD_BOT_TOKEN,
-              ),
-          });
-        }
-      : undefined;
   const knownGuildStore = stores.knownGuilds ?? createSqliteKnownGuildStore(hafDb);
   const blocklistStore = stores.blocklist ?? createSqliteBlocklistStore(hafDb, env.BOT_USER_ID);
   const appConfigStore = stores.appConfig ?? createSqliteAppConfigStore(hafDb);
@@ -371,7 +326,6 @@ export function createSqliteContext(
   const marketplaceStore = stores.marketplace ?? createSqliteMarketplaceStore(hafDb);
   const eventStore = stores.events ?? createSqliteEventStore(hafDb);
   const lfgStore = stores.lfg ?? createSqliteLfgStore(hafDb);
-  const clanStore = stores.clans ?? createSqliteClanStore(hafDb);
   const platformLinkStore = stores.platformLink ?? createSqlitePlatformLinkStore(hafDb);
   const gatewayClient = createGatewayBotController({
     enabled: isEnabled(env.GATEWAY_ENABLED),
@@ -606,7 +560,6 @@ export function createSqliteContext(
       marketplace: marketplaceStore,
       events: eventStore,
       lfg: lfgStore,
-      clans: clanStore,
       platformLink: platformLinkStore,
       webhookProxy: {
         readWebhookProxyConfig: webhookProxyStore.readWebhookProxyConfig,
@@ -648,7 +601,6 @@ export function createSqliteContext(
       operationalIncidents: operationalIncidentStore,
       adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,
-      serverLevels: serverLevelStore,
     },
     steamWebApiKey,
     xboxOAuthClientId,
@@ -664,9 +616,6 @@ export function createSqliteContext(
     publicManagedMedia,
     evidenceMediaCapability,
     webhookCredentialService,
-    serverLevelIngressHandler,
-    serverLevelCredentialService,
-    serverLevelProcessingAvailable: Boolean(env.SERVER_LEVELS_QUEUE),
     webhookIngressGuard: env.WEBHOOK_INGRESS_GUARD_DO,
     features,
     discordSupportInvite: normalizeOptionalString(env.DISCORD_SUPPORT_INVITE),

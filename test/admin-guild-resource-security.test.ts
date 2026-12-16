@@ -84,7 +84,7 @@ for (const feature of ["lfg", "marketplace"] as const) {
         discordBotToken: "token",
         guildResources: validator,
         services: {
-          lfgService: new LfgService(fixture.stores.lfg, discord, undefined, undefined, validator),
+          lfgService: new LfgService(fixture.stores.lfg, discord, undefined, validator),
           marketplaceService: new MarketplaceService(
             fixture.stores.marketplace,
             discord,

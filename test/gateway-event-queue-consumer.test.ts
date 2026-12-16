@@ -19,7 +19,6 @@ import { createSqliteMemberVerificationStore } from "./support/sqlite/runtime/sq
 import { createSqliteMentionProtectionStore } from "./support/sqlite/runtime/sqlite-mention-protection-store";
 import { createSqliteManagedMessageStore } from "./support/sqlite/runtime/sqlite-managed-message-store";
 import { createSqlitePlatformLinkStore } from "./support/sqlite/runtime/sqlite-platform-link-store";
-import { createSqliteServerLevelStore } from "./support/sqlite/runtime/sqlite-server-level-store";
 import { createSqliteTimedRoleStore } from "./support/sqlite/runtime/sqlite-timed-role-store";
 import { createSqliteTicketStore } from "./support/sqlite/runtime/sqlite-ticket-store";
 import { createSqliteWhiteLabelBotStore } from "./support/sqlite/runtime/sqlite-white-label-bot-store";
@@ -1363,95 +1362,6 @@ test("processGatewayEventQueueMessages requires a configured link to be relinked
       false,
     );
     assert.deepEqual(assignedRoles, []);
-  } finally {
-    restore();
-  }
-});
-
-test("member departure checkpoints Server XP at the Gateway boundary", async () => {
-  const database = new SqliteD1Database();
-  const d1 = database as unknown as D1Database;
-  const platformLinks = createSqlitePlatformLinkStore(d1);
-  const serverLevels = createSqliteServerLevelStore(d1);
-  const plans = createSqliteGuildPlanProjectionStore(d1);
-  await plans.upsertGuildPlanProjection({ guildId: "guild-1", plan: "premium", updatedAtMs: 1 });
-  await serverLevels.upsertConfig({
-    guildId: "guild-1",
-    enabled: true,
-    announcementChannelId: null,
-    removedAtMs: null,
-    updatedAtMs: 1,
-  });
-  await serverLevels.createConfiguredGameServer({
-    id: "server-1",
-    guildId: "guild-1",
-    displayName: "DayZ",
-    providerServerId: "cftools-1",
-    maxSlots: 4,
-    endpointId: "endpoint-1",
-    webhookCredentialId: "credential-1",
-    webhookVerifiedAtMs: 1,
-    subscribedEvents: ["user.join", "user.leave", "server.restart", "server.shutdown"],
-    capacityProposal: null,
-    lastRosterReconciledAtMs: null,
-    lastCapacityCheckedAtMs: null,
-    createdAtMs: 1,
-    updatedAtMs: 1,
-  });
-  await platformLinks.upsertPlatformLink(
-    createPlatformLink({ platformId: "76561198000000001", active: true }),
-  );
-  await serverLevels.upsertProcessingCursor({
-    configuredGameServerId: "server-1",
-    latestSeenAtMs: 1_000,
-    watermarkAtMs: 1_000,
-    lastDeliveryId: "join",
-    population: 1,
-    queueSize: 0,
-    lifecycleGeneration: 0,
-    updatedAtMs: 1_000,
-  });
-  await serverLevels.upsertCurrentPresence({
-    configuredGameServerId: "server-1",
-    steamId64: "76561198000000001",
-    lifecycleGeneration: 0,
-    joinedAtMs: 1_000,
-    lastConfirmedAtMs: 1_000,
-    updatedAtMs: 1_000,
-  });
-  await serverLevels.upsertEarningSession({
-    sessionId: "session-1",
-    guildId: "guild-1",
-    configuredGameServerId: "server-1",
-    steamId64: "76561198000000001",
-    userId: "user-1",
-    lifecycleGeneration: 0,
-    startedAtMs: 1_000,
-    lastConfirmedAtMs: 1_000,
-    checkpointAtMs: 1_000,
-    closedAtMs: null,
-    closeReason: null,
-    createdAtMs: 1_000,
-    updatedAtMs: 1_000,
-  });
-  const { restore } = interceptDiscordFetch(async () => new Response(null, { status: 204 }));
-
-  try {
-    await processGatewayEventQueueMessages(
-      [
-        gatewayEnvelope({
-          type: "GUILD_MEMBER_REMOVE",
-          receivedAtMs: 61_000,
-          data: { guild_id: "guild-1", user: { id: "user-1" } },
-        }),
-      ],
-      createGatewayConsumerEnv({ HAF_DB: d1 }),
-    );
-
-    assert.equal((await serverLevels.readProfile("guild-1", "user-1"))?.totalXpUnits, 240);
-    assert.deepEqual(await serverLevels.listOpenEarningSessions("server-1"), []);
-    assert.deepEqual(await serverLevels.listCurrentPresence("server-1"), []);
-    assert.deepEqual(await serverLevels.listLeaderboard("guild-1", 10), []);
   } finally {
     restore();
   }

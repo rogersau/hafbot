@@ -62,7 +62,6 @@ const CUSTOMER_NAV_GROUPS = [
     label: "Community Management",
     items: [
       { path: "/admin/lfg", label: "LFG" },
-      { path: "/admin/clans", label: "Clan Management" },
       { path: "/admin/events", label: "Events" },
       { path: "/admin/commerce", label: "Commerce" },
       { path: "/admin/marketplace", label: "Marketplace" },

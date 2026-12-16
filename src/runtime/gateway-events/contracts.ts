@@ -11,7 +11,6 @@ import type {
   KnownGuildStore,
   ProductAnalyticsPreferenceStore,
   LfgStore,
-  ClanStore,
   ManagedMessageStore,
   MemberVerificationStore,
   MentionProtectionStore,
@@ -20,7 +19,6 @@ import type {
   TicketStore,
   TimedRoleStore,
   WhiteLabelBotStore,
-  ServerLevelStore,
 } from "../contracts";
 import type { WebhookCredentialStore } from "../../security/webhook-credentials/store";
 import type { Env } from "../../env";
@@ -28,7 +26,6 @@ import type { GatewayEventOperationRunner } from "../gateway-event-idempotency";
 import type { parseFeatureFlags } from "../features";
 import type { GatewayDiscordCapabilities } from "./discord-capabilities";
 import type { MentionProtectionMessageDependencies } from "../../services/mention-protection/message-handler";
-import type { ClanService } from "../../services/clan-service";
 import type { ProductAnalyticsReporter } from "../../product-analytics";
 import type { MemberVerificationService } from "../../services/member-verification-service";
 
@@ -62,10 +59,6 @@ export interface GatewayEventCapabilities {
   readonly standardDiscord: GatewayDiscordCapabilities;
   readonly mentionProtection: MentionProtectionMessageDependencies;
   readonly stores: GatewayEventStores;
-  readonly clanService: Pick<
-    ClanService,
-    "handleGuildMemberDeparture" | "handleManagedResourceDeleted"
-  >;
   readonly memberVerificationService: Pick<MemberVerificationService, "handleMemberAdd"> | null;
   readonly productAnalytics: ProductAnalyticsReporter;
   resolveBotDisplayName(guildId: string): Promise<string>;
@@ -85,7 +78,6 @@ export interface GatewayEventStores {
   knownGuild: KnownGuildStore;
   productAnalyticsPreferences: ProductAnalyticsPreferenceStore;
   lfg: LfgStore;
-  clan: ClanStore;
   managedMessage: ManagedMessageStore;
   memberVerification: MemberVerificationStore;
   mentionProtection: MentionProtectionStore;
@@ -95,6 +87,5 @@ export interface GatewayEventStores {
   ticket: TicketStore;
   timedRole: TimedRoleStore;
   whiteLabel: WhiteLabelBotStore;
-  serverLevel: ServerLevelStore;
   webhookCredential: WebhookCredentialStore;
 }

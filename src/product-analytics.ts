@@ -6,7 +6,6 @@ export const PRODUCT_FEATURES = [
   "lfg",
   "member_verification",
   "player_link",
-  "server_levels",
 ] as const;
 
 export type ProductFeature = (typeof PRODUCT_FEATURES)[number];
@@ -86,7 +85,6 @@ export type DashboardPage =
   | "lfg"
   | "member_verification"
   | "player_link"
-  | "server_levels"
   | "billing"
   | "other";
 

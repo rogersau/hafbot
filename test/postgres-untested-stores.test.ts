@@ -15,7 +15,6 @@ import { createPostgresMarketplaceStore } from "../src/runtime/postgres/postgres
 import { createPostgresMemberVerificationStore } from "../src/runtime/postgres/postgres-member-verification-store";
 import { createPostgresMessageTemplateStore } from "../src/runtime/postgres/postgres-message-template-store";
 import { createPostgresOneTimeTokenStore } from "../src/runtime/postgres/postgres-one-time-token-store";
-import { createPostgresServerLevelCredentialStore } from "../src/runtime/postgres/postgres-server-level-credential-store";
 import { createPostgresTicketTranscriptCapabilityStore } from "../src/runtime/postgres/postgres-ticket-transcript-capability-store";
 import { createPostgresWhiteLabelBotStore } from "../src/runtime/postgres/postgres-white-label-bot-store";
 import { DEFAULT_MARKETPLACE_NOTICE_EMBED } from "../src/marketplace-config";
@@ -368,40 +367,22 @@ test(
         true,
       );
 
-      // 3. White-label bot & server-level credential stores
+      // 3. White-label bot store
       const bots = createPostgresWhiteLabelBotStore(database);
       await bots.upsertWhiteLabelBot({
         guildId: "guild-1",
         applicationId: "app-1",
         botUserId: "bot-1",
-        displayName: "Clan Bot",
-        brandFooterText: "Powered by Clan",
+        displayName: "Guild Bot",
+        brandFooterText: "Powered by Guild",
         status: "active",
         tokenSecretRef: "ref-1",
         createdAtMs: 1_000,
         updatedAtMs: 1_000,
       });
-      assert.equal((await bots.readWhiteLabelBot("guild-1"))?.displayName, "Clan Bot");
+      assert.equal((await bots.readWhiteLabelBot("guild-1"))?.displayName, "Guild Bot");
       // Active query joins billing_guild_assignments + billing_subscriptions (premium_plus)
       assert.deepEqual(await bots.listActiveWhiteLabelBots(), []);
-
-      const creds = createPostgresServerLevelCredentialStore(database);
-      await creds.upsert({
-        credentialId: "cred-1",
-        guildId: "guild-1",
-        configuredGameServerId: "srv-1",
-        purpose: "webhook_secret",
-        envelope: { version: 1, keyVersion: 1, nonce: "n1", ciphertext: "ct1" },
-        fingerprint: "fp-1",
-        createdAtMs: 1_000,
-        updatedAtMs: 1_000,
-      });
-      assert.equal((await creds.readById("cred-1"))?.fingerprint, "fp-1");
-      assert.equal((await creds.readByOwner("srv-1", "webhook_secret"))?.credentialId, "cred-1");
-      await creds.delete("cred-1", "wrong-server");
-      assert.ok(await creds.readById("cred-1"));
-      await creds.delete("cred-1", "srv-1");
-      assert.equal(await creds.readById("cred-1"), null);
     });
   },
 );

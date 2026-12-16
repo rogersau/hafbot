@@ -68,7 +68,6 @@ test("admin guild overview and guild-scoped feature routes are dashboard routes"
   assert.equal(isAdminDashboardPath("/admin/guild-1/tickets"), true);
   assert.equal(normalizeAdminDashboardPath("/admin/guild-1/tickets"), "/admin/guild-1/tickets");
   assert.equal(isAdminDashboardPath("/admin/guild-1/player-link"), true);
-  assert.equal(isAdminDashboardPath("/admin/guild-1/clans"), true);
   assert.equal(
     normalizeAdminDashboardPath("/admin/guild-1/player-link"),
     "/admin/guild-1/player-link",

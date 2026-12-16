@@ -13,7 +13,6 @@ const UNMODELLED_READ_TABLES = new Set([
   "known_guilds",
   "product_analytics_preferences",
   "reaction_limit_configs",
-  "server_level_configs",
   "white_label_bots",
 ]);
 
@@ -1897,10 +1896,6 @@ function mapLfgPost(post: any) {
     renewals_count: post.renewalsCount ?? 0,
     closed_at_ms: post.closedAtMs ?? null,
     closed_by_user_id: post.closedByUserId ?? null,
-    scope: post.scope ?? "public",
-    clan_id: post.clanId ?? null,
-    clan_tag: post.clanTag ?? null,
-    persistent_voice_channel_id: post.persistentVoiceChannelId ?? null,
   };
 }
 
@@ -2068,10 +2063,6 @@ function rowToSelectedValues(sql: string, row: Record<string, unknown>): unknown
       row.created_at_ms,
       row.closed_at_ms,
       row.closed_by_user_id,
-      row.scope,
-      row.clan_id,
-      row.clan_tag,
-      row.persistent_voice_channel_id,
     ];
   }
 

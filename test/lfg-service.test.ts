@@ -56,7 +56,6 @@ test("LFG disable blocks new posts, preserves existing posts and settings, and c
     extraInfo: "",
   };
   await assert.rejects(service.createPost(input), /LFG is disabled/);
-  await assert.rejects(service.createPost({ ...input, scope: "clan" }), /LFG is disabled/);
   await service.disable("guild-1");
   assert.equal(deleted.length, 1);
   await service.updateConfig(result.config);
@@ -289,7 +288,6 @@ test("LfgService.notifyOwner DMs the owner with controlled mention access for th
     },
     undefined,
     undefined,
-    undefined,
     { report: async (event) => void events.push(event) },
   );
 
@@ -329,7 +327,6 @@ test("LfgService.notifyOwner reports a coded failure after both DM attempts fail
         throw new Error("DM rejected");
       },
     },
-    undefined,
     undefined,
     undefined,
     { report: async (event) => void events.push(event) },
@@ -1120,59 +1117,6 @@ test("LfgService.processDueExpiries updates the counter after deleting expired p
   assert.deepEqual(renamedChannels, [{ channelId: "voice-2", name: "LFG (1)" }]);
 });
 
-test("LfgService uses the authoritative Clan Management attribution setting", async () => {
-  const store = createStore({ posts: [] });
-  let attributionEnabled = false;
-  const service = new LfgService(store, createDiscordStub(), undefined, {
-    async readMembership() {
-      return { clanId: "clan-1", rank: "member" };
-    },
-    async readClan() {
-      return {
-        id: "clan-1",
-        tag: "ALPHA",
-        lifecycleState: "active",
-        textChannelId: "clan-text",
-        voiceChannelId: "clan-voice",
-        clanLfgLeadershipOnly: false,
-      };
-    },
-    async isPublicAttributionEnabled() {
-      return attributionEnabled;
-    },
-  });
-
-  const withoutAttribution = await service.createPost({
-    guildId: "guild-1",
-    channelId: "public-lfg",
-    ownerId: "owner-1",
-    ownerDisplayName: "Owner",
-    serverId: "namalsk",
-    whenPlay: "Tonight",
-    lookingFor: "Two players",
-    extraInfo: "",
-  });
-  assert.equal(withoutAttribution.clanTag, null);
-
-  await service.closePost({
-    guildId: "guild-1",
-    postId: withoutAttribution.id,
-    closedByUserId: "owner-1",
-  });
-  attributionEnabled = true;
-  const withAttribution = await service.createPost({
-    guildId: "guild-1",
-    channelId: "public-lfg",
-    ownerId: "owner-1",
-    ownerDisplayName: "Owner",
-    serverId: "namalsk",
-    whenPlay: "Tomorrow",
-    lookingFor: "Two players",
-    extraInfo: "",
-  });
-  assert.equal(withAttribution.clanTag, "ALPHA");
-});
-
 test("LfgService rejects foreign configuration resources before persistence", async () => {
   const store = createStore({ config: createConfig({ noticeChannelId: "own-text" }) });
   let discordCalls = 0;
@@ -1185,7 +1129,6 @@ test("LfgService rejects foreign configuration resources before persistence", as
         return { id: "message", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1217,7 +1160,6 @@ test("LfgService rejects a foreign publish channel before Discord or persistence
         return { id: "message", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1253,7 +1195,6 @@ test("LfgService leaves an expired post active when its persisted channel is sta
       },
     },
     undefined,
-    undefined,
     createStaticGuildResourceValidator({
       guilds: {
         "guild-1": { channels: [testChannel("own-text", 0, "guild-1")], roles: [] },
@@ -1281,7 +1222,6 @@ test("LfgService rejects a stale persisted channel before close persistence", as
         return { id: "message-1", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1313,7 +1253,6 @@ test("LfgService rejects a stale persisted channel before edit persistence", asy
         return { id: "message-1", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {
@@ -1353,7 +1292,6 @@ test("LfgService rejects a stale persisted channel before renew persistence", as
         return { id: "message-1", channel_id: "foreign-text", content: "" };
       },
     },
-    undefined,
     undefined,
     createStaticGuildResourceValidator({
       guilds: {

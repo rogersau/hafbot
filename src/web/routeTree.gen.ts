@@ -52,7 +52,6 @@ import { Route as AdminDashboardGuildIdBanCasesRouteImport } from './routes/admi
 import { Route as AdminDashboardGuildIdBlocklistRouteImport } from './routes/admin/_dashboard/$guildId/blocklist'
 import { Route as AdminDashboardGuildIdBotDefenseRouteImport } from './routes/admin/_dashboard/$guildId/bot-defense'
 import { Route as AdminDashboardGuildIdChannelPermissionsRouteImport } from './routes/admin/_dashboard/$guildId/channel-permissions'
-import { Route as AdminDashboardGuildIdClansRouteImport } from './routes/admin/_dashboard/$guildId/clans'
 import { Route as AdminDashboardGuildIdCommerceRouteImport } from './routes/admin/_dashboard/$guildId/commerce'
 import { Route as AdminDashboardGuildIdEventsRouteImport } from './routes/admin/_dashboard/$guildId/events'
 import { Route as AdminDashboardGuildIdEvidenceVaultRouteImport } from './routes/admin/_dashboard/$guildId/evidence-vault'
@@ -66,14 +65,12 @@ import { Route as AdminDashboardGuildIdMentionProtectionRouteImport } from './ro
 import { Route as AdminDashboardGuildIdPlayerLinkRouteImport } from './routes/admin/_dashboard/$guildId/player-link'
 import { Route as AdminDashboardGuildIdPlayercountRouteImport } from './routes/admin/_dashboard/$guildId/playercount'
 import { Route as AdminDashboardGuildIdReactionRolesRouteImport } from './routes/admin/_dashboard/$guildId/reaction-roles'
-import { Route as AdminDashboardGuildIdServerLevelsRouteImport } from './routes/admin/_dashboard/$guildId/server-levels'
 import { Route as AdminDashboardGuildIdTicketsRouteImport } from './routes/admin/_dashboard/$guildId/tickets'
 import { Route as AdminDashboardGuildIdTimedRolesRouteImport } from './routes/admin/_dashboard/$guildId/timed-roles'
 import { Route as AdminDashboardGuildIdTroubleshootingRouteImport } from './routes/admin/_dashboard/$guildId/troubleshooting'
 import { Route as AdminDashboardGuildIdWebhooksRouteImport } from './routes/admin/_dashboard/$guildId/webhooks'
 import { Route as EvidenceVaultImagesRecordIdImageIdRouteImport } from './routes/evidence-vault.images.$recordId.$imageId'
 import { Route as TranscriptsGuildIdChannelIdTokenRouteImport } from './routes/transcripts.$guildId.$channelId.$token'
-import { Route as WebhooksServerLevelsCftoolsSplatRouteImport } from './routes/webhooks.server-levels.cftools.$'
 import { Route as TranscriptsGuildIdChannelIdTokenMediaAttachmentIdSplatRouteImport } from './routes/transcripts.$guildId.$channelId.$token.media.$attachmentId.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -331,12 +328,6 @@ const AdminDashboardGuildIdChannelPermissionsRoute =
     path: '/channel-permissions',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
-const AdminDashboardGuildIdClansRoute =
-  AdminDashboardGuildIdClansRouteImport.update({
-    id: '/clans',
-    path: '/clans',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
 const AdminDashboardGuildIdCommerceRoute =
   AdminDashboardGuildIdCommerceRouteImport.update({
     id: '/commerce',
@@ -415,12 +406,6 @@ const AdminDashboardGuildIdReactionRolesRoute =
     path: '/reaction-roles',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
-const AdminDashboardGuildIdServerLevelsRoute =
-  AdminDashboardGuildIdServerLevelsRouteImport.update({
-    id: '/server-levels',
-    path: '/server-levels',
-    getParentRoute: () => AdminDashboardGuildIdRoute,
-  } as any)
 const AdminDashboardGuildIdTicketsRoute =
   AdminDashboardGuildIdTicketsRouteImport.update({
     id: '/tickets',
@@ -455,12 +440,6 @@ const TranscriptsGuildIdChannelIdTokenRoute =
   TranscriptsGuildIdChannelIdTokenRouteImport.update({
     id: '/transcripts/$guildId/$channelId/$token',
     path: '/transcripts/$guildId/$channelId/$token',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const WebhooksServerLevelsCftoolsSplatRoute =
-  WebhooksServerLevelsCftoolsSplatRouteImport.update({
-    id: '/webhooks/server-levels/cftools/$',
-    path: '/webhooks/server-levels/cftools/$',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TranscriptsGuildIdChannelIdTokenMediaAttachmentIdSplatRoute =
@@ -518,7 +497,6 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/blocklist': typeof AdminDashboardGuildIdBlocklistRoute
   '/admin/$guildId/bot-defense': typeof AdminDashboardGuildIdBotDefenseRoute
   '/admin/$guildId/channel-permissions': typeof AdminDashboardGuildIdChannelPermissionsRoute
-  '/admin/$guildId/clans': typeof AdminDashboardGuildIdClansRoute
   '/admin/$guildId/commerce': typeof AdminDashboardGuildIdCommerceRoute
   '/admin/$guildId/events': typeof AdminDashboardGuildIdEventsRoute
   '/admin/$guildId/evidence-vault': typeof AdminDashboardGuildIdEvidenceVaultRoute
@@ -532,14 +510,12 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/player-link': typeof AdminDashboardGuildIdPlayerLinkRoute
   '/admin/$guildId/playercount': typeof AdminDashboardGuildIdPlayercountRoute
   '/admin/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
-  '/admin/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
-  '/webhooks/server-levels/cftools/$': typeof WebhooksServerLevelsCftoolsSplatRoute
   '/admin/$guildId/': typeof AdminDashboardGuildIdIndexRoute
   '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$': typeof TranscriptsGuildIdChannelIdTokenMediaAttachmentIdSplatRoute
 }
@@ -589,7 +565,6 @@ export interface FileRoutesByTo {
   '/admin/$guildId/blocklist': typeof AdminDashboardGuildIdBlocklistRoute
   '/admin/$guildId/bot-defense': typeof AdminDashboardGuildIdBotDefenseRoute
   '/admin/$guildId/channel-permissions': typeof AdminDashboardGuildIdChannelPermissionsRoute
-  '/admin/$guildId/clans': typeof AdminDashboardGuildIdClansRoute
   '/admin/$guildId/commerce': typeof AdminDashboardGuildIdCommerceRoute
   '/admin/$guildId/events': typeof AdminDashboardGuildIdEventsRoute
   '/admin/$guildId/evidence-vault': typeof AdminDashboardGuildIdEvidenceVaultRoute
@@ -603,14 +578,12 @@ export interface FileRoutesByTo {
   '/admin/$guildId/player-link': typeof AdminDashboardGuildIdPlayerLinkRoute
   '/admin/$guildId/playercount': typeof AdminDashboardGuildIdPlayercountRoute
   '/admin/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
-  '/admin/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
-  '/webhooks/server-levels/cftools/$': typeof WebhooksServerLevelsCftoolsSplatRoute
   '/admin/$guildId': typeof AdminDashboardGuildIdIndexRoute
   '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$': typeof TranscriptsGuildIdChannelIdTokenMediaAttachmentIdSplatRoute
 }
@@ -664,7 +637,6 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/blocklist': typeof AdminDashboardGuildIdBlocklistRoute
   '/admin/_dashboard/$guildId/bot-defense': typeof AdminDashboardGuildIdBotDefenseRoute
   '/admin/_dashboard/$guildId/channel-permissions': typeof AdminDashboardGuildIdChannelPermissionsRoute
-  '/admin/_dashboard/$guildId/clans': typeof AdminDashboardGuildIdClansRoute
   '/admin/_dashboard/$guildId/commerce': typeof AdminDashboardGuildIdCommerceRoute
   '/admin/_dashboard/$guildId/events': typeof AdminDashboardGuildIdEventsRoute
   '/admin/_dashboard/$guildId/evidence-vault': typeof AdminDashboardGuildIdEvidenceVaultRoute
@@ -678,14 +650,12 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/player-link': typeof AdminDashboardGuildIdPlayerLinkRoute
   '/admin/_dashboard/$guildId/playercount': typeof AdminDashboardGuildIdPlayercountRoute
   '/admin/_dashboard/$guildId/reaction-roles': typeof AdminDashboardGuildIdReactionRolesRoute
-  '/admin/_dashboard/$guildId/server-levels': typeof AdminDashboardGuildIdServerLevelsRoute
   '/admin/_dashboard/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/_dashboard/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/_dashboard/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
   '/admin/_dashboard/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
-  '/webhooks/server-levels/cftools/$': typeof WebhooksServerLevelsCftoolsSplatRoute
   '/admin/_dashboard/$guildId/': typeof AdminDashboardGuildIdIndexRoute
   '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$': typeof TranscriptsGuildIdChannelIdTokenMediaAttachmentIdSplatRoute
 }
@@ -739,7 +709,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/blocklist'
     | '/admin/$guildId/bot-defense'
     | '/admin/$guildId/channel-permissions'
-    | '/admin/$guildId/clans'
     | '/admin/$guildId/commerce'
     | '/admin/$guildId/events'
     | '/admin/$guildId/evidence-vault'
@@ -753,14 +722,12 @@ export interface FileRouteTypes {
     | '/admin/$guildId/player-link'
     | '/admin/$guildId/playercount'
     | '/admin/$guildId/reaction-roles'
-    | '/admin/$guildId/server-levels'
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
     | '/admin/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
-    | '/webhooks/server-levels/cftools/$'
     | '/admin/$guildId/'
     | '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$'
   fileRoutesByTo: FileRoutesByTo
@@ -810,7 +777,6 @@ export interface FileRouteTypes {
     | '/admin/$guildId/blocklist'
     | '/admin/$guildId/bot-defense'
     | '/admin/$guildId/channel-permissions'
-    | '/admin/$guildId/clans'
     | '/admin/$guildId/commerce'
     | '/admin/$guildId/events'
     | '/admin/$guildId/evidence-vault'
@@ -824,14 +790,12 @@ export interface FileRouteTypes {
     | '/admin/$guildId/player-link'
     | '/admin/$guildId/playercount'
     | '/admin/$guildId/reaction-roles'
-    | '/admin/$guildId/server-levels'
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
     | '/admin/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
-    | '/webhooks/server-levels/cftools/$'
     | '/admin/$guildId'
     | '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$'
   id:
@@ -884,7 +848,6 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/blocklist'
     | '/admin/_dashboard/$guildId/bot-defense'
     | '/admin/_dashboard/$guildId/channel-permissions'
-    | '/admin/_dashboard/$guildId/clans'
     | '/admin/_dashboard/$guildId/commerce'
     | '/admin/_dashboard/$guildId/events'
     | '/admin/_dashboard/$guildId/evidence-vault'
@@ -898,14 +861,12 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/player-link'
     | '/admin/_dashboard/$guildId/playercount'
     | '/admin/_dashboard/$guildId/reaction-roles'
-    | '/admin/_dashboard/$guildId/server-levels'
     | '/admin/_dashboard/$guildId/tickets'
     | '/admin/_dashboard/$guildId/timed-roles'
     | '/admin/_dashboard/$guildId/troubleshooting'
     | '/admin/_dashboard/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
-    | '/webhooks/server-levels/cftools/$'
     | '/admin/_dashboard/$guildId/'
     | '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$'
   fileRoutesById: FileRoutesById
@@ -947,7 +908,6 @@ export interface RootRouteChildren {
   ManagedMediaGuildIdFilenameRoute: typeof ManagedMediaGuildIdFilenameRoute
   EvidenceVaultImagesRecordIdImageIdRoute: typeof EvidenceVaultImagesRecordIdImageIdRoute
   TranscriptsGuildIdChannelIdTokenRoute: typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
-  WebhooksServerLevelsCftoolsSplatRoute: typeof WebhooksServerLevelsCftoolsSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1295,13 +1255,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdChannelPermissionsRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
-    '/admin/_dashboard/$guildId/clans': {
-      id: '/admin/_dashboard/$guildId/clans'
-      path: '/clans'
-      fullPath: '/admin/$guildId/clans'
-      preLoaderRoute: typeof AdminDashboardGuildIdClansRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
     '/admin/_dashboard/$guildId/commerce': {
       id: '/admin/_dashboard/$guildId/commerce'
       path: '/commerce'
@@ -1393,13 +1346,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdReactionRolesRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
-    '/admin/_dashboard/$guildId/server-levels': {
-      id: '/admin/_dashboard/$guildId/server-levels'
-      path: '/server-levels'
-      fullPath: '/admin/$guildId/server-levels'
-      preLoaderRoute: typeof AdminDashboardGuildIdServerLevelsRouteImport
-      parentRoute: typeof AdminDashboardGuildIdRoute
-    }
     '/admin/_dashboard/$guildId/tickets': {
       id: '/admin/_dashboard/$guildId/tickets'
       path: '/tickets'
@@ -1442,13 +1388,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TranscriptsGuildIdChannelIdTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/webhooks/server-levels/cftools/$': {
-      id: '/webhooks/server-levels/cftools/$'
-      path: '/webhooks/server-levels/cftools/$'
-      fullPath: '/webhooks/server-levels/cftools/$'
-      preLoaderRoute: typeof WebhooksServerLevelsCftoolsSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$': {
       id: '/transcripts/$guildId/$channelId/$token/media/$attachmentId/$'
       path: '/media/$attachmentId/$'
@@ -1466,7 +1405,6 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdBlocklistRoute: typeof AdminDashboardGuildIdBlocklistRoute
   AdminDashboardGuildIdBotDefenseRoute: typeof AdminDashboardGuildIdBotDefenseRoute
   AdminDashboardGuildIdChannelPermissionsRoute: typeof AdminDashboardGuildIdChannelPermissionsRoute
-  AdminDashboardGuildIdClansRoute: typeof AdminDashboardGuildIdClansRoute
   AdminDashboardGuildIdCommerceRoute: typeof AdminDashboardGuildIdCommerceRoute
   AdminDashboardGuildIdEventsRoute: typeof AdminDashboardGuildIdEventsRoute
   AdminDashboardGuildIdEvidenceVaultRoute: typeof AdminDashboardGuildIdEvidenceVaultRoute
@@ -1480,7 +1418,6 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdPlayerLinkRoute: typeof AdminDashboardGuildIdPlayerLinkRoute
   AdminDashboardGuildIdPlayercountRoute: typeof AdminDashboardGuildIdPlayercountRoute
   AdminDashboardGuildIdReactionRolesRoute: typeof AdminDashboardGuildIdReactionRolesRoute
-  AdminDashboardGuildIdServerLevelsRoute: typeof AdminDashboardGuildIdServerLevelsRoute
   AdminDashboardGuildIdTicketsRoute: typeof AdminDashboardGuildIdTicketsRoute
   AdminDashboardGuildIdTimedRolesRoute: typeof AdminDashboardGuildIdTimedRolesRoute
   AdminDashboardGuildIdTroubleshootingRoute: typeof AdminDashboardGuildIdTroubleshootingRoute
@@ -1496,7 +1433,6 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdBotDefenseRoute: AdminDashboardGuildIdBotDefenseRoute,
   AdminDashboardGuildIdChannelPermissionsRoute:
     AdminDashboardGuildIdChannelPermissionsRoute,
-  AdminDashboardGuildIdClansRoute: AdminDashboardGuildIdClansRoute,
   AdminDashboardGuildIdCommerceRoute: AdminDashboardGuildIdCommerceRoute,
   AdminDashboardGuildIdEventsRoute: AdminDashboardGuildIdEventsRoute,
   AdminDashboardGuildIdEvidenceVaultRoute:
@@ -1516,8 +1452,6 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdPlayercountRoute: AdminDashboardGuildIdPlayercountRoute,
   AdminDashboardGuildIdReactionRolesRoute:
     AdminDashboardGuildIdReactionRolesRoute,
-  AdminDashboardGuildIdServerLevelsRoute:
-    AdminDashboardGuildIdServerLevelsRoute,
   AdminDashboardGuildIdTicketsRoute: AdminDashboardGuildIdTicketsRoute,
   AdminDashboardGuildIdTimedRolesRoute: AdminDashboardGuildIdTimedRolesRoute,
   AdminDashboardGuildIdTroubleshootingRoute:
@@ -1629,7 +1563,6 @@ const rootRouteChildren: RootRouteChildren = {
     EvidenceVaultImagesRecordIdImageIdRoute,
   TranscriptsGuildIdChannelIdTokenRoute:
     TranscriptsGuildIdChannelIdTokenRouteWithChildren,
-  WebhooksServerLevelsCftoolsSplatRoute: WebhooksServerLevelsCftoolsSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

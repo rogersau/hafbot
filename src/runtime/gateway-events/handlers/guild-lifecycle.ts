@@ -10,7 +10,7 @@ import { defineGatewayEventHandler } from "../define-handler";
 
 export const guildLifecycleGatewayHandler = defineGatewayEventHandler(
   ["env", "operations", "discord", "standardDiscord", "productAnalytics"],
-  ["knownGuild", "guildServiceSuspensions", "serverLevel"],
+  ["knownGuild", "guildServiceSuspensions"],
   {
     key: "guild-lifecycle",
     eventTypes: ["GUILD_CREATE", "GUILD_DELETE"],
@@ -44,46 +44,9 @@ export const guildLifecycleGatewayHandler = defineGatewayEventHandler(
           deriveGatewayOperationNonce(envelope.eventKey, `guild-lifecycle:${envelope.type}`),
         ),
       );
-      await operations.run(`server-levels:guild-lifecycle:${envelope.type}`, () =>
-        updateServerLevelGuildLifecycle(
-          envelope.type as "GUILD_CREATE" | "GUILD_DELETE",
-          guild,
-          stores,
-        ),
-      );
     },
   },
 );
-
-async function updateServerLevelGuildLifecycle(
-  eventType: "GUILD_CREATE" | "GUILD_DELETE",
-  guild: DiscordGatewayGuildLifecycle | null,
-  stores: Pick<GatewayEventCapabilities["stores"], "serverLevel">,
-): Promise<void> {
-  const guildId = guild?.id?.trim();
-  if (!guildId) return;
-  if (
-    eventType === "GUILD_DELETE" &&
-    (guild as (DiscordGatewayGuildLifecycle & { unavailable?: boolean }) | null)?.unavailable ===
-      true
-  )
-    return;
-  const store = stores.serverLevel;
-  const config = await store.readConfig(guildId);
-  if (!config) return;
-  const now = Date.now();
-  if (eventType === "GUILD_CREATE") {
-    if (config.removedAtMs !== null) {
-      await store.upsertConfig({ ...config, enabled: false, removedAtMs: null, updatedAtMs: now });
-    }
-    return;
-  }
-  for (const server of await store.listConfiguredGameServers(guildId)) {
-    await store.closeAllEarningSessions(server.id, now, "guild_uninstalled");
-    await store.clearCurrentPresence(guildId, server.id);
-  }
-  await store.upsertConfig({ ...config, enabled: false, removedAtMs: now, updatedAtMs: now });
-}
 
 async function logGlobalAdminGuildLifecycle(
   eventType: "GUILD_CREATE" | "GUILD_DELETE",

@@ -65,7 +65,6 @@ export function createPublicRuntimeEndpoints(
     banCaseService,
     productAnalytics: options.productAnalytics,
     waitUntil: options.waitUntil,
-    serverLevelIngressHandler: options.serverLevelIngressHandler,
   });
   const steamLinkRoutes = features.steamLink
     ? createPlatformLinkEndpoints({
@@ -210,7 +209,6 @@ export function createPublicRuntimeResponses(options: PublicRouteOptions) {
     ...endpoints,
     evidenceImage: respond(endpoints.evidenceImage),
     managedMedia: respond(endpoints.managedMedia),
-    serverLevelIngress: respond(endpoints.serverLevelIngress),
     transcript: respond(endpoints.transcript),
     transcriptMedia: respond(endpoints.transcriptMedia),
   };

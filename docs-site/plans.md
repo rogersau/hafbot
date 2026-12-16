@@ -35,24 +35,17 @@ HAF keeps saved configuration and existing records. Paid-only processing stops, 
 
 ## Identity and Community
 
-| Feature                | Free                                             | Premium                               | Premium Plus            |
-| ---------------------- | ------------------------------------------------ | ------------------------------------- | ----------------------- |
-| Player Link            | Up to 100 links across supported platforms       | No plan limit                         | No plan limit           |
-| Member Verification    | Welcome DM or panel with Discord-button verify   | Adds Turnstile and Steam Link methods | Same as Premium         |
-| Clan Management: Clans | Up to 5 active Clans per server                  | Up to 25 active Clans per server      | Same as Premium         |
-| Clan members           | Up to 25 per Clan                                | No plan limit                         | No plan limit           |
-| Clan officers          | Up to 5 per Clan                                 | Up to 5 per Clan                      | Up to 5 per Clan        |
-| LFG                    | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
-| Marketplace            | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
-| Events                 | Not included; saved configuration stays inactive | Included                              | Included                |
-| Tickets                | 1 panel with 1 ticket type and intake questions  | No plan limit on panels or types      | Same as Premium         |
-| Ticket claiming        | Included                                         | Included                              | Included                |
-| Ordinary transcripts   | Included                                         | Included                              | Included                |
-| Advanced ticket tools  | Not included                                     | Included                              | Included                |
-
-Guild admins may set lower local limits for active Clans, members per Clan, and officers per Clan under **Admin Dashboard → Clan Management**. A local limit cannot raise the plan allowance. Leaving a field blank uses the plan maximum.
-
-Lowering a limit does not remove existing Clans or members. It blocks additions until usage is below the configured limit.
+| Feature               | Free                                             | Premium                               | Premium Plus            |
+| --------------------- | ------------------------------------------------ | ------------------------------------- | ----------------------- |
+| Player Link           | Up to 100 links across supported platforms       | No plan limit                         | No plan limit           |
+| Member Verification   | Welcome DM or panel with Discord-button verify   | Adds Turnstile and Steam Link methods | Same as Premium         |
+| LFG                   | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
+| Marketplace           | Included; no plan limit                          | Included; no plan limit               | Included; no plan limit |
+| Events                | Not included; saved configuration stays inactive | Included                              | Included                |
+| Tickets               | 1 panel with 1 ticket type and intake questions  | No plan limit on panels or types      | Same as Premium         |
+| Ticket claiming       | Included                                         | Included                              | Included                |
+| Ordinary transcripts  | Included                                         | Included                              | Included                |
+| Advanced ticket tools | Not included                                     | Included                              | Included                |
 
 Advanced Ticket tools include auto-replies and conditional replies, anonymous Ticket types, AI transcript summaries, creator-role restrictions, and configurable per-member creation limits and exclusions. Free Tickets can still notify a configured support role when a Ticket opens.
 
@@ -85,7 +78,6 @@ Admin Mention Protection is available on every plan. Free can warn, delete, or d
 | Custom Replies and Schedules | 50 replies and 10 schedules              | Same as Free                     | Same as Free                     |
 | Guild Audit Log              | Included                                 | Included                         | Included                         |
 | Player Count                 | Not included                             | Included                         | Included                         |
-| Server Levels (Beta)         | Not included                             | Up to 5 servers                  | Up to 5 servers                  |
 | Webhooks                     | Not included                             | Included                         | Included                         |
 
 **No plan limit** means HAF does not impose a subscription quantity limit. Discord limits, validation rules, abuse safeguards, storage allowances, and external-provider limits still apply.

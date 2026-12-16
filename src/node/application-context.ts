@@ -12,9 +12,6 @@ import { createPostgresPlayerCountStreakReportedStore } from "../runtime/postgre
 
 import { repairStrandedBotFlagQueueMessages } from "../services/bot-defense/queue-repair";
 
-import { createPostgresServerLevelCredentialStore } from "../runtime/postgres/postgres-server-level-credential-store";
-import { ServerLevelCredentialService } from "../server-levels/credentials";
-import { handleServerLevelIngress } from "../server-levels/ingress";
 import { createPostgresDiscordAccountStore } from "../runtime/postgres/postgres-discord-account-store";
 
 import { createPostgresWorkspaceStore } from "../runtime/postgres/postgres-workspace-store";
@@ -57,8 +54,6 @@ import { createWebhookCredentialKeyRing } from "../security/webhook-credentials"
 import { WebhookCredentialService } from "../security/webhook-credentials/store";
 
 import { createComponentIdSigner, type ComponentIdSigner } from "../security/component-id-signer";
-import { postMemberAuditEvent } from "../services/guild-audit-log-service";
-import { logServerLevelTelemetry } from "../server-levels/telemetry";
 
 /**
  * Native processing runtimes selected once by the Node application context.
@@ -173,40 +168,6 @@ export function createNodeApplicationContext(
   const operationalIncidentStore = stores.operationalIncidents;
   const adminFeedbackStore = stores.adminFeedback;
   const oneTimeTokenStore = stores.oneTimeTokens;
-  const serverLevelStore = stores.serverLevels;
-  const serverLevelCredentialService = env.WEBHOOK_CREDENTIAL_KEY_V1
-    ? new ServerLevelCredentialService(
-        createPostgresServerLevelCredentialStore(database),
-        createWebhookCredentialKeyRing({
-          keyV1: env.WEBHOOK_CREDENTIAL_KEY_V1,
-          keyV2: env.WEBHOOK_CREDENTIAL_KEY_V2,
-        }),
-      )
-    : undefined;
-  const serverLevelIngressHandler =
-    features.serverLevels !== false && serverLevelCredentialService
-      ? async (request: Request): Promise<Response | null> => {
-          const match =
-            /^\/webhooks\/server-levels\/cftools\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(
-              new URL(request.url).pathname,
-            );
-          if (!match) return null;
-          return handleServerLevelIngress(request, match[1] ?? "", {
-            store: serverLevelStore,
-            credentials: serverLevelCredentialService,
-            queue: env.SERVER_LEVELS_QUEUE,
-            admissionGuard: webhookIngressGuard,
-            emitTelemetry: logServerLevelTelemetry,
-            onWebhookVerified: (server) =>
-              postMemberAuditEvent(
-                "server-level.webhook-verified",
-                { guildId: server.guildId, context: { Server: server.displayName } },
-                guildAuditLogStore,
-                env.DISCORD_BOT_TOKEN,
-              ),
-          });
-        }
-      : undefined;
   const knownGuildStore = stores.knownGuilds;
   const blocklistStore = stores.blocklist;
   const appConfigStore = stores.appConfig;
@@ -220,7 +181,6 @@ export function createNodeApplicationContext(
   const marketplaceStore = stores.marketplace;
   const eventStore = stores.events;
   const lfgStore = stores.lfg;
-  const clanStore = stores.clans;
   const platformLinkStore = stores.platformLink;
   const publicUrl = normalizeOptionalString(env.BETTER_AUTH_URL);
   const steamWebApiKey = normalizeOptionalString(env.STEAM_WEB_API_KEY);
@@ -314,7 +274,6 @@ export function createNodeApplicationContext(
       marketplace: marketplaceStore,
       events: eventStore,
       lfg: lfgStore,
-      clans: clanStore,
       platformLink: platformLinkStore,
       webhookProxy: {
         readWebhookProxyConfig: webhookProxyStore.readWebhookProxyConfig,
@@ -351,7 +310,6 @@ export function createNodeApplicationContext(
       operationalIncidents: operationalIncidentStore,
       adminFeedback: adminFeedbackStore,
       oneTimeTokens: oneTimeTokenStore,
-      serverLevels: serverLevelStore,
     },
     steamWebApiKey,
     xboxOAuthClientId,
@@ -359,12 +317,6 @@ export function createNodeApplicationContext(
     ticketTranscriptCapabilities,
     evidenceMediaCapability,
     webhookCredentialService,
-    serverLevelIngressHandler,
-    serverLevelCredentialService,
-    serverLevelProcessingAvailable:
-      Boolean(env.SERVER_LEVELS_QUEUE) &&
-      env.HAF_JOBS_ENABLED === "true" &&
-      env.HAF_SCHEDULER_ENABLED === "true",
     webhookIngressGuard: webhookIngressGuard,
     features,
     discordSupportInvite: normalizeOptionalString(env.DISCORD_SUPPORT_INVITE),

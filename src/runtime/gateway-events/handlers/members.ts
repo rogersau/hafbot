@@ -8,7 +8,6 @@ import { resolveMemberDisplayName } from "../../discord-user";
 import { deriveGatewayOperationNonce } from "../../gateway-event-idempotency";
 import type { GatewayEventCapabilities } from "../contracts";
 import { defineGatewayEventHandler, type ScopedGatewayEventCapabilities } from "../define-handler";
-import { ServerLevelProcessor } from "../../../server-levels/processor";
 
 type PlatformLinkGatewayCapabilities = ScopedGatewayEventCapabilities<
   "env" | "botEnv" | "operations" | "discord",
@@ -51,45 +50,6 @@ export const memberGatewayHandlers = [
       );
     },
   }),
-  defineGatewayEventHandler(
-    ["env", "features", "operations"],
-    ["entitlement", "platformLink", "serverLevel"],
-    {
-      key: "server-level-membership",
-      eventTypes: ["GUILD_MEMBER_ADD", "GUILD_MEMBER_REMOVE"],
-      order: 4,
-      isEnabled: ({ features }) => Boolean(features.serverLevels !== false),
-      async handle({ features, operations, stores }, envelope) {
-        const member = envelope.data as DiscordGuildMemberUpdate | null;
-        const guildId = member?.guild_id;
-        const userId = member?.user?.id;
-        if (!guildId || !userId) return;
-        await operations.run("server-levels:membership", async () => {
-          const now = envelope.receivedAtMs ?? Date.now();
-          const current = envelope.type === "GUILD_MEMBER_ADD";
-          if (!current) {
-            const processor = new ServerLevelProcessor({
-              store: stores.serverLevel,
-              platformLinks: stores.platformLink,
-              readEntitlementTier: async (targetGuildId) =>
-                (await stores.entitlement.readGuildEntitlement(targetGuildId)).tier,
-              isCurrentGuildMember: async () => false,
-              isKillSwitchEnabled: () => features.serverLevels === false,
-            });
-            await processor.stopEarningForMember({
-              guildId,
-              userId,
-              stoppedAtMs: now,
-              sourceId: `gateway-member-departure:${envelope.eventKey}`,
-            });
-          }
-          if (await stores.serverLevel.readProfile(guildId, userId)) {
-            await stores.serverLevel.setCurrentMembership(guildId, userId, current, now);
-          }
-        });
-      },
-    },
-  ),
   defineGatewayEventHandler(
     ["env", "botEnv", "features", "operations", "discord"],
     ["blocklist", "timedRole"],

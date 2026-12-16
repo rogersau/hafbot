@@ -115,7 +115,7 @@ test("no-source-read-in-tests blocks reading src files outside architecture test
       },
       {
         filename: TEST_FILENAME,
-        code: 'readFile(`src/server-levels/${name}.ts`, "utf8");',
+        code: 'readFile(`src/services/${name}.ts`, "utf8");',
         errors: [{ messageId: "sourceRead" }],
       },
       {

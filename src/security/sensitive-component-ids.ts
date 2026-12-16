@@ -29,17 +29,6 @@ export function sensitiveComponentPurpose(customId: string): ComponentIdPurpose 
   if (customId.startsWith("image-rules:restore:")) return "image-rules-restore";
   if (customId.startsWith("evidence-vault:see:")) return "evidence-vault-view";
   if (customId.startsWith("evidence-vault:details:")) return "evidence-vault-details";
-  if (customId.startsWith("clan:review:")) {
-    const decision = customId.split(":")[4];
-    return decision === "approve"
-      ? "clan-review-approve"
-      : decision === "request-changes"
-        ? "clan-review-request-changes"
-        : decision === "reject"
-          ? "clan-review-reject"
-          : null;
-  }
-  if (customId.startsWith("clan:review-reason:")) return "clan-review-reason";
   if (customId.startsWith("ticket:claim:")) return "ticket-claim";
   if (customId.startsWith("ticket:close:")) return "ticket-close";
   if (customId.startsWith("ticket:close-request:")) return "ticket-close-request";

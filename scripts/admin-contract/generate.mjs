@@ -287,9 +287,7 @@ const runtimeRoutes = createAdminRoutes({
   features: ALL_FEATURES_ENABLED,
   stores: {
     adminFeedback: configuredDependency,
-    clans: configuredDependency,
     reactionRoles: configuredDependency,
-    serverLevels: configuredDependency,
   },
   services: {
     managedMessageService: configuredDependency,

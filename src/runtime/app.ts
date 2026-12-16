@@ -82,7 +82,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     banCaseService,
     managedMessageService,
     operationalIncidentService,
-    clanService,
   } = services;
   const gatewayService = services.gatewayService;
   const readCustomerAdminSession =
@@ -376,8 +375,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     aiTranscriptSummarizerEnv: options.aiTranscriptSummarizerEnv,
     webhookCredentialService: options.webhookCredentialService,
     webhookIngressGuard: options.webhookIngressGuard,
-    serverLevelCredentialService: options.serverLevelCredentialService,
-    serverLevelProcessingAvailable: options.serverLevelProcessingAvailable,
     communityTools: options.communityTools,
     componentIdSigner: options.componentIdSigner,
     configurationRevisionSigningSecret: options.configurationRevisionSigningSecret,
@@ -474,8 +471,8 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     },
     /**
      * Runs every scheduled maintenance sweep (billing/commerce outboxes,
-     * timed roles, LFG, events, managed messages, retention purges, clan
-     * lifecycle, and finally the player-count refresh when enabled). Each
+     * timed roles, LFG, events, managed messages, retention purges, and
+     * finally the player-count refresh when enabled). Each
      * task is isolated via runTask so one failure never blocks the rest.
      */
     async runScheduledMaintenance() {
@@ -511,9 +508,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
       }
       if (options.processBillingGrace) {
         await runTask("Billing Grace processing", options.processBillingGrace);
-      }
-      if (options.sweepServerLevels) {
-        await runTask("Server Levels processing", options.sweepServerLevels);
       }
       await runTask("Timed Role expiry", () => timedRoleService.expireDueTimedRoles());
       if (features.botDefense && options.repairBotDefenseQueueDeliveries) {
@@ -556,15 +550,6 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
         await runTask("Admin feedback retention", () =>
           options.stores.adminFeedback!.purgeExpired(Date.now() - 180 * 24 * 60 * 60 * 1000, 100),
         );
-      }
-      if (clanService) {
-        await runTask("Clan lifecycle processing", () =>
-          clanService.processScheduledLifecycle({
-            limit: 100,
-            isGuildSuspended: (guildId) => guildServicePolicy.isGuildSuspended(guildId),
-          }),
-        );
-        await runTask("Clan history retention purge", () => clanService.purgeExpiredHistory(100));
       }
       if (options.stores.configurationRevisions?.purgeExpired) {
         await runTask("Configuration revision retention purge", () =>

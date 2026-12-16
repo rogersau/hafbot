@@ -12,7 +12,6 @@ import { memberGatewayHandlers } from "./handlers/members";
 import { moderationGatewayHandlers } from "./handlers/moderation";
 import { reactionLimitGatewayHandler } from "./handlers/reaction-limits";
 import { ticketGatewayHandler } from "./handlers/tickets";
-import { clanGatewayHandler } from "./handlers/clans";
 import { reactionRoleGatewayHandler } from "./handlers/reaction-roles";
 import { communityToolsGatewayHandler } from "./handlers/community-tools";
 
@@ -27,7 +26,6 @@ export const gatewayEventHandlers: readonly GatewayEventHandler<
   ...memberGatewayHandlers,
   ...auditGatewayHandlers,
   guildLifecycleGatewayHandler,
-  clanGatewayHandler,
   lfgGatewayHandler,
   reactionRoleGatewayHandler,
 ];

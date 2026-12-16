@@ -32,7 +32,6 @@ import { createGuildAuditLogAdminRoutes } from "./guild-audit-log";
 import { createBanCasesAdminRoutes } from "./ban-cases";
 import { createManagedMessageAdminRoutes } from "./managed-messages";
 import { createMessageTemplateAdminRoutes } from "./message-templates";
-import { createClanAdminRoutes } from "./clans";
 import { createFeatureResourceSetupAdminRoutes } from "./feature-resource-setup";
 import { createOperationalIncidentAdminRoutes } from "./operations-incidents";
 import { createConfigurationRevisionAdminRoutes } from "./configuration-revisions";
@@ -44,8 +43,6 @@ import type { reportOperationalEvent } from "../../observability/operational-rep
 import type { AdminFeedbackRecord } from "../contracts/admin-feedback-store";
 import type { TicketTranscriptCapabilityAccess } from "../contracts";
 import type { ProductAnalyticsReporter } from "../../product-analytics";
-import type { ServerLevelCredentialService } from "../../server-levels/credentials";
-import { createServerLevelsAdminRoutes } from "./server-levels";
 import { createReactionRolesAdminRoutes } from "./reaction-roles";
 import { createCommunityToolsAdminRoutes } from "./community-tools";
 import type { ComponentIdSigner } from "../../security/component-id-signer";
@@ -107,8 +104,6 @@ export interface AdminRoutesOptions {
   publicBaseUrl?: string;
   ticketTranscriptCapabilities?: TicketTranscriptCapabilityAccess;
   productAnalytics?: ProductAnalyticsReporter;
-  serverLevelCredentialService?: ServerLevelCredentialService;
-  serverLevelProcessingAvailable?: boolean;
   componentIdSigner?: ComponentIdSigner;
 }
 
@@ -122,8 +117,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
     managedMessageService,
     managedMediaService,
     messageTemplateService,
-    clanService,
-    clanFeatureSetupService,
     operationalIncidentService,
   } = options.services;
   const userProfileRoutes = options.readCustomerAdminSession
@@ -160,17 +153,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       readCustomerAdminSession: options.readCustomerAdminSession,
     }),
     ...createGuildOverviewAdminRoutes(options),
-    ...createServerLevelsAdminRoutes({
-      stores: options.stores,
-      credentials: options.serverLevelCredentialService,
-      processingAvailable: options.serverLevelProcessingAvailable ?? false,
-      processor: options.services.serverLevelProcessor,
-      publicBaseUrl: options.publicBaseUrl,
-      discordBotToken: options.discordBotToken,
-      discordBotUserId: options.discordBotUserId,
-      guildResources: routeOptions.guildResources!,
-      readCustomerAdminSession: options.readCustomerAdminSession,
-    }),
     ...(operationalIncidentService
       ? createOperationalIncidentAdminRoutes({
           stores: options.stores,
@@ -197,12 +179,6 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
       discordBotToken: options.discordBotToken,
       webhookIngressGuard: options.webhookIngressGuard,
       invalidateBanCaseSources: options.invalidateBanCaseSources,
-    }),
-    ...createClanAdminRoutes({
-      stores: options.stores,
-      service: clanService,
-      setupService: clanFeatureSetupService,
-      readCustomerAdminSession: options.readCustomerAdminSession,
     }),
     ...(managedMessageService
       ? createManagedMessageAdminRoutes({

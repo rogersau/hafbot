@@ -499,22 +499,6 @@ export function buildPlayerCountPermissionChecks(
   return checks;
 }
 
-export function buildServerLevelsPermissionChecks(
-  context: GuildPermissionContext,
-  announcementChannelId: string | null,
-): AdminPermissionCheck[] {
-  if (!announcementChannelId) return [];
-  return [
-    buildConfiguredChannelCheck(
-      context,
-      new Map(context.channels.map((channel) => [channel.id, channel] as const)),
-      announcementChannelId,
-      "Server Level announcement channel access",
-      "server-levels-announcement-channel",
-    ),
-  ];
-}
-
 export function buildSteamLinkPermissionChecks(
   context: GuildPermissionContext,
   config: PlatformLinkConfig | null,

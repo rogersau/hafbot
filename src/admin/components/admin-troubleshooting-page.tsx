@@ -599,7 +599,6 @@ const TROUBLESHOOTING_PATHS: Record<AdminPermissionFeature, string> = {
   marketplace: "/admin/marketplace",
   lfg: "/admin/lfg",
   "player-count": "/admin/playercount",
-  "server-levels": "/admin/server-levels",
   "evidence-vault": "/admin/evidence-vault",
   "managed-messages": "/admin/managed-messages",
   "member-verification": "/admin/member-verification",

@@ -43,8 +43,6 @@ import type {
   EventTemplate,
 } from "../../types";
 import type { PlayerCountServer } from "../../types/player-count";
-import type { Clan, ClanManagementConfig, ClanRequest } from "../../clans";
-import type { FeatureSetupState, SetupResourceChoice } from "../../feature-setup";
 import type { CommerceOfferingDashboard } from "../../commerce/offering-service";
 import type { CommerceSalesPanel, CommerceSellerProfile } from "../../commerce/types";
 import type { CommerceSellerOffboarding } from "../../commerce/financial-operations";
@@ -82,15 +80,6 @@ export interface BlocklistLoaderData {
 export interface LfgLoaderData {
   config: LfgConfig;
   posts: LfgPost[];
-}
-
-export interface ClansLoaderData {
-  guildId: string;
-  config: ClanManagementConfig;
-  requests: ClanRequest[];
-  clans: Clan[];
-  setup: FeatureSetupState | null;
-  recommendedSetupChoices: Record<string, SetupResourceChoice> | null;
 }
 
 export interface ManagedMessagesLoaderData {
@@ -163,37 +152,6 @@ export interface EventsLoaderData {
 export interface PlayerCountLoaderData {
   guildId: string;
   servers: PlayerCountServer[];
-}
-
-export interface ServerLevelsLoaderData {
-  config: {
-    guildId: string;
-    enabled: boolean;
-    announcementChannelId: string | null;
-    removedAtMs: number | null;
-    updatedAtMs: number;
-  } | null;
-  servers: Array<{
-    id: string;
-    displayName: string;
-    providerServerId: string;
-    maxSlots: number;
-    webhookUrl: string;
-    webhookVerifiedAtMs: number | null;
-    subscribedEvents: string[];
-    capacityProposal: { maxSlots: number; observedAtMs: number } | null;
-    dataApiConfigured: boolean;
-    lastRosterReconciledAtMs: number | null;
-    lastCapacityCheckedAtMs: number | null;
-    createdAtMs: number;
-    updatedAtMs: number;
-  }>;
-  beta: true;
-  maxServers: number;
-  requiredEvents: string[];
-  steamLinkConfigured: boolean;
-  credentialEncryptionAvailable: boolean;
-  processingAvailable: boolean;
 }
 
 export interface PlayerLinkLoaderData {
@@ -391,8 +349,6 @@ export async function loadBlocklistRoute(ctx: AdminLoaderContext) {
 
 export const loadLfgRoute = simpleRouteLoader<LfgLoaderData>("/admin/api/lfg");
 
-export const loadClansRoute = simpleRouteLoader<ClansLoaderData>("/admin/api/clans");
-
 export const loadMarketplaceRoute =
   simpleRouteLoader<MarketplaceLoaderData>("/admin/api/marketplace");
 
@@ -415,24 +371,6 @@ export async function loadPlayerCountRoute(ctx: AdminLoaderContext) {
   );
   return wrapLoaded<PlayerCountLoaderData>(data);
 }
-
-const serverLevelsRoute: AdminRouteTableRow<ServerLevelsLoaderData> = {
-  path: "/admin/api/server-levels",
-  entitlementGate: "return-null-on-free",
-  freeTierFallback: () => ({
-    config: null,
-    servers: [],
-    beta: true,
-    maxServers: 5,
-    requiredEvents: ["user.join", "user.leave", "server.restart", "server.shutdown"],
-    steamLinkConfigured: false,
-    credentialEncryptionAvailable: false,
-    processingAvailable: false,
-  }),
-};
-
-export const loadServerLevelsRoute = (ctx: AdminLoaderContext) =>
-  client(ctx).loadRoute(serverLevelsRoute, ctx, loadOptionalEntitlement);
 
 export const loadReactionRolesRoute = (ctx: AdminLoaderContext) =>
   client(ctx).loadRoute<{

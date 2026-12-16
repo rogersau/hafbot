@@ -35,7 +35,6 @@ const AUDIT_LOG_GROUPS: AuditEventGroupId[] = [
   "timed-role",
   "ticket",
   "lfg",
-  "clan-management",
   "marketplace",
   "evidence-vault",
   "platform-link",

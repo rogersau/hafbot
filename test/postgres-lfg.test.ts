@@ -55,10 +55,6 @@ function post(id: string, overrides: Partial<LfgPost> = {}): LfgPost {
     renewalsCount: 0,
     closedAtMs: null,
     closedByUserId: null,
-    scope: "public",
-    clanId: null,
-    clanTag: null,
-    persistentVoiceChannelId: null,
     ...overrides,
   };
 }

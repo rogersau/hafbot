@@ -26,19 +26,7 @@ import type {
   GatewayEventStores,
 } from "./contracts";
 import { createGatewayDiscordCapabilities } from "./discord-capabilities";
-import { ClanService } from "../../services/clan-service";
-import {
-  createClanCategory,
-  createClanRole,
-  createClanTextChannel,
-  createClanVoiceChannel,
-  deleteClanRole,
-  inspectClanResources,
-  setClanArchivedPermissions,
-} from "../../discord/clans";
-import { addGuildMemberRole, removeGuildMemberRole } from "../../discord/members";
-import { deleteChannel } from "../../discord/messages";
-import { postClanAuditEvent, postMemberAuditEvent } from "../../services/guild-audit-log-service";
+import { postMemberAuditEvent } from "../../services/guild-audit-log-service";
 
 import {
   createEnvironmentProductAnalytics,
@@ -89,30 +77,6 @@ export async function createGatewayEventCapabilities(
     createGatewayDiscordCapabilities(discordBotToken, dependencies.guildResources),
   );
   const stores = dependencies.stores;
-  const clanService = new ClanService(
-    stores.clan,
-    {
-      createCategory: ({ guildId, name }) => createClanCategory(guildId, name, discordBotToken),
-      createRole: ({ guildId, name }) => createClanRole(guildId, name, discordBotToken),
-      createTextChannel: (input) => createClanTextChannel(input, discordBotToken),
-      createVoiceChannel: (input) => createClanVoiceChannel(input, discordBotToken),
-      addMemberRole: (guildId, userId, roleId) =>
-        addGuildMemberRole(guildId, userId, roleId, discordBotToken),
-      removeMemberRole: (guildId, userId, roleId) =>
-        removeGuildMemberRole(guildId, userId, roleId, discordBotToken),
-      deleteChannel: (channelId) => deleteChannel(channelId, discordBotToken),
-      deleteRole: (guildId, roleId) => deleteClanRole(guildId, roleId, discordBotToken),
-      setClanArchivedPermissions: (input) => setClanArchivedPermissions(input, discordBotToken),
-      inspectClanResources: (input) => inspectClanResources(input, discordBotToken),
-    },
-    {
-      getTier: async (guildId) => (await stores.entitlement.readGuildEntitlement(guildId)).tier,
-    },
-    envelope.botUserId ?? env.BOT_USER_ID ?? "",
-    Date.now,
-    () => crypto.randomUUID(),
-    (event) => postClanAuditEvent(event, stores.audit, discordBotToken),
-  );
   const preferenceAwareProductAnalytics = withGuildAnalyticsPreference(
     createEnvironmentProductAnalytics(env),
     (guildId) => stores.productAnalyticsPreferences.readEnabled(guildId),
@@ -142,7 +106,6 @@ export async function createGatewayEventCapabilities(
           ),
     mentionProtection: createMentionProtectionMessageDependencies(botEnv, stores, discord),
     stores,
-    clanService,
     memberVerificationService,
     productAnalytics: dependencies.waitUntil
       ? withProductAnalyticsWaitUntil(preferenceAwareProductAnalytics, dependencies.waitUntil)

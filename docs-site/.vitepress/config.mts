@@ -118,7 +118,6 @@ export default defineConfig({
         items: [
           { text: "Player Link", link: "/features/player-link" },
           { text: "Member Verification", link: "/features/member-verification" },
-          { text: "Clan Management", link: "/features/clan-management" },
           { text: "Events", link: "/features/events" },
           { text: "Custom Replies and Schedules", link: "/features/automation" },
           { text: "LFG", link: "/features/lfg" },
@@ -149,7 +148,6 @@ export default defineConfig({
           { text: "Timed Roles", link: "/features/timed-roles" },
           { text: "Managed Messages", link: "/features/managed-messages" },
           { text: "Player Count", link: "/features/player-count" },
-          { text: "Server Levels (Beta)", link: "/features/server-levels" },
           { text: "Webhooks", link: "/features/webhook-proxy" },
         ],
       },

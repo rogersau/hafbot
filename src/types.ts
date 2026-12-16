@@ -217,9 +217,6 @@ export interface GuildEntitlementLimits {
   ticketsMaxTypesPerPanel: GuildEntitlementNullableLimit;
   platformLinkMaxLinks: GuildEntitlementNullableLimit;
   managedMessagesMax: GuildEntitlementNullableLimit;
-  clansMax?: GuildEntitlementNullableLimit;
-  clanMembersMax?: GuildEntitlementNullableLimit;
-  clanOfficersMax?: GuildEntitlementNullableLimit;
   messageTemplatesMax?: GuildEntitlementNullableLimit;
   evidenceVaultMaxRecords: GuildEntitlementNullableLimit;
   r2MaxBytes: number;
@@ -671,9 +668,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: 1,
     platformLinkMaxLinks: 100,
     managedMessagesMax: 3,
-    clansMax: 5,
-    clanMembersMax: 25,
-    clanOfficersMax: 5,
     messageTemplatesMax: 3,
     evidenceVaultMaxRecords: 30,
     r2MaxBytes: 100 * 1024 * 1024,
@@ -686,9 +680,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    clansMax: 25,
-    clanMembersMax: null,
-    clanOfficersMax: 5,
     messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1024 * 1024 * 1024,
@@ -701,9 +692,6 @@ const GUILD_ENTITLEMENT_LIMITS: Record<GuildPlan, GuildEntitlementLimits> = {
     ticketsMaxTypesPerPanel: null,
     platformLinkMaxLinks: null,
     managedMessagesMax: null,
-    clansMax: 25,
-    clanMembersMax: null,
-    clanOfficersMax: 5,
     messageTemplatesMax: null,
     evidenceVaultMaxRecords: null,
     r2MaxBytes: 1024 * 1024 * 1024,
@@ -987,10 +975,6 @@ export interface LfgPost {
   renewalsCount: number;
   closedAtMs: number | null;
   closedByUserId: string | null;
-  scope?: "public" | "clan";
-  clanId?: string | null;
-  clanTag?: string | null;
-  persistentVoiceChannelId?: string | null;
 }
 
 export type LfgApplicationStatus = "pending" | "accepted" | "rejected";
@@ -1362,14 +1346,12 @@ export type AuditEventGroupId =
   | "evidence-vault"
   | "platform-link"
   | "player-count"
-  | "server-level"
   | "image-rule"
   | "ban-case"
   | "member-verification"
   | "bot-defense"
   | "mention-protection"
   | "managed-message"
-  | "clan-management"
   | "guild-audit-log";
 
 export type AuditEventId =
@@ -1427,16 +1409,6 @@ export type AuditEventId =
   | "platform-link.panel-publish-failed"
   | "player-count.fetch-failed"
   | "player-count.server-delete"
-  | "server-level.config-change"
-  | "server-level.enable"
-  | "server-level.disable"
-  | "server-level.server-add"
-  | "server-level.server-remove"
-  | "server-level.capacity-accept"
-  | "server-level.credential-rotate"
-  | "server-level.webhook-verified"
-  | "server-level.support-adjustment"
-  | "server-level.personal-erasure"
   | "image-rule.on-topic"
   | "image-rule.off-topic-delete"
   | "image-rule.classification-failed"
@@ -1475,20 +1447,6 @@ export type AuditEventId =
   | "managed-message.publish"
   | "managed-message.publish-failed"
   | "managed-message.draft-delete"
-  | "clan-management.request"
-  | "clan-management.provisioning"
-  | "clan-management.profile"
-  | "clan-management.application"
-  | "clan-management.invitation"
-  | "clan-management.membership"
-  | "clan-management.leadership"
-  | "clan-management.override"
-  | "clan-management.degradation"
-  | "clan-management.repair"
-  | "clan-management.board"
-  | "clan-management.lifecycle"
-  | "clan-management.dormancy"
-  | "clan-management.deletion"
   | "message-template.create"
   | "message-template.update"
   | "message-template.delete"
@@ -1523,14 +1481,12 @@ export const AUDIT_EVENT_GROUP_LABELS: Record<AuditEventGroupId, string> = {
   "evidence-vault": "Evidence Vault Events",
   "platform-link": "Play Link Events",
   "player-count": "Player Count Events",
-  "server-level": "Server Levels Events",
   "image-rule": "Image Rule Events",
   "ban-case": "Ban Case Events",
   "member-verification": "Member Verification Events",
   "bot-defense": "Bot Defense Events",
   "mention-protection": "Mention Protection Events",
   "managed-message": "Managed Message Events",
-  "clan-management": "Clan Management Events",
   "guild-audit-log": "Guild Audit Log Events",
 };
 
@@ -1589,16 +1545,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "platform-link.panel-publish-failed": "Play Link Panel Publish Failed",
   "player-count.fetch-failed": "Player Count Fetch Failed",
   "player-count.server-delete": "Player Count Server Deleted",
-  "server-level.config-change": "Server Levels Configuration Changed",
-  "server-level.enable": "Server Levels Enabled",
-  "server-level.disable": "Server Levels Disabled",
-  "server-level.server-add": "Configured Game Server Added",
-  "server-level.server-remove": "Configured Game Server Removed",
-  "server-level.capacity-accept": "Server Levels Capacity Accepted",
-  "server-level.credential-rotate": "Server Levels Credential Rotated",
-  "server-level.webhook-verified": "Server Levels Webhook Verified",
-  "server-level.support-adjustment": "Server XP Support Adjustment",
-  "server-level.personal-erasure": "Server Levels Personal Data Erased",
   "image-rule.on-topic": "On-Topic Image Classified",
   "image-rule.off-topic-delete": "Off-Topic Image Deleted",
   "image-rule.classification-failed": "Image Classification Failed",
@@ -1637,20 +1583,6 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventId, string> = {
   "managed-message.publish": "Managed Message Published",
   "managed-message.publish-failed": "Managed Message Publication Failed",
   "managed-message.draft-delete": "Managed Message Draft Deleted",
-  "clan-management.request": "Clan Request Change",
-  "clan-management.provisioning": "Clan Provisioning Change",
-  "clan-management.profile": "Clan Profile Change",
-  "clan-management.application": "Clan Application Change",
-  "clan-management.invitation": "Clan Invitation Change",
-  "clan-management.membership": "Clan Membership Change",
-  "clan-management.leadership": "Clan Leadership Change",
-  "clan-management.override": "Clan Admin Override",
-  "clan-management.degradation": "Clan Degraded",
-  "clan-management.repair": "Clan Repaired",
-  "clan-management.board": "Clan Board Projection Change",
-  "clan-management.lifecycle": "Clan Lifecycle Change",
-  "clan-management.dormancy": "Clan Plan Dormancy Change",
-  "clan-management.deletion": "Clan Deletion Change",
   "message-template.create": "Message Template Created",
   "message-template.update": "Message Template Updated",
   "message-template.delete": "Message Template Deleted",
@@ -1720,18 +1652,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "platform-link.panel-publish-failed",
   ],
   "player-count": ["player-count.fetch-failed", "player-count.server-delete"],
-  "server-level": [
-    "server-level.config-change",
-    "server-level.enable",
-    "server-level.disable",
-    "server-level.server-add",
-    "server-level.server-remove",
-    "server-level.capacity-accept",
-    "server-level.credential-rotate",
-    "server-level.webhook-verified",
-    "server-level.support-adjustment",
-    "server-level.personal-erasure",
-  ],
   "image-rule": [
     "image-rule.on-topic",
     "image-rule.off-topic-delete",
@@ -1779,22 +1699,6 @@ export const AUDIT_EVENT_GROUP_MEMBERS: Record<AuditEventGroupId, readonly Audit
     "message-template.create",
     "message-template.update",
     "message-template.delete",
-  ],
-  "clan-management": [
-    "clan-management.request",
-    "clan-management.provisioning",
-    "clan-management.profile",
-    "clan-management.application",
-    "clan-management.invitation",
-    "clan-management.membership",
-    "clan-management.leadership",
-    "clan-management.override",
-    "clan-management.degradation",
-    "clan-management.repair",
-    "clan-management.board",
-    "clan-management.lifecycle",
-    "clan-management.dormancy",
-    "clan-management.deletion",
   ],
   "guild-audit-log": [
     "guild-audit-log.exclusion-policy-change",

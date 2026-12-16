@@ -66,25 +66,6 @@ export interface LfgDiscordApi {
   waitUntil?(promise: Promise<unknown>): void;
 }
 
-export interface LfgClanLookup {
-  readMembership(
-    guildId: string,
-    userId: string,
-  ): Promise<{ clanId: string; rank: "owner" | "officer" | "member" } | null>;
-  readClan(
-    guildId: string,
-    clanId: string,
-  ): Promise<{
-    id: string;
-    tag: string;
-    lifecycleState: string;
-    textChannelId: string | null;
-    voiceChannelId: string | null;
-    clanLfgLeadershipOnly: boolean;
-  } | null>;
-  isPublicAttributionEnabled(guildId: string): Promise<boolean>;
-}
-
 type PendingLfgCounterRename = {
   guildId: string;
   displayFormat: string;
@@ -111,7 +92,6 @@ export class LfgService {
     private readonly store: LfgStore,
     private readonly discord: LfgDiscordApi,
     private readonly auditLogStore?: GuildAuditLogStore,
-    private readonly clanLookup?: LfgClanLookup,
     private readonly guildResources?: GuildResourceValidator,
     private readonly productAnalytics?: ProductAnalyticsReporter,
   ) {}
@@ -227,7 +207,6 @@ export class LfgService {
     whenPlay: string;
     lookingFor: string;
     extraInfo: string;
-    scope?: "public" | "clan";
   }): Promise<LfgPost> {
     const resources = await this.readGuildResources(input.guildId);
     const activePost = await this.store.readActiveLfgPostByOwner(input.guildId, input.ownerId);
@@ -245,24 +224,6 @@ export class LfgService {
       throw new LfgConfigError("That server option is no longer available.");
     }
 
-    let clan: Awaited<ReturnType<NonNullable<LfgClanLookup>["readClan"]>> = null;
-    if (input.scope === "clan") {
-      if (!this.clanLookup) throw new LfgConfigError("Clan-only LFG is unavailable.");
-      const membership = await this.clanLookup.readMembership(input.guildId, input.ownerId);
-      if (!membership)
-        throw new LfgConfigError("You must belong to a Clan to create a Clan-only LFG post.");
-      clan = await this.clanLookup.readClan(input.guildId, membership.clanId);
-      if (!clan || clan.lifecycleState !== "active" || !clan.textChannelId || !clan.voiceChannelId)
-        throw new LfgConfigError("Your Clan is not currently available for LFG.");
-      if (clan.clanLfgLeadershipOnly && membership.rank === "member")
-        throw new LfgConfigError("Only the Clan Owner or Officers can create Clan-only LFG posts.");
-    } else if (
-      this.clanLookup &&
-      (await this.clanLookup.isPublicAttributionEnabled(input.guildId))
-    ) {
-      const membership = await this.clanLookup.readMembership(input.guildId, input.ownerId);
-      if (membership) clan = await this.clanLookup.readClan(input.guildId, membership.clanId);
-    }
     const post: LfgPost = {
       guildId: input.guildId,
       id: `${Date.now()}-${input.ownerId}`,
@@ -273,7 +234,7 @@ export class LfgService {
       whenPlay: input.whenPlay,
       lookingFor: input.lookingFor,
       extraInfo: input.extraInfo,
-      channelId: input.scope === "clan" ? clan!.textChannelId! : input.channelId,
+      channelId: input.channelId,
       messageId: null,
       active: true,
       createdAtMs: Date.now(),
@@ -283,14 +244,8 @@ export class LfgService {
       renewalsCount: 0,
       closedAtMs: null,
       closedByUserId: null,
-      scope: input.scope ?? "public",
-      clanId: clan?.id ?? null,
-      clanTag: clan?.tag ?? null,
-      persistentVoiceChannelId: input.scope === "clan" ? clan!.voiceChannelId : null,
     };
     resources?.requireTextChannel(post.channelId);
-    if (post.persistentVoiceChannelId)
-      resources?.requireVoiceChannel(post.persistentVoiceChannelId);
 
     await this.store.createLfgPost(post);
     let message: DiscordMessageResource;
@@ -319,7 +274,7 @@ export class LfgService {
       messageId: message.id,
     });
     const noticeConfig = await this.store.readLfgConfig(input.guildId).catch(() => null);
-    if (post.scope !== "clan" && noticeConfig?.noticeChannelId === input.channelId)
+    if (noticeConfig?.noticeChannelId === input.channelId)
       await this.setupNotice(input.guildId, input.channelId, noticeConfig).catch(() => undefined);
     await this.postAuditFallback("lfg.post-create", postWithMessage);
     await this.updateCounterChannel(input.guildId);
@@ -769,7 +724,6 @@ export class LfgService {
     post: LfgPost,
     application: LfgApplication,
   ): Promise<void> {
-    if (post.scope === "clan") return;
     if (!this.discord.createPrivateVoiceChannel) return;
     const config = await this.getConfig(post.guildId);
     if (!config.approvalVoiceCategoryId) return;

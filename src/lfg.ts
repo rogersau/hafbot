@@ -26,12 +26,9 @@ const LFG_EXTRA_INFO_MAX_LENGTH = 500;
 
 export type LfgCustomId =
   | { action: "create" }
-  | { action: "create-clan" }
   | { action: "toggle-alerts" }
   | { action: "server"; serverId: string }
-  | { action: "server-clan"; serverId: string }
   | { action: "modal"; serverId: string }
-  | { action: "modal-clan"; serverId: string }
   | { action: "edit"; postId: string }
   | { action: "edit-modal"; postId: string }
   | { action: "interested"; postId: string }
@@ -47,19 +44,12 @@ export function parseLfgCustomId(customId: string): LfgCustomId | null {
   if (parts[0] !== "lfg") return null;
 
   if (parts[1] === "create") return { action: "create" };
-  if (parts[1] === "create-clan") return { action: "create-clan" };
   if (parts[1] === "toggle-alerts") return { action: "toggle-alerts" };
   if (parts[1] === "server" && parts[2]) {
     return { action: "server", serverId: parts.slice(2).join(":") };
   }
-  if (parts[1] === "server-clan" && parts[2]) {
-    return { action: "server-clan", serverId: parts.slice(2).join(":") };
-  }
   if (parts[1] === "modal" && parts[2]) {
     return { action: "modal", serverId: parts.slice(2).join(":") };
-  }
-  if (parts[1] === "modal-clan" && parts[2]) {
-    return { action: "modal-clan", serverId: parts.slice(2).join(":") };
   }
   if (parts[1] === "edit" && parts[2]) {
     return { action: "edit", postId: parts.slice(2).join(":") };
@@ -107,9 +97,7 @@ export function buildLfgCloseConfirmation(post: LfgPost) {
       content: [
         "**Close this LFG post?**",
         "The post will be marked closed and stop accepting interest or applications.",
-        post.scope === "clan"
-          ? "Your Clan's persistent private voice room will stay available."
-          : "Any temporary private voice room for this post will be deleted, disconnecting members in it.",
+        "Any temporary private voice room for this post will be deleted, disconnecting members in it.",
         "This cannot be undone. Select Cancel to keep the post open.",
       ].join("\n\n"),
       allowed_mentions: suppressMentions(),
@@ -280,7 +268,7 @@ export function buildLfgNoticeMessage(
   };
 }
 
-export function buildLfgServerResponse(config: LfgConfig, scope: "public" | "clan" = "public") {
+export function buildLfgServerResponse(config: LfgConfig) {
   return {
     type: DISCORD_CHANNEL_MESSAGE_RESPONSE,
     data: {
@@ -291,7 +279,7 @@ export function buildLfgServerResponse(config: LfgConfig, scope: "public" | "cla
           type: DISCORD_MESSAGE_COMPONENT_ROW,
           components: serverOptions.map((option) => ({
             type: DISCORD_BUTTON_COMPONENT,
-            custom_id: `lfg:${scope === "clan" ? "server-clan" : "server"}:${option.id}`,
+            custom_id: `lfg:server:${option.id}`,
             label: option.label || "Unnamed server",
             emoji: option.emoji ? { name: option.emoji } : undefined,
             style: 2,
@@ -305,14 +293,12 @@ export function buildLfgServerResponse(config: LfgConfig, scope: "public" | "cla
 export function buildLfgPostModal(
   serverId: string,
   values?: Partial<Pick<LfgPost, "serverId" | "whenPlay" | "lookingFor" | "extraInfo">>,
-  options?: { customId?: string; title?: string; scope?: "public" | "clan" },
+  options?: { customId?: string; title?: string },
 ) {
   return {
     type: DISCORD_MODAL_RESPONSE,
     data: {
-      custom_id:
-        options?.customId ??
-        `lfg:${options?.scope === "clan" ? "modal-clan" : "modal"}:${serverId}`,
+      custom_id: options?.customId ?? `lfg:modal:${serverId}`,
       title: options?.title ?? "Create LFG Post",
       components: [
         inputRow(
