@@ -474,6 +474,27 @@ const _ALL_SLASH_COMMAND_DEFINITIONS: DiscordCommandDefinition[] = [
     ],
   },
   {
+    name: "wardogs",
+    description: "Check or configure WARDOGS Gold Exchange price updates",
+    options: [
+      { type: 1, name: "gold", description: "Show the latest cash price of one WARDOGS gold bar" },
+      {
+        type: 1,
+        name: "gold-daily",
+        description: "Manage daily WARDOGS gold updates for this server",
+        options: [
+          {
+            type: 7,
+            name: "channel",
+            description: "Channel for the daily update",
+            channel_types: [0, 5],
+          },
+          { type: 5, name: "off", description: "Turn daily updates off" },
+        ],
+      },
+    ],
+  },
+  {
     name: "haf-admin",
     description: "Manage HAF from the private admin server",
     options: [
@@ -629,6 +650,8 @@ export function getSlashCommandDefinitions(features: FeatureFlags) {
         return features.evidenceVault;
       case "Hide Evidence":
         return features.evidenceVault;
+      case "wardogs":
+        return features.wardogsGold !== false;
       default:
         return true;
     }

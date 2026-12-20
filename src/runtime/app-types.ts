@@ -142,6 +142,7 @@ export type ApplicationServices = ServiceFactory & {
 
 export interface RuntimeAppOptions {
   communityTools?: import("../community-tools/service").CommunityToolsService;
+  wardogsGold?: import("../wardogs/gold-data").WardogsGoldData;
   reportOperationalEvent?: typeof reportOperationalEvent;
   productAnalytics?: ProductAnalyticsReporter;
   billingWebhookHandler?: (request: Request) => Promise<Response | null>;

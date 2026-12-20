@@ -15,6 +15,7 @@ import {
   ListFilterIcon,
   LockIcon,
   MessagesSquareIcon,
+  RadioIcon,
   SettingsIcon,
   ShieldIcon,
   StoreIcon,
@@ -58,6 +59,7 @@ export const ADMIN_FEATURE_ICONS: Record<string, FeatureIcon> = {
   "/admin/mention-protection": (props) => <AtSignIcon {...props} />,
   "/admin/member-verification": (props) => <UserLockIcon {...props} />,
   "/admin/automation": (props) => <ActivityIcon {...props} />,
+  "/admin/wardogs-gold": (props) => <RadioIcon {...props} />,
 };
 
 export function AdminFeatureIcon({ path, className }: { path: string; className?: string }) {

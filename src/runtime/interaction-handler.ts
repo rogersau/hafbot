@@ -117,6 +117,7 @@ export async function handleInteractionRequest(
       {
         hafAdminGuildId: options.hafAdminGuildId,
         communityTools: options.communityTools,
+        wardogsGold: options.wardogsGold,
         hafAdminRoleId: options.hafAdminRoleId,
         services,
         waitUntil: options.waitUntil,

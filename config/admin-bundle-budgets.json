@@ -29,6 +29,7 @@
       "route.tickets": { "gzipBytes": 67000 },
       "route.timedRoles": { "gzipBytes": 43000 },
       "route.troubleshooting": { "gzipBytes": 23000 },
+      "route.wardogsGold": { "gzipBytes": 33000 },
       "route.webhooks": { "gzipBytes": 39000 }
     },
     "interactions": {

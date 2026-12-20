@@ -12,6 +12,7 @@ export function createCommunityToolsRuntime(options: {
   stores: RuntimeStores;
   discordBotToken: string;
   discordBotUserId: string;
+  wardogsGold?: import("../wardogs/gold-data").WardogsGoldData;
 }) {
   const operations = createPostgresGatewayEventOperationStore(options.database);
   const policy = new GuildServicePolicy(options.stores.guildServiceSuspensions);
@@ -21,5 +22,6 @@ export function createCommunityToolsRuntime(options: {
       createCommunityDiscord(guildId, options.discordBotToken, options.discordBotUserId),
     operationsFor: (eventKey) => createGatewayEventOperationRunner({ eventKey, store: operations }),
     isSuspended: (guildId) => policy.isGuildSuspended(guildId),
+    wardogsGold: options.wardogsGold,
   });
 }

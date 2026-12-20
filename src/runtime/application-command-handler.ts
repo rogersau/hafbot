@@ -29,9 +29,11 @@ import {
   handleXboxRequestCommand,
 } from "./xbox-link-interaction-handler";
 import { handleTicketSlashCommandInteraction } from "./ticket-interaction-handler";
-import type { DiscordInteraction, RuntimeStores } from "./app-types";
+import type { DiscordInteraction, RuntimeAppOptions, RuntimeStores } from "./app-types";
 import type { FeatureFlags } from "./features";
 import type { ApplicationCommandServices } from "./handler-services";
+import { CommunityToolsError } from "../community-tools/config";
+import { formatWardogsGoldStatus } from "../wardogs/gold-status";
 import { assertGuildPremiumTier, QuantityLimitError } from "./entitlement-checks";
 import {
   hasInteractionAdminAccess,
@@ -55,8 +57,9 @@ const DISCORD_MESSAGE_CONTENT_LIMIT = 2_000;
 export interface ApplicationCommandHandlerOptions {
   communityTools?: Pick<
     import("../community-tools/service").CommunityToolsService,
-    "handleInteraction"
+    "handleInteraction" | "configureWardogsGold"
   >;
+  wardogsGold?: RuntimeAppOptions["wardogsGold"];
   hafAdminGuildId?: string;
   hafAdminRoleId?: string;
   services: ApplicationCommandServices;
@@ -134,6 +137,53 @@ export async function handleApplicationCommand(
 
   if (!invocation) {
     return Response.json(buildEphemeralMessage("Unsupported command."));
+  }
+
+  if (invocation.commandName === "wardogs") {
+    if (features.wardogsGold === false || !options.wardogsGold) {
+      return Response.json(buildEphemeralMessage("WARDOGS gold updates are unavailable."));
+    }
+    if (invocation.subcommandName === "gold") {
+      try {
+        const gold = await options.wardogsGold.readGoldStatus();
+        if (!gold) {
+          return Response.json(
+            buildEphemeralMessage(
+              "The bot operator needs to configure the WARDOGS gold price feed.",
+            ),
+          );
+        }
+        return Response.json(buildEphemeralMessage(formatWardogsGoldStatus(gold)));
+      } catch {
+        return Response.json(
+          buildEphemeralMessage(
+            "The WARDOGS gold price is temporarily unavailable. Try again shortly.",
+          ),
+        );
+      }
+    }
+    if (!options.communityTools) {
+      return Response.json(buildEphemeralMessage("Daily WARDOGS gold updates are unavailable."));
+    }
+    if (!(await hasInteractionAdminAccess(interaction, stores))) {
+      return Response.json(buildEphemeralMessage(INTERACTION_ADMIN_DENIAL_MESSAGE));
+    }
+    if (invocation.channelId && invocation.off) {
+      return Response.json(buildEphemeralMessage("Choose a channel or turn daily updates off."));
+    }
+    try {
+      const channel = invocation.off ? null : (invocation.channelId ?? undefined);
+      const message = await options.communityTools.configureWardogsGold(
+        interaction.guild_id,
+        channel,
+      );
+      return Response.json(buildEphemeralMessage(message));
+    } catch (error) {
+      if (error instanceof CommunityToolsError) {
+        return Response.json(buildEphemeralMessage(error.message));
+      }
+      throw error;
+    }
   }
 
   const services = options.services;

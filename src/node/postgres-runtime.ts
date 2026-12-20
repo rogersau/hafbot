@@ -502,6 +502,7 @@ function createNodeContext(input: {
     stores: app.stores,
     discordBotToken: baseEnv.DISCORD_BOT_TOKEN,
     discordBotUserId: baseEnv.BOT_USER_ID,
+    wardogsGold: app.wardogsGold,
   });
   if (input.objects) {
     const blobOptions = { objects: input.objects, guildEntitlements, guildObjects };

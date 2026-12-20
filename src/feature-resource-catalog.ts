@@ -48,6 +48,8 @@ const entries: FeatureResourceCatalogEntry[] = [
   channel("player_link", "panel_channel", "Player Link panel channel", "link-account"),
   channel("player_link", "log_channel", "Player Link log channel", "player-link-log", true),
   role("player_link", "linked_role", "Linked player role", "Linked Player"),
+  channel("wardogs_gold", "gold_channel", "WARDOGS Gold Exchange channel", "wardogs-gold"),
+  voice("wardogs_gold", "gold_voice_channel", "WARDOGS gold price voice channel", "Gold price"),
   channel("player_count", "alert_channel", "Player Count alert channel", "server-alerts", true),
   role("guild_access", "admin_role", "HAF Guild Administrator role", "HAF Administrator"),
 ];

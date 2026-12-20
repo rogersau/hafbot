@@ -123,6 +123,21 @@ These actions require Guild Administrator, **Manage Guild**, or a configured Evi
 | `/evidence-vault search` | At least one of `user`, `source_text`, or configured field values | Searches records in the current Guild                                           |
 | `/evidence-vault amend`  | `record_id`, `action`, `identifier`                               | Adds or removes a subject identifier                                            |
 
+## WARDOGS
+
+Replies are visible only to the member who ran the command. WARDOGS Server List supplies the
+game-wide Gold Exchange price.
+
+| Command               | Parameters                           | Result                                                                         |
+| --------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| `/wardogs gold`       | None                                 | Shows the latest UTC cash price per gold bar and recent daily history          |
+| `/wardogs gold-daily` | Optional `channel` or `off` (admins) | Shows, sets, or disables the server's daily Gold Exchange announcement channel |
+
+In the dashboard, open **Integrations → WARDOGS Gold** to configure daily posts (price summary,
+price and history, text bar chart, or **Price and chart image** — requires **Attach Files** in the
+target channel, falling back to text otherwise) and an optional voice channel name template using
+`{price}`, `{change}`, and `{date}`.
+
 ## Common Problems
 
 - **Command is missing:** Confirm the feature is enabled and the bot commands have been synced for the server.

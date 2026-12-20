@@ -41,6 +41,7 @@ import type { TicketTranscriptCapabilityAccess } from "../contracts";
 import type { ProductAnalyticsReporter } from "../../product-analytics";
 import { createReactionRolesAdminRoutes } from "./reaction-roles";
 import { createCommunityToolsAdminRoutes } from "./community-tools";
+import { createWardogsGoldAdminRoutes } from "./wardogs-gold";
 import type { ComponentIdSigner } from "../../security/component-id-signer";
 
 export interface AdminRouteServices {
@@ -52,6 +53,7 @@ export interface AdminRouteServices {
 
 export interface AdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
+  wardogsGold?: import("../app-types").RuntimeAppOptions["wardogsGold"];
   stores: RuntimeStores;
   adminAccess: AdminAccess;
   discordBotToken: string;
@@ -106,6 +108,7 @@ export function createAdminRoutes(options: AdminRoutesOptions): Route[] {
 
   return [
     ...(options.communityTools ? createCommunityToolsAdminRoutes(options.communityTools) : []),
+    ...createWardogsGoldAdminRoutes(options),
     ...createReactionRolesAdminRoutes(routeOptions),
     ...createChannelPermissionCopyAdminRoutes(options),
     ...createCommerceAdminRoutes({

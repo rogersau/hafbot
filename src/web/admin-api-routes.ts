@@ -267,6 +267,8 @@ export const adminApiRouteEntries: readonly AdminApiRouteEntry[] = [
   ],
   ["POST", "/admin/api/timed-roles/new-member-config", "timedRolesNewMemberConfig.post", false],
   ["GET", "/admin/api/timed-roles/resources", "timedRolesResources.get", false],
+  ["GET", "/admin/api/wardogs/gold", "wardogsGold.get", false],
+  ["POST", "/admin/api/wardogs/gold", "wardogsGold.post", false],
   ["GET", "/admin/api/webhook-proxy", "webhookProxy.get", false],
   [
     "POST",

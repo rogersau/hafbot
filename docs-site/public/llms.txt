@@ -35,6 +35,7 @@
 - [Guild Audit Log](https://docs.hafbot.xyz/features/guild-audit-log): Staff visibility into configured HAF and Discord events.
 - [Channel permissions](https://docs.hafbot.xyz/features/channel-permissions): Preview and copy Discord channel permission overwrites.
 - [Player Count](https://docs.hafbot.xyz/features/player-count): Paid Steam-directory population updates; support depends on the listed game server.
+- [WARDOGS Gold](https://docs.hafbot.xyz/commands#wardogs): Daily WARDOGS Gold Exchange posts, chart images, and voice channel price updates.
 - [Webhooks](https://docs.hafbot.xyz/features/webhook-proxy): Paid inbound routing and payload rules.
 - [Commerce](https://docs.hafbot.xyz/features/commerce): Restricted pilot documentation, not a generally available selling feature. Buying Premium does not grant pilot approval.
 

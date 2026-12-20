@@ -133,6 +133,7 @@ const INTEGRATION_TESTS = new Set([
   "test/admin-api-mention-protection.test.ts",
   "test/admin-api-player-count.test.ts",
   "test/admin-api-profile.test.ts",
+  "test/admin-api-wardogs-gold.test.ts",
   "test/admin-auth-routes.test.ts",
   "test/admin-routes.test.ts",
   "test/billing-checkout.test.ts",

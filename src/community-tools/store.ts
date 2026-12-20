@@ -2,6 +2,7 @@ import type {
   PostgresDatabaseCapability,
   PostgresExecutor,
 } from "../runtime/postgres/postgres-capability";
+import type { GoldPostFormat } from "../wardogs/gold-status";
 import {
   CommunityToolsError,
   parseCommunityConfig,
@@ -9,6 +10,9 @@ import {
   type CommunityFeature,
   type ConfigSnapshot,
 } from "./config";
+
+export const WARDOGS_GOLD_DELIVERY_PREFIX = "wardogs-gold:";
+export const WARDOGS_GOLD_VOICE_DELIVERY_PREFIX = "wardogs-gold-voice:";
 
 export interface CommunityDelivery {
   id: string;
@@ -109,6 +113,51 @@ export class CommunityToolsStore {
         delivery.configRevision,
       ],
     );
+  }
+  async dueWardogsGold(dayMs: number): Promise<
+    Array<{
+      id: string;
+      kind: "message" | "voice";
+      guildId: string;
+      channelId: string;
+      revision: number;
+      voiceFormat?: string;
+      postFormat?: GoldPostFormat;
+    }>
+  > {
+    const rows = await this.database.query<{
+      id: string;
+      kind: "message" | "voice";
+      guild_id: string;
+      channel_id: string;
+      revision: number;
+      voice_format: string | null;
+      post_format: GoldPostFormat | null;
+    }>(
+      `SELECT target.id, target.kind, c.guild_id, target.channel_id, c.revision,
+              c.config_json::jsonb->>'wardogsGoldVoiceFormat' AS voice_format,
+              c.config_json::jsonb->>'wardogsGoldPostFormat' AS post_format
+         FROM community_tool_configs c
+        CROSS JOIN LATERAL (VALUES
+          ('message', c.config_json::jsonb->>'wardogsGoldChannelId',
+           $1 || c.guild_id || ':' || $3::text),
+          ('voice', c.config_json::jsonb->>'wardogsGoldVoiceChannelId',
+           $2 || c.guild_id || ':' || $3::text || ':' || c.revision::text)
+        ) AS target(kind, channel_id, id)
+        WHERE c.feature='automation' AND target.channel_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM community_tool_deliveries d WHERE d.id=target.id)
+        ORDER BY c.guild_id, target.kind`,
+      [WARDOGS_GOLD_DELIVERY_PREFIX, WARDOGS_GOLD_VOICE_DELIVERY_PREFIX, dayMs],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      guildId: row.guild_id,
+      channelId: row.channel_id,
+      revision: row.revision,
+      voiceFormat: row.voice_format ?? undefined,
+      postFormat: row.post_format ?? undefined,
+    }));
   }
   async deliveries(nowMs: number): Promise<Array<CommunityDelivery & { token: string }>> {
     return this.database.transaction(async (tx) => {

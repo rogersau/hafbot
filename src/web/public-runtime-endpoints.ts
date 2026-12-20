@@ -159,6 +159,7 @@ export function createPublicRuntimeEndpoints(
   const interactionRoutes = createInteractionRoutes({
     selfHostedSite: options.selfHostedSite,
     communityTools: options.communityTools,
+    wardogsGold: options.wardogsGold,
     discordPublicKey: options.discordPublicKey,
     discordBotToken: options.discordBotToken,
     hafAdminGuildId: options.hafAdminGuildId,

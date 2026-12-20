@@ -276,6 +276,7 @@ export function createRuntimeApp(options: RuntimeAppOptions) {
     webhookCredentialService: options.webhookCredentialService,
     webhookIngressGuard: options.webhookIngressGuard,
     communityTools: options.communityTools,
+    wardogsGold: options.wardogsGold,
     componentIdSigner: options.componentIdSigner,
     configurationRevisionSigningSecret: options.configurationRevisionSigningSecret,
     commerce: options.commerceAdmin,

@@ -650,3 +650,10 @@ function resolvePlayerLinkPlatform(ctx: AdminLoaderContext): "steam" | "xbox" {
   const searchPlatform = new URLSearchParams(ctx.location?.searchStr ?? "").get("platform");
   return searchPlatform === "xbox" ? searchPlatform : "steam";
 }
+
+export const loadWardogsGoldRoute = (ctx: AdminLoaderContext) =>
+  client(ctx).loadRoute<import("../../runtime/admin-routes/wardogs-gold").WardogsGoldDashboard>(
+    { path: "/admin/api/wardogs/gold" },
+    ctx,
+    loadOptionalEntitlement,
+  );
