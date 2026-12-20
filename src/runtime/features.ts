@@ -17,6 +17,7 @@ export interface FeatureFlags {
   memberVerification: boolean;
   botDefense: boolean;
   mentionProtection: boolean;
+  wardogsGold?: boolean;
 }
 
 export const ALL_FEATURES_ENABLED: FeatureFlags = {
@@ -38,6 +39,7 @@ export const ALL_FEATURES_ENABLED: FeatureFlags = {
   memberVerification: true,
   botDefense: true,
   mentionProtection: true,
+  wardogsGold: true,
 };
 
 function isDisabled(value: unknown): boolean {
@@ -65,6 +67,8 @@ export function parseFeatureFlags(env: {
   DISABLE_MEMBER_VERIFICATION?: string;
   DISABLE_BOT_DEFENSE?: string;
   DISABLE_MENTION_PROTECTION?: string;
+  DISABLE_WARDOGS_GOLD?: string;
+  DISABLE_WARDOGS_COMMUNITY?: string;
   ENABLE_WEBHOOK_PROXY_LOGS?: string;
 }): FeatureFlags {
   return {
@@ -86,6 +90,8 @@ export function parseFeatureFlags(env: {
     memberVerification: !isDisabled(env.DISABLE_MEMBER_VERIFICATION),
     botDefense: !isDisabled(env.DISABLE_BOT_DEFENSE),
     mentionProtection: !isDisabled(env.DISABLE_MENTION_PROTECTION),
+    wardogsGold:
+      !isDisabled(env.DISABLE_WARDOGS_GOLD) && !isDisabled(env.DISABLE_WARDOGS_COMMUNITY),
   };
 }
 

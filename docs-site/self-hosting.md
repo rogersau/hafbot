@@ -256,6 +256,17 @@ a restricted pilot. AI image classification and transcript summaries require a c
 Steam, Xbox, Turnstile and game-server integrations require their own credentials and configuration.
 The source license does not grant access to any hosted API, provider account or subscription.
 
+### WARDOGS Gold Exchange
+
+- Set `WARDOGS_SERVER_LIST_API_KEY` to a server key from [WARDOGS Server List](https://wardogserverlist.com/api)
+  for `/wardogs gold` and daily gold updates. Run the scheduler with `HAF_SCHEDULER_ENABLED=true`,
+  then select a Discord text channel or voice channel under **Integrations → WARDOGS Gold** or use
+  `/wardogs gold-daily channel:#gold`. HAF Bot needs View Channel and Send Messages for text posts
+  (plus Attach Files for chart images) and View Channel and Manage Channels for voice channel renames.
+  The scheduler waits for the current UTC day's rate. The Docker image includes DejaVu Sans for
+  chart labels; install it on direct Node deployments to enable chart images.
+- Set `DISABLE_WARDOGS_GOLD=true` to disable `/wardogs` and the WARDOGS Gold dashboard page.
+
 Sentry and product analytics are optional. Leave `SENTRY_DSN`, `POSTHOG_HOST`,
 `POSTHOG_PROJECT_TOKEN` and `PRODUCT_ANALYTICS_PSEUDONYM_KEY` unset unless you choose to use them.
 Review the built-in terms, privacy text, support links and canonical URLs before inviting users:

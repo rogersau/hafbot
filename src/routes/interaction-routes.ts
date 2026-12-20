@@ -19,6 +19,7 @@ export type InteractionRouteServices = InteractionServices;
 
 export interface InteractionRouteOptions {
   communityTools?: import("../community-tools/service").CommunityToolsService;
+  wardogsGold?: RuntimeAppOptions["wardogsGold"];
   discordPublicKey: string;
   discordBotToken: string;
   selfHostedSite?: RuntimeAppOptions["selfHostedSite"];

@@ -15,6 +15,7 @@ export function hasGuildAdminPermission(permissions: string): boolean {
 import { ALL_SLASH_COMMAND_DEFINITIONS } from "./discord-commands";
 import { resolveResolvedDisplayName } from "./runtime/discord-user";
 import type { EvidenceVaultSourceMessage } from "./evidence-vault";
+import { isRecord } from "./unknown-parse";
 
 export type CommandInvocation =
   | { commandName: "help" }
@@ -106,6 +107,8 @@ export type CommandInvocation =
   | { commandName: "xboxlink"; subcommandName: "unlink"; userId: string | null }
   | { commandName: "xboxlink"; subcommandName: "linkedcount" }
   | { commandName: "xboxlink"; subcommandName: "request" }
+  | { commandName: "wardogs"; subcommandName: "gold" }
+  | { commandName: "wardogs"; subcommandName: "gold-daily"; channelId: string | null; off: boolean }
   | {
       commandName: "evidence-vault";
       subcommandName: "search";
@@ -188,6 +191,22 @@ export function extractCommandInvocation(invocation: any): CommandInvocation | n
     (o: any) => o.name === sub.name && o.type === sub.type,
   );
   if (!subDef) return null;
+
+  if (data.name === "wardogs") {
+    if (sub.name === "gold") return { commandName: "wardogs", subcommandName: "gold" };
+    if (sub.name === "gold-daily") {
+      const subOptions = Array.isArray(sub.options) ? sub.options.filter(isRecord) : [];
+      return {
+        commandName: "wardogs",
+        subcommandName: "gold-daily",
+        channelId: getStringOptionValue(subOptions, "channel"),
+        off: subOptions.some(
+          (option: Record<string, unknown>) => option.name === "off" && option.value === true,
+        ),
+      };
+    }
+    return null;
+  }
 
   if (sub.name === "list" && (data.name === "blocklist" || data.name === "timedrole")) {
     if (data.name === "blocklist") {

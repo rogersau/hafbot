@@ -1,8 +1,14 @@
+import { modifyChannel } from "../discord/channels";
 import { fetchDiscordChannel } from "../discord/guilds";
 import type { DiscordChannelResource } from "../discord/guilds";
 import { fetchGuildMember } from "../discord/members";
-import { createChannelMessage } from "../discord/messages";
 import {
+  createChannelMessage,
+  createChannelMessageWithAttachments,
+  type CreateChannelMessageInput,
+} from "../discord/messages";
+import {
+  DISCORD_PERMISSION_FLAGS,
   getChannelPermissions,
   hasPermission,
   loadGuildPermissionContext,
@@ -52,26 +58,58 @@ export function createCommunityDiscord(
       );
     return permissions;
   };
+  const manageableVoiceChannel = async (channelId: string) => {
+    const [channel, context] = await Promise.all([
+      fetchDiscordChannel(channelId, token),
+      resources(),
+    ]);
+    if (channel.guild_id !== guildId || channel.type !== 2)
+      throw new CommunityToolsError("Choose a voice channel in this server.");
+    const permissions = getChannelPermissions(context, channel);
+    if (!hasPermission(permissions, 1n << 10n) || !hasPermission(permissions, 1n << 4n))
+      throw new CommunityToolsError(
+        "HAF Bot needs View Channel and Manage Channels in the selected voice channel.",
+      );
+    return channel;
+  };
   return {
     resources,
     member,
     async validateChannel(channelId) {
       await validateChannel(channelId);
     },
-    async send(channelId, content, roleIds, nonce) {
-      await validateChannel(channelId);
+    async validateVoiceChannel(channelId) {
+      await manageableVoiceChannel(channelId);
+    },
+    async renameVoiceChannel(channelId, name) {
+      const channel = await manageableVoiceChannel(channelId);
+      if (channel.name !== name) await modifyChannel(channelId, { name }, token);
+    },
+    async send(channelId, content, roleIds, nonce, attachment) {
+      const permissions = await validateChannel(channelId);
       const roles = Array.from(new Set(roleIds));
       const mentions = roles.map((id) => `<@&${id}>`).join(" ");
-      await createChannelMessage(
-        channelId,
-        {
-          content: `${mentions}${mentions ? "\n" : ""}${content}`.slice(0, 2000),
-          allowed_mentions: { parse: [], roles },
-          nonce,
-          enforce_nonce: true,
-        },
-        token,
-      );
+      const image = hasPermission(permissions, DISCORD_PERMISSION_FLAGS.attachFiles)
+        ? attachment
+        : undefined;
+      const message = image ? content : (attachment?.fallbackContent ?? content);
+      const body: CreateChannelMessageInput = {
+        content: `${mentions}${mentions ? "\n" : ""}${message}`.slice(0, 2000),
+        allowed_mentions: { parse: [], roles },
+        nonce,
+        enforce_nonce: true,
+      };
+      if (image) {
+        const { filename, description, data } = image;
+        await createChannelMessageWithAttachments(
+          channelId,
+          body,
+          [{ filename, description, data, contentType: data.type }],
+          token,
+        );
+      } else {
+        await createChannelMessage(channelId, body, token);
+      }
     },
   };
 }

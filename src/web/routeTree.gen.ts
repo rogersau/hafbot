@@ -68,6 +68,7 @@ import { Route as AdminDashboardGuildIdReactionRolesRouteImport } from './routes
 import { Route as AdminDashboardGuildIdTicketsRouteImport } from './routes/admin/_dashboard/$guildId/tickets'
 import { Route as AdminDashboardGuildIdTimedRolesRouteImport } from './routes/admin/_dashboard/$guildId/timed-roles'
 import { Route as AdminDashboardGuildIdTroubleshootingRouteImport } from './routes/admin/_dashboard/$guildId/troubleshooting'
+import { Route as AdminDashboardGuildIdWardogsGoldRouteImport } from './routes/admin/_dashboard/$guildId/wardogs-gold'
 import { Route as AdminDashboardGuildIdWebhooksRouteImport } from './routes/admin/_dashboard/$guildId/webhooks'
 import { Route as EvidenceVaultImagesRecordIdImageIdRouteImport } from './routes/evidence-vault.images.$recordId.$imageId'
 import { Route as TranscriptsGuildIdChannelIdTokenRouteImport } from './routes/transcripts.$guildId.$channelId.$token'
@@ -424,6 +425,12 @@ const AdminDashboardGuildIdTroubleshootingRoute =
     path: '/troubleshooting',
     getParentRoute: () => AdminDashboardGuildIdRoute,
   } as any)
+const AdminDashboardGuildIdWardogsGoldRoute =
+  AdminDashboardGuildIdWardogsGoldRouteImport.update({
+    id: '/wardogs-gold',
+    path: '/wardogs-gold',
+    getParentRoute: () => AdminDashboardGuildIdRoute,
+  } as any)
 const AdminDashboardGuildIdWebhooksRoute =
   AdminDashboardGuildIdWebhooksRouteImport.update({
     id: '/webhooks',
@@ -513,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
+  '/admin/$guildId/wardogs-gold': typeof AdminDashboardGuildIdWardogsGoldRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
@@ -581,6 +589,7 @@ export interface FileRoutesByTo {
   '/admin/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
+  '/admin/$guildId/wardogs-gold': typeof AdminDashboardGuildIdWardogsGoldRoute
   '/admin/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
@@ -653,6 +662,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/$guildId/tickets': typeof AdminDashboardGuildIdTicketsRoute
   '/admin/_dashboard/$guildId/timed-roles': typeof AdminDashboardGuildIdTimedRolesRoute
   '/admin/_dashboard/$guildId/troubleshooting': typeof AdminDashboardGuildIdTroubleshootingRoute
+  '/admin/_dashboard/$guildId/wardogs-gold': typeof AdminDashboardGuildIdWardogsGoldRoute
   '/admin/_dashboard/$guildId/webhooks': typeof AdminDashboardGuildIdWebhooksRoute
   '/evidence-vault/images/$recordId/$imageId': typeof EvidenceVaultImagesRecordIdImageIdRoute
   '/transcripts/$guildId/$channelId/$token': typeof TranscriptsGuildIdChannelIdTokenRouteWithChildren
@@ -725,6 +735,7 @@ export interface FileRouteTypes {
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
+    | '/admin/$guildId/wardogs-gold'
     | '/admin/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
@@ -793,6 +804,7 @@ export interface FileRouteTypes {
     | '/admin/$guildId/tickets'
     | '/admin/$guildId/timed-roles'
     | '/admin/$guildId/troubleshooting'
+    | '/admin/$guildId/wardogs-gold'
     | '/admin/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
@@ -864,6 +876,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/$guildId/tickets'
     | '/admin/_dashboard/$guildId/timed-roles'
     | '/admin/_dashboard/$guildId/troubleshooting'
+    | '/admin/_dashboard/$guildId/wardogs-gold'
     | '/admin/_dashboard/$guildId/webhooks'
     | '/evidence-vault/images/$recordId/$imageId'
     | '/transcripts/$guildId/$channelId/$token'
@@ -1367,6 +1380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardGuildIdTroubleshootingRouteImport
       parentRoute: typeof AdminDashboardGuildIdRoute
     }
+    '/admin/_dashboard/$guildId/wardogs-gold': {
+      id: '/admin/_dashboard/$guildId/wardogs-gold'
+      path: '/wardogs-gold'
+      fullPath: '/admin/$guildId/wardogs-gold'
+      preLoaderRoute: typeof AdminDashboardGuildIdWardogsGoldRouteImport
+      parentRoute: typeof AdminDashboardGuildIdRoute
+    }
     '/admin/_dashboard/$guildId/webhooks': {
       id: '/admin/_dashboard/$guildId/webhooks'
       path: '/webhooks'
@@ -1421,6 +1441,7 @@ interface AdminDashboardGuildIdRouteChildren {
   AdminDashboardGuildIdTicketsRoute: typeof AdminDashboardGuildIdTicketsRoute
   AdminDashboardGuildIdTimedRolesRoute: typeof AdminDashboardGuildIdTimedRolesRoute
   AdminDashboardGuildIdTroubleshootingRoute: typeof AdminDashboardGuildIdTroubleshootingRoute
+  AdminDashboardGuildIdWardogsGoldRoute: typeof AdminDashboardGuildIdWardogsGoldRoute
   AdminDashboardGuildIdWebhooksRoute: typeof AdminDashboardGuildIdWebhooksRoute
   AdminDashboardGuildIdIndexRoute: typeof AdminDashboardGuildIdIndexRoute
 }
@@ -1456,6 +1477,7 @@ const AdminDashboardGuildIdRouteChildren: AdminDashboardGuildIdRouteChildren = {
   AdminDashboardGuildIdTimedRolesRoute: AdminDashboardGuildIdTimedRolesRoute,
   AdminDashboardGuildIdTroubleshootingRoute:
     AdminDashboardGuildIdTroubleshootingRoute,
+  AdminDashboardGuildIdWardogsGoldRoute: AdminDashboardGuildIdWardogsGoldRoute,
   AdminDashboardGuildIdWebhooksRoute: AdminDashboardGuildIdWebhooksRoute,
   AdminDashboardGuildIdIndexRoute: AdminDashboardGuildIdIndexRoute,
 }

@@ -86,9 +86,10 @@ test("route page modules are dynamic entries outside the initial graph", async (
   const report = JSON.parse(await readFile("artifacts/admin-bundle-report.json", "utf8"));
   const routePages = Object.values(report.routePageModules);
 
-  assert.equal(routePages.length, 26);
+  assert.equal(routePages.length, 27);
   assert.ok(report.routes["route.reactionRoles"]);
   assert.ok(report.routes["route.communityTools"]);
+  assert.ok(report.routes["route.wardogsGold"]);
   assert.ok(routePages.every((page) => page.dynamicallyImported));
   assert.ok(routePages.every((page) => !page.inInitialGraph));
   assert.ok(

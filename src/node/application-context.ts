@@ -1,6 +1,7 @@
 import type { RuntimeAppContext } from "../runtime/app-context";
 import type { PostgresDatabaseCapability } from "../runtime/postgres/postgres-capability";
 import { createPostgresCustomerAuth } from "../runtime/postgres/postgres-customer-auth";
+import { createWardogsGoldData } from "../wardogs/gold-data";
 
 import type { Env } from "../env";
 import { readSelfHostedSite } from "../runtime/self-hosted-site";
@@ -177,6 +178,12 @@ export function createNodeApplicationContext(
   const lfgStore = stores.lfg;
   const platformLinkStore = stores.platformLink;
   const publicUrl = normalizeOptionalString(env.BETTER_AUTH_URL);
+  const wardogsGold =
+    features.wardogsGold === false
+      ? undefined
+      : createWardogsGoldData({
+          goldApiKey: normalizeOptionalString(env.WARDOGS_SERVER_LIST_API_KEY),
+        });
   const steamWebApiKey = normalizeOptionalString(env.STEAM_WEB_API_KEY);
   const xboxOAuthClientId = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_ID);
   const xboxOAuthClientSecret = normalizeOptionalString(env.XBOX_OAUTH_CLIENT_SECRET);
@@ -190,6 +197,7 @@ export function createNodeApplicationContext(
     ? createEvidenceMediaCapability(env.EVIDENCE_MEDIA_SIGNING_SECRET)
     : undefined;
   const context: RuntimeAppContext = {
+    wardogsGold,
     landingPriceCatalog: billing?.landingPriceCatalog,
     billingWebhookHandler: billing?.webhookHandler,
     commerceWebhookHandler: commerce?.webhookHandler,

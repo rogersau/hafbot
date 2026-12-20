@@ -75,6 +75,7 @@ Admin Mention Protection is available on every plan. Free can warn, delete, or d
 | Reaction Roles               | 10 panels, up to 20 choices each         | 10 panels, up to 20 choices each | 10 panels, up to 20 choices each |
 | Custom Replies and Schedules | 50 replies and 10 schedules              | Same as Free                     | Same as Free                     |
 | Guild Audit Log              | Included                                 | Included                         | Included                         |
+| WARDOGS Gold                 | Included                                 | Included                         | Included                         |
 | Player Count                 | Not included                             | Included                         | Included                         |
 | Webhooks                     | Not included                             | Included                         | Included                         |
 

@@ -40,12 +40,15 @@ import type { CommerceAdminServices } from "./commerce";
 
 export interface GuildOverviewAdminRoutesOptions {
   communityTools?: import("../../community-tools/service").CommunityToolsService;
+  wardogsGold?: import("../app-types").RuntimeAppOptions["wardogsGold"];
   stores: RuntimeStores;
   commerce?: CommerceAdminServices;
 }
 
 export interface GuildOverviewSummaryInput {
-  communityTools?: Partial<Record<"automation", { enabled: boolean; configured: boolean }>>;
+  communityTools?: Partial<
+    Record<"automation" | "wardogs-gold", { enabled: boolean; configured: boolean }>
+  >;
   reactionRoles?: import("../../reaction-roles").ReactionRolePanel | null;
   guildId: string;
   tier: GuildEntitlementTier;
@@ -105,6 +108,7 @@ const GUILD_OVERVIEW_CARD_ORDER: string[] = [
   "bot-defense",
   "member-verification",
   "player-count",
+  "wardogs-gold",
   "webhooks",
   "ban-cases",
   "guild-audit-log",
@@ -164,20 +168,23 @@ function configuredNoticeDetail(label: string): string {
 }
 
 const GUILD_OVERVIEW_CARD_DEFINITIONS: GuildOverviewCardDefinition[] = [
-  ...([["automation", "Custom Replies and Schedules"]] as const).map(
-    ([id, label]): GuildOverviewCardDefinition => ({
-      id,
-      label,
-      path: `/admin/${id}`,
-      premiumGated: false,
-      summarize: (input) => {
-        const settings = input.communityTools?.[id];
-        return settings?.configured
-          ? { status: "configured", detail: settings.enabled ? "Enabled" : "Paused / draft" }
-          : { status: "not-set-up", detail: null };
-      },
-    }),
-  ),
+  ...(
+    [
+      ["automation", "Custom Replies and Schedules"],
+      ["wardogs-gold", "WARDOGS Gold"],
+    ] as const
+  ).map(([id, label]): GuildOverviewCardDefinition => ({
+    id,
+    label,
+    path: `/admin/${id}`,
+    premiumGated: false,
+    summarize: (input) => {
+      const settings = input.communityTools?.[id];
+      return settings?.configured
+        ? { status: "configured", detail: settings.enabled ? "Enabled" : "Paused / draft" }
+        : { status: "not-set-up", detail: null };
+    },
+  })),
   {
     id: "reaction-roles",
     label: "Reaction Roles",
@@ -797,6 +804,12 @@ export function createGuildOverviewAdminRoutes(
           communityTools.automation = {
             enabled: automation.config.enabled,
             configured: automation.revision > 0,
+          };
+          communityTools["wardogs-gold"] = {
+            enabled: Boolean(options.wardogsGold),
+            configured: Boolean(
+              automation.config.wardogsGoldChannelId || automation.config.wardogsGoldVoiceChannelId,
+            ),
           };
         }
         const cards = buildGuildOverviewCards({

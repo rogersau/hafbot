@@ -770,6 +770,31 @@ test("ALL_SLASH_COMMAND_DEFINITIONS matches expected command tree (steamlink exc
         },
       ],
     },
+    {
+      name: "wardogs",
+      description: "Check or configure WARDOGS Gold Exchange price updates",
+      options: [
+        {
+          type: 1,
+          name: "gold",
+          description: "Show the latest cash price of one WARDOGS gold bar",
+        },
+        {
+          type: 1,
+          name: "gold-daily",
+          description: "Manage daily WARDOGS gold updates for this server",
+          options: [
+            {
+              type: 7,
+              name: "channel",
+              description: "Channel for the daily update",
+              channel_types: [0, 5],
+            },
+            { type: 5, name: "off", description: "Turn daily updates off" },
+          ],
+        },
+      ],
+    },
   ];
 
   assert.ok(

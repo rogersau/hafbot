@@ -53,12 +53,18 @@ test("Guild Overview distinguishes enabled community tools from saved disabled s
     buildInput({
       communityTools: {
         automation: { configured: true, enabled: true },
+        "wardogs-gold": { configured: true, enabled: false },
       },
     }),
   );
   assert.deepEqual(
-    cards.slice(0, 1).map(({ id, status, detail, locked }) => ({ id, status, detail, locked })),
-    [{ id: "automation", status: "configured", detail: "Enabled", locked: false }],
+    cards
+      .filter(({ id }) => id === "automation" || id === "wardogs-gold")
+      .map(({ id, status, detail, locked }) => ({ id, status, detail, locked })),
+    [
+      { id: "automation", status: "configured", detail: "Enabled", locked: false },
+      { id: "wardogs-gold", status: "configured", detail: "Paused / draft", locked: false },
+    ],
   );
 });
 
@@ -396,6 +402,7 @@ test("buildGuildOverviewCards surfaces all feature cards in the expected order",
       "bot-defense",
       "member-verification",
       "player-count",
+      "wardogs-gold",
       "webhooks",
       "ban-cases",
       "guild-audit-log",
