@@ -102,8 +102,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261016.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.8)(pg@8.23.1)
       emoji-picker-react:
-        specifier: ^4.19.1
-        version: 4.19.1(react@19.3.1)
+        specifier: ^5.3.0
+        version: 5.3.0(react@19.3.1)
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -2731,11 +2731,11 @@ packages:
   electron-to-chromium@1.5.478:
     resolution: {integrity: sha512-pftG+ma5Lm8O6/p45bhYT6StBN5ziQymaRzmCZwFl8DwWHKPPD93FdOmP1aqftcepolQYvrcyTLa17kE8Yf+jg==}
 
-  emoji-picker-react@4.19.1:
-    resolution: {integrity: sha512-BmDdqInKFVYJpv7qS9WI6L9656cDAC+FkDvUjJds56nKHbaVTBNeDmLwKBytRnzu37zWHs9Isg7gt5PT43y6xA==}
-    engines: {node: '>=10'}
+  emoji-picker-react@5.3.0:
+    resolution: {integrity: sha512-znF3aeOXDNLHE1cFUyNKdvygDUmM6uVGSUaFnZOLWYSRudDGJZkESvkdloOUBxmeGDX3BnHplSmEka3e7nvoMA==}
+    engines: {node: '>=18'}
     peerDependencies:
-      react: '>=16'
+      react: '>=16.8'
 
   enhanced-resolve@5.26.1:
     resolution: {integrity: sha512-PPnnSJq3azKOIewXR/uppBV/6h98dprBJ/WaQ9Qgj10xX1lJLNfg+XShpbsrSqcDSy2yYYyhfXM1wWhftqgyzw==}
@@ -2786,9 +2786,6 @@ packages:
 
   fetchdts@0.2.0:
     resolution: {integrity: sha512-PJb4ZTGT2/wK78RmVrxZITStWabhZlKBsL52VOgq+c7clEkdHdEB+0rtzrXCbZJqeYJj+IwNWYqB5/G6vouA6A==}
-
-  flairup@1.0.0:
-    resolution: {integrity: sha512-IKlE+pNvL2R+kVL1kEhUYqRxVqeFnjiIvHWDMLFXNaqyUdFXQM2wte44EfMYJNHkW16X991t2Zg8apKkhv7OBA==}
 
   flatbuffers@25.9.23:
     resolution: {integrity: sha512-MI1qs7Lo4Syw0EOzUl0xjs2lsoeqFku44KpngfIduHBYvzm8h2+7K8YMQh1JtVVVrUvhLpNwqVi4DERegUJhPQ==}
@@ -3360,6 +3357,9 @@ packages:
   shiki@4.5.0:
     resolution: {integrity: sha512-OcRW72ngQvc+MSVWBRIovC/BTW589iUE/Vxav7VeM4RcY9MUjqB+IR6ILG1k9nuW6LiG/nct9uma4/MBtnZbmQ==}
     engines: {node: '>=20'}
+
+  shipstyles@1.0.0:
+    resolution: {integrity: sha512-1AcihfXo/mSxqeOdoKqq/5TNv+vSH0dBYPFq88PUX5FBkK5pRmY5TP9SuMNio85PQ+euUI67+KpSVk1cUVDCgA==}
 
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
@@ -5921,10 +5921,10 @@ snapshots:
 
   electron-to-chromium@1.5.478: {}
 
-  emoji-picker-react@4.19.1(react@19.3.1):
+  emoji-picker-react@5.3.0(react@19.3.1):
     dependencies:
-      flairup: 1.0.0
       react: 19.3.1
+      shipstyles: 1.0.0
 
   enhanced-resolve@5.26.1:
     dependencies:
@@ -5991,8 +5991,6 @@ snapshots:
       picomatch: 4.0.7
 
   fetchdts@0.2.0: {}
-
-  flairup@1.0.0: {}
 
   flatbuffers@25.9.23: {}
 
@@ -6573,6 +6571,8 @@ snapshots:
       '@shikijs/types': 4.5.0
       '@shikijs/vscode-textmate': 10.0.2
       '@types/hast': 3.0.5
+
+  shipstyles@1.0.0: {}
 
   source-map-js@1.2.2: {}
 
