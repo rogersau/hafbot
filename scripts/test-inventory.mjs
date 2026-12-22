@@ -146,6 +146,7 @@ const INTEGRATION_TESTS = new Set([
   "test/gateway-protocol.test.ts",
   "test/queue-delivery.test.ts",
   "test/runtime-app.test.ts",
+  "test/self-host-rehearsal.test.ts",
   "test/self-hosted-site.test.ts",
   "test/worker-webhook-ingress.test.ts",
   "test/runtime-service-composition.test.ts",

@@ -61,8 +61,163 @@
   }
 }
 
-.changelog-page .font-display {
-  font-family: "Oxanium Variable", ui-sans-serif, system-ui, sans-serif;
+.changelog-page {
+  background:
+    radial-gradient(circle at 72% -12%, rgb(114 137 251 / 0.16), transparent 34rem),
+    linear-gradient(105deg, #070b12 8%, #0a101d 56%, #080c15 100%);
+  background-attachment: fixed;
+}
+.changelog-page .login-link[aria-current="page"] {
+  color: #aeb9ff;
+}
+.changelog-page .login-link[aria-current="page"]::after {
+  scale: 1 1;
+}
+.changelog-shell {
+  width: min(56rem, calc(100% - 48px));
+  margin-inline: auto;
+  padding-block: clamp(56px, 7vw, 88px) clamp(72px, 8vw, 112px);
+}
+.changelog-hero h1 {
+  margin: 22px 0 20px;
+  font:
+    800 italic clamp(38px, 5vw, 60px)/0.98 "Oxanium Variable",
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  text-shadow: 0 0 28px rgb(114 137 251 / 0.16);
+  text-wrap: balance;
+}
+.changelog-intro {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16.5px;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+.changelog-note {
+  margin-top: 24px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.changelog-note p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.changelog-note a {
+  color: #aeb9ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.changelog-note a:hover {
+  color: #dce1ff;
+}
+.changelog-releases {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 44px;
+}
+.changelog-card {
+  padding: 28px;
+  border: 1px solid #313c51;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #10172680, transparent 42%), #0d131ee8;
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+.changelog-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.changelog-version {
+  margin: 0;
+  color: #92a0ef;
+  font:
+    700 10.5px "Oxanium Variable",
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.changelog-card h2 {
+  margin: 10px 0 0;
+  color: var(--ink);
+  font:
+    700 clamp(22px, 2.6vw, 28px)/1.18 "Oxanium Variable",
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.changelog-date {
+  color: var(--faint);
+  font:
+    600 12px "Oxanium Variable",
+    sans-serif;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.changelog-summary {
+  max-width: 65ch;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.changelog-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #2b3548;
+}
+.changelog-group h3 {
+  margin: 0;
+  color: var(--ink);
+  font:
+    700 11px "Oxanium Variable",
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.changelog-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.changelog-list li {
+  position: relative;
+  padding-left: 18px;
+}
+.changelog-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.changelog-list-new li::before {
+  background: var(--phosphor);
+  box-shadow: 0 0 8px oklch(0.88 0.16 168 / 0.55);
 }
 
 [hidden] {
@@ -1020,6 +1175,7 @@
 }
 .goal-index {
   font: 600 0.875rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .goal-accordion summary::after {
   content: "+";
@@ -1236,6 +1392,7 @@
   font:
     700 28px "Oxanium Variable",
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .plan-price span {
   color: #778397;
@@ -1536,6 +1693,13 @@
   .landing-shell {
     width: min(100% - 30px, 1160px);
   }
+  .changelog-shell {
+    width: min(56rem, calc(100% - 30px));
+    padding-block: 32px 56px;
+  }
+  .changelog-card {
+    padding: 20px;
+  }
   .site-header {
     position: static;
     animation: none;
@@ -1780,6 +1944,11 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .brand img,
+  .button,
+  .plan-grid article {
+    transition: none !important;
   }
   .signal-field::after,
   .signal-field i,

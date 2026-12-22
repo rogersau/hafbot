@@ -50,6 +50,7 @@ docker compose -f compose.yaml -f compose.source.yaml up -d --wait
 Startup automatically initializes an empty PostgreSQL database from [`schema/postgres.sql`](schema/postgres.sql). Pre-built Linux `amd64` container archives are also published on [GitHub Releases](https://github.com/rogersau/hafbot/releases).
 
 - Full walkthrough (Discord command registration, Cloudflare Tunnel, R2 storage, backups, updates): [Self-host with Docker](docs-site/self-hosting.md)
+- Secret-free self-hosting rehearsal (Compose hardening, maintenance fencing, ephemeral Ed25519-signed interactions): `pnpm run self-host:rehearsal`
 - Using Cloudflare Tunnel, R2, and Pages: [Deploy with Cloudflare](docs-site/deploy-cloudflare.md)
 - Don't want to run your own server? A separately operated hosted version is available at [hafbot.xyz](https://hafbot.xyz).
 
