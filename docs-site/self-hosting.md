@@ -13,10 +13,13 @@ Build from reviewed source or use a tested Linux amd64 container archive from an
 [GitHub release](https://github.com/rogersau/hafbot/releases). The initial `v1.0.0` release contains
 source only. You do not need access to the hosted service's private registry or infrastructure.
 
-Automated tests cover the source build, PostgreSQL contracts, fresh schema initialization and local container
-readiness. A fresh independent live Discord/OAuth installation rehearsal has not been completed.
-Live signed ingress, Gateway/commands, Tunnel/private-object integration and an end-to-end
-encrypted backup/isolated restore rehearsal remain unverified for an independent installation.
+Automated tests cover the source build, PostgreSQL contracts, fresh schema initialization, local container
+readiness, and a secret-free self-hosting rehearsal (`pnpm run self-host:rehearsal`) covering Compose
+hardening, maintenance bring-up fencing, operator policy boundaries, full self-hosted entitlements, and
+ephemeral Ed25519-signed Discord `PING` and `/help` interactions. A fresh independent live Discord/OAuth
+installation rehearsal has not been completed.
+Live Discord Gateway/commands, OAuth sign-in, Tunnel/private-object integration and an end-to-end
+encrypted backup/isolated restore rehearsal still require your own credentials and test Guild.
 Complete the activation checks below using your own test application and Guild before inviting
 users. See [initial release notes](https://github.com/rogersau/hafbot/blob/main/RELEASE_NOTES.md).
 
@@ -271,6 +274,28 @@ Sentry and product analytics are optional. Leave `SENTRY_DSN`, `POSTHOG_HOST`,
 `POSTHOG_PROJECT_TOKEN` and `PRODUCT_ANALYTICS_PSEUDONYM_KEY` unset unless you choose to use them.
 Review the built-in terms, privacy text, support links and canonical URLs before inviting users:
 some still describe the official hosted service and need operator-specific treatment.
+
+## Automated secret-free rehearsal
+
+Before provisioning live Discord, OAuth, or object-storage credentials, you can rehearse the
+self-hosted contract locally without live secrets:
+
+```sh
+pnpm run self-host:rehearsal
+```
+
+The harness generates ephemeral in-memory keys (including an ephemeral Ed25519 keypair) and checks:
+
+- `infra/self-host/.env.example` defaults and `compose*.yaml` security hardening (plus `docker compose config --quiet` across overlays when Docker Compose is installed)
+- Bring-up mode (`HAF_MAINTENANCE_MODE=true`): `/health/live`, `/health/ready`, bearer-protected `/internal/status`, self-hosted `/` and `/changelog` redirects, policy redirects/503 notices, isolated Microsoft verification, and write-fenced `/interactions` and OAuth callbacks
+- Live activation (`HAF_MAINTENANCE_MODE=false`): rejected invalid signatures, real Ed25519-signed Discord `PING` and `/help` interactions with self-hosted URLs, independent `/install` redirect, and full self-hosted core entitlements without Stripe
+
+To rehearse the same bring-up and live activation flow against a built container image with an
+isolated ephemeral PostgreSQL instance:
+
+```sh
+node scripts/self-host-rehearsal.mjs --docker haf-bot:self-host
+```
 
 ## Backups and updates
 

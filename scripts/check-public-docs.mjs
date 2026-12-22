@@ -9,8 +9,11 @@ test("public docs build exposes self-hosting and current Cloudflare boundaries",
       dom.window.document.querySelector('meta[name="description"]')?.getAttribute("content"),
     );
     assert.ok(dom.window.document.querySelector('link[rel="canonical"]')?.getAttribute("href"));
+    assert.ok(dom.window.document.querySelector("footer.haf-footer a[href='/self-hosting']"));
     dom.window.close();
   }
+  const selfHosting = readFileSync("docs-site/.vitepress/dist/self-hosting.html", "utf8");
+  assert.match(selfHosting, /self-host:rehearsal/);
   const sitemap = readFileSync("docs-site/.vitepress/dist/sitemap.xml", "utf8");
   assert.match(sitemap, /self-hosting/);
   assert.match(sitemap, /deploy-cloudflare/);

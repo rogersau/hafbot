@@ -93,43 +93,108 @@ export function renderInstallPage(permissions: string, search: string): string {
 <link rel="icon" href="/favicon.ico">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
-html { color-scheme: dark; }
-body { margin: 0; color: #d8e0f1; background: #101624; font: 1rem/1.6 system-ui, sans-serif; }
-a { color: #bac6ff; }
-:focus-visible { outline: 3px solid #bac6ff; outline-offset: 4px; }
+:root {
+  color-scheme: dark;
+  --ink: oklch(0.97 0.008 255);
+  --muted: oklch(0.74 0.02 262);
+  --faint: oklch(0.6 0.025 262);
+  --accent: #aeb9ff;
+  --eyebrow: #92a0ef;
+  --line: #313c51;
+  --line-soft: #2b3548;
+  --surface: #101624;
+  --font-display: "Oxanium Variable", "Oxanium", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  color: var(--muted);
+  background:
+    radial-gradient(circle at 72% -14%, rgb(114 137 251 / 0.16), transparent 34rem),
+    linear-gradient(105deg, #070b12 8%, #0a101d 56%, #080c15 100%);
+  background-attachment: fixed;
+  font: 1rem/1.68 var(--font-body);
+  text-rendering: optimizeLegibility;
+}
+::selection { color: #0b1019; background: var(--accent); }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: #dce1ff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip-link:focus { position: fixed; z-index: 1; inset: .75rem auto auto .75rem; padding: .75rem 1rem; background: #101624; }
-header { border-bottom: 1px solid #3c4862; }
-header nav, main { width: min(42rem, calc(100% - 2rem)); margin-inline: auto; }
+.skip-link:focus { position: fixed; z-index: 60; inset: .75rem auto auto .75rem; padding: .75rem 1rem; border: 1px solid var(--accent); border-radius: 8px; background: #0d131e; color: var(--ink); font-weight: 600; text-decoration: none; }
+header { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid #20283766; background: #090d15c9; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+header nav, main, footer .footer-inner { width: min(65ch, calc(100% - 2rem)); margin-inline: auto; }
+header nav { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+.brand-link { color: #f5f6fa; font: 700 15px var(--font-display); letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+.nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.nav-links a { color: #bdc4d1; font: 600 12px var(--font-display); letter-spacing: .03em; text-decoration: none; }
+.nav-links a:hover { color: #f3f5fa; }
 header a, .dashboard-link { display: inline-flex; min-height: 44px; align-items: center; }
-main { padding-block: 2rem 3rem; }
-h1, h2, strong { color: #f4f6fb; }
-h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; }
-h2 { margin: 1.5rem 0 .25rem; font-size: 1.25rem; }
-ul { padding-inline-start: 1.5rem; }
+main { padding-block: 3rem 4.5rem; }
+.eyebrow { margin: 0 0 .9rem; color: var(--eyebrow); font: 700 10.5px var(--font-display); letter-spacing: .14em; text-transform: uppercase; }
+h1, h2, strong { color: var(--ink); }
+h1 { margin: 0 0 1rem; font: 800 italic clamp(1.9rem, 5vw, 2.75rem)/1.02 var(--font-display); letter-spacing: -.035em; text-transform: uppercase; text-shadow: 0 0 24px rgb(114 137 251 / 0.16); text-wrap: balance; }
+h2 { margin: 0 0 .6rem; font: 700 1.15rem/1.3 var(--font-display); letter-spacing: -.01em; }
+p { margin: .7rem 0; text-wrap: pretty; }
+.panel { margin-top: 1.5rem; padding: 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, #10172680, transparent 42%), #0d131ee8; box-shadow: inset 0 1px 0 #ffffff08; }
+.callout { margin-top: 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--line-soft); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--surface); }
+ul { margin: .65rem 0; padding-inline-start: 1.35rem; }
 li + li { margin-top: .5rem; }
-.permission-groups span { display: block; color: #bac6ff; }
-.continue { display: inline-flex; min-height: 44px; align-items: center; padding: .625rem 1rem; border-radius: .5rem; background: #bac6ff; color: #101624; text-decoration: none; font-weight: 700; }
+.permission-groups span { display: block; margin-top: .15rem; color: var(--accent); font-size: .92rem; }
+.actions { margin-top: 2rem; }
+.continue { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.35rem; border: 1px solid #7480ff; border-radius: 10px; background: #5865f2; color: #fff; text-decoration: none; font: 700 12px var(--font-display); letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 1px 0 #ffffff26, 0 12px 34px -10px #5865f2b3; transition: translate .18s ease, background .2s ease, box-shadow .25s ease; }
+.continue:hover { translate: 0 -2px; background: #4752c4; color: #fff; box-shadow: inset 0 1px 0 #ffffff2e, 0 18px 44px -10px #5865f2cc; }
+.footer-meta { margin-top: 1.25rem; font-size: .92rem; color: var(--faint); }
+footer { border-top: 1px solid #202837; background: #080b12d9; padding-block: 1.5rem; color: var(--faint); font: 600 11px var(--font-display); letter-spacing: .05em; }
+footer .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+footer a { color: #bdc4d1; text-decoration: none; }
+footer a:hover { color: #f4f6fb; }
+@media (prefers-reduced-motion: reduce) {
+  .continue { transition: none; }
+  .continue:hover { translate: none; }
+}
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<header><nav aria-label="Main navigation"><a href="/">HAF Bot home</a></nav></header>
+<header>
+  <nav aria-label="Main navigation">
+    <a class="brand-link" href="/">HAF Bot home</a>
+    <div class="nav-links">
+      <a href="https://docs.hafbot.xyz/">Docs</a>
+      <a href="/admin">Dashboard</a>
+    </div>
+  </nav>
+</header>
 <main id="main-content" tabindex="-1">
+<p class="eyebrow">Discord installation</p>
 <h1>Review Discord permissions</h1>
 <p>This invite adds HAF Bot and its slash commands. On Discord, choose a server where you can add apps and review the requested permissions.</p>
+<section class="panel">
 <h2>What your first workflow needs</h2>
 ${workflowDetails}
+</section>
+<section class="panel">
 <h2>What this invitation requests</h2>
 <p>The invite can request more than your chosen workflow needs. These permissions support different features, and your server’s roles and channel permissions determine the bot’s actual access.</p>
 ${describeRequestedPermissions(permissions)}
 <p>Place the HAF Bot role above any roles you want it to assign or remove. Check the final permission list in Discord before authorising.</p>
+</section>
+<aside class="callout">
 <h2>What installation does not do</h2>
 <p>Adding the bot does not let HAF act as you or read your private DMs with other people. It does not configure features, publish panels, or link external accounts.</p>
-<p><a class="continue" href="/install?continue=${DISCORD_INSTALL_CONTINUATION}" target="_blank" rel="noopener noreferrer">Continue to Discord (opens in a new tab)</a></p>
+</aside>
+<p class="actions"><a class="continue" href="/install?continue=${DISCORD_INSTALL_CONTINUATION}" target="_blank" rel="noopener noreferrer">Continue to Discord (opens in a new tab)</a></p>
 <p>After adding the bot, return here to <a class="dashboard-link" href="${escapeHtml(withFirstWorkflow("/admin", workflow?.id))}">open dashboard setup</a>. Then configure and test one feature.</p>
-<p><a href="https://docs.hafbot.xyz/getting-started#before-you-start">HAF setup and feature guide</a> · <a href="https://docs.discord.com/developers/topics/permissions">Discord permission reference</a></p>
+<p class="footer-meta"><a href="https://docs.hafbot.xyz/getting-started#before-you-start">HAF setup and feature guide</a> · <a href="https://docs.discord.com/developers/topics/permissions">Discord permission reference</a></p>
 </main>
+<footer>
+  <div class="footer-inner">
+    <span>HAF BOT · HELPFUL AS F**K</span>
+    <div><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></div>
+  </div>
+</footer>
 </body>
 </html>`;
 }

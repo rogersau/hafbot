@@ -372,6 +372,40 @@ test("public HTML and install routes emit bounded events without affecting respo
   assert.doesNotMatch(JSON.stringify(events), /private|token|secret/);
 });
 
+test("changelog and legal pages share the documented HAF Bot design system landmarks", async () => {
+  const routes = createPublicWeb();
+
+  const changelogRes = await routes(new Request("https://hafbot.xyz/changelog"));
+  assert.equal(changelogRes.status, 200);
+  const changelogDom = new JSDOM(await changelogRes.text());
+  try {
+    const { document } = changelogDom.window;
+    assert.ok(document.querySelector("header.site-header nav.site-nav"));
+    assert.equal(
+      document.querySelector('a[href="/changelog"]')?.getAttribute("aria-current"),
+      "page",
+    );
+    assert.ok(document.querySelector(".eyebrow .eyebrow-dot"));
+    assert.ok(document.querySelector("footer.site-footer a[href='/terms']"));
+  } finally {
+    changelogDom.window.close();
+  }
+
+  for (const path of ["/terms", "/privacy"]) {
+    const response = await routes(new Request(`https://hafbot.xyz${path}`));
+    assert.equal(response.status, 200);
+    const dom = new JSDOM(await response.text());
+    try {
+      const { document } = dom.window;
+      assert.ok(document.querySelector('header .brand-wrap img[src="/logo.png"]'));
+      assert.ok(document.querySelector('footer .footer-brand img[src="/logo.png"]'));
+      assert.equal(document.querySelector("main#main-content")?.getAttribute("tabindex"), "-1");
+    } finally {
+      dom.window.close();
+    }
+  }
+});
+
 test("public page views honor privacy signals and exclude crawlers", async () => {
   const events: ProductAnalyticsEvent[] = [];
   const routes = createPublicWeb({

@@ -43,6 +43,7 @@
     "test:repeat": "pnpm run build:web && node scripts/repeat-tests.mjs",
     "test:architecture": "pnpm run build:test:types && node scripts/run-architecture-tests.mjs",
     "container:smoke": "node scripts/container-smoke.mjs",
+    "self-host:rehearsal": "pnpm run build:test:types && node scripts/self-host-rehearsal.mjs",
     "start:node": "node dist-node/main.mjs",
     "start": "pnpm run start:node",
     "postgres:jobs": "pnpm run build:node && node dist-node/postgres-jobs.mjs",
